@@ -13,6 +13,7 @@ class FoodDTO:
     description: str
     calories: int
     image: str
+    ingredients: list[str] = field(default_factory=list)
     price: float = 0.0
     tags: list[str] = field(default_factory=list)
     popular: bool = False
@@ -29,6 +30,11 @@ class FoodDTO:
             price=float(data.get("price", 0)),
             calories=int(data.get("calories", 0)),
             image=str(data.get("image", "")),
+            ingredients=[
+                str(ingredient)
+                for ingredient in data.get("ingredients", [])
+                if isinstance(ingredient, str)
+            ],
             tags=[str(tag) for tag in data.get("tags", []) if isinstance(tag, str)],
             popular=bool(data.get("popular", False)),
             customizations=[
@@ -48,6 +54,7 @@ class FoodDTO:
             "price": self.price,
             "calories": self.calories,
             "image": self.image,
+            "ingredients": self.ingredients,
             "tags": self.tags,
             "popular": self.popular,
             "customizations": [

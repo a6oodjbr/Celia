@@ -7,6 +7,7 @@ import chompjs
 import requests
 
 from src.dtos.food import FoodDTO
+from src.services.ingredient_service import extract_ingredients
 
 logger = logging.getLogger(__name__)
 
@@ -116,6 +117,10 @@ def scrape_foods(url: str = URL, base_url: str = BASE_URL) -> list[FoodDTO]:
         for food in foods:
             if food.get("image"):
                 food["image"] = urljoin(base_url, food["image"])
+
+            food["ingredients"] = extract_ingredients(
+                str(food.get("description", ""))
+            )
 
             customizations = food.get("modifierGroups")
             if not isinstance(customizations, list):
