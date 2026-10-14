@@ -1,0 +1,1768 @@
+[
+  {
+    "id": "pepperoni-pizza",
+    "name": "Pepperoni Pizza",
+    "slug": "pepperoni-pizza",
+    "category": "Pizza",
+    "description": "Classic pepperoni, bubbling mozzarella, and a crisp golden crust for the most convincing fake order on the menu.",
+    "price": 16.99,
+    "calories": 980,
+    "image": "https://foodnevercome.com/images/foods/pizza/pepperoni-pizza.webp",
+    "tags": [
+      "classic",
+      "popular",
+      "cheesy"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "cheese-pizza",
+    "name": "Cheese Pizza",
+    "slug": "cheese-pizza",
+    "category": "Pizza",
+    "description": "A no-drama cheese pizza with stretchy mozzarella and a rich tomato base. Simple, familiar, and dangerously craveable.",
+    "price": 14.99,
+    "calories": 850,
+    "image": "https://foodnevercome.com/images/foods/pizza/cheese-pizza.webp",
+    "tags": [
+      "classic",
+      "vegetarian",
+      "simple"
+    ]
+  },
+  {
+    "id": "margherita-pizza",
+    "name": "Margherita Pizza",
+    "slug": "margherita-pizza",
+    "category": "Pizza",
+    "description": "Fresh basil, bright tomato sauce, and creamy mozzarella in a clean, classic pie that looks straight off a real menu.",
+    "price": 15.99,
+    "calories": 760,
+    "image": "https://foodnevercome.com/images/foods/pizza/margherita-pizza.webp",
+    "tags": [
+      "classic",
+      "vegetarian",
+      "fresh"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "mushroom-pizza",
+    "name": "Mushroom Pizza",
+    "slug": "mushroom-pizza",
+    "category": "Pizza",
+    "description": "Loaded with savory mushrooms and melty cheese, this one leans earthy, cozy, and very easy to fake-order twice.",
+    "price": 17.99,
+    "calories": 790,
+    "image": "https://foodnevercome.com/images/foods/pizza/mushroom-pizza.webp",
+    "tags": [
+      "vegetarian",
+      "earthy",
+      "savory"
+    ]
+  },
+  {
+    "id": "sausage-pizza",
+    "name": "Sausage Pizza",
+    "slug": "sausage-pizza",
+    "category": "Pizza",
+    "description": "Seasoned sausage, blistered cheese, and a hearty crust make this the boldest pizza in your imaginary cart.",
+    "price": 17.49,
+    "calories": 1020,
+    "image": "https://foodnevercome.com/images/foods/pizza/sausage-pizza.webp",
+    "tags": [
+      "hearty",
+      "meaty",
+      "savory"
+    ]
+  },
+  {
+    "id": "classic-cheeseburger",
+    "name": "Classic Cheeseburger",
+    "slug": "classic-cheeseburger",
+    "category": "Burgers",
+    "description": "A straight-up cheeseburger with a juicy beef patty, melty cheese, and the kind of look that belongs on a real delivery app.",
+    "price": 12.99,
+    "calories": 780,
+    "image": "https://foodnevercome.com/images/foods/burger/classic-cheeseburger.webp",
+    "tags": [
+      "classic",
+      "beef",
+      "cheesy"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "double-cheeseburger",
+    "name": "Double Cheeseburger",
+    "slug": "double-cheeseburger",
+    "category": "Burgers",
+    "description": "Two beef patties stacked with extra cheese for the hungriest fake order in the burger section.",
+    "price": 15.99,
+    "calories": 1080,
+    "image": "https://foodnevercome.com/images/foods/burger/double-cheeseburger.webp",
+    "tags": [
+      "double",
+      "beef",
+      "hearty"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "bacon-burger",
+    "name": "Bacon Burger",
+    "slug": "bacon-burger",
+    "category": "Burgers",
+    "description": "Smoky bacon, melted cheese, and a glossy bun make this one feel expensive in all the right fake ways.",
+    "price": 14.99,
+    "calories": 940,
+    "image": "https://foodnevercome.com/images/foods/burger/bacon-burger.webp",
+    "tags": [
+      "bacon",
+      "smoky",
+      "savory"
+    ]
+  },
+  {
+    "id": "crispy-chicken-burger",
+    "name": "Crispy Chicken Burger",
+    "slug": "crispy-chicken-burger",
+    "category": "Burgers",
+    "description": "Golden fried chicken with a crunchy coating and soft bun. Crispy enough to make the imaginary order feel real.",
+    "price": 13.99,
+    "calories": 890,
+    "image": "https://foodnevercome.com/images/foods/burger/crispy-chicken-burger.webp",
+    "tags": [
+      "chicken",
+      "crispy",
+      "popular"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "spicy-chicken-burger",
+    "name": "Spicy Chicken Burger",
+    "slug": "spicy-chicken-burger",
+    "category": "Burgers",
+    "description": "A fiery chicken burger with just enough heat to make your pretend checkout feel like a risky decision.",
+    "price": 14.49,
+    "calories": 910,
+    "image": "https://foodnevercome.com/images/foods/burger/spicy-chicken-burger.webp",
+    "tags": [
+      "chicken",
+      "spicy",
+      "bold"
+    ]
+  },
+  {
+    "id": "mushroom-swiss-burger",
+    "name": "Mushroom Swiss Burger",
+    "slug": "mushroom-swiss-burger",
+    "category": "Burgers",
+    "description": "Earthy mushrooms and creamy Swiss cheese give this burger a richer, more premium menu feel.",
+    "price": 15.49,
+    "calories": 930,
+    "image": "https://foodnevercome.com/images/foods/burger/mushroom-swiss-burger.webp",
+    "tags": [
+      "mushroom",
+      "swiss",
+      "premium"
+    ]
+  },
+  {
+    "id": "classic-chicken-sandwich",
+    "name": "Classic Chicken Sandwich",
+    "slug": "classic-chicken-sandwich",
+    "category": "Sandwiches",
+    "description": "Tender chicken, crisp lettuce, and a soft toasted bun make this a timeless fake-order comfort pick.",
+    "price": 11.99,
+    "calories": 680,
+    "image": "https://foodnevercome.com/images/foods/sandwich/classic-chicken-sandwich.webp",
+    "tags": [
+      "chicken",
+      "classic",
+      "comfort"
+    ]
+  },
+  {
+    "id": "crispy-chicken-sandwich",
+    "name": "Crispy Chicken Sandwich",
+    "slug": "crispy-chicken-sandwich",
+    "category": "Sandwiches",
+    "description": "Golden crunchy chicken with pickles and creamy sauce, built for a very convincing imaginary lunch.",
+    "price": 12.99,
+    "calories": 790,
+    "image": "https://foodnevercome.com/images/foods/sandwich/crispy-chicken-sandwich.webp",
+    "tags": [
+      "chicken",
+      "crispy",
+      "popular"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "spicy-chicken-sandwich",
+    "name": "Spicy Chicken Sandwich",
+    "slug": "spicy-chicken-sandwich",
+    "category": "Sandwiches",
+    "description": "Crispy chicken with a bold spicy sauce for the fake checkout that feels like a dare.",
+    "price": 13.49,
+    "calories": 810,
+    "image": "https://foodnevercome.com/images/foods/sandwich/spicy-chicken-sandwich.webp",
+    "tags": [
+      "chicken",
+      "spicy",
+      "crispy"
+    ]
+  },
+  {
+    "id": "grilled-chicken-sandwich",
+    "name": "Grilled Chicken Sandwich",
+    "slug": "grilled-chicken-sandwich",
+    "category": "Sandwiches",
+    "description": "Juicy grilled chicken, fresh greens, and a toasted bun for the responsible-looking pretend order.",
+    "price": 12.49,
+    "calories": 560,
+    "image": "https://foodnevercome.com/images/foods/sandwich/grilled-chicken-sandwich.webp",
+    "tags": [
+      "chicken",
+      "grilled",
+      "lighter"
+    ]
+  },
+  {
+    "id": "club-sandwich",
+    "name": "Club Sandwich",
+    "slug": "club-sandwich",
+    "category": "Sandwiches",
+    "description": "Turkey, bacon, lettuce, tomato, and stacked toastâthe classic big lunch that never leaves the kitchen.",
+    "price": 13.99,
+    "calories": 740,
+    "image": "https://foodnevercome.com/images/foods/sandwich/club-sandwich.webp",
+    "tags": [
+      "turkey",
+      "bacon",
+      "classic"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "blt-sandwich",
+    "name": "BLT Sandwich",
+    "slug": "blt-sandwich",
+    "category": "Sandwiches",
+    "description": "Smoky bacon, bright tomato, and crisp lettuce make this a simple, crunchy imaginary favorite.",
+    "price": 10.99,
+    "calories": 620,
+    "image": "https://foodnevercome.com/images/foods/sandwich/blt-sandwich.webp",
+    "tags": [
+      "bacon",
+      "classic",
+      "crispy"
+    ]
+  },
+  {
+    "id": "grilled-cheese-sandwich",
+    "name": "Grilled Cheese Sandwich",
+    "slug": "grilled-cheese-sandwich",
+    "category": "Sandwiches",
+    "description": "Buttery toasted bread wrapped around stretchy melted cheese. Pure comfort, with no crumbs to clean up.",
+    "price": 8.99,
+    "calories": 540,
+    "image": "https://foodnevercome.com/images/foods/sandwich/grilled-cheese-sandwich.webp",
+    "tags": [
+      "vegetarian",
+      "cheesy",
+      "comfort"
+    ]
+  },
+  {
+    "id": "ham-and-cheese-sandwich",
+    "name": "Ham & Cheese Sandwich",
+    "slug": "ham-and-cheese-sandwich",
+    "category": "Sandwiches",
+    "description": "Savory ham and melted cheese in toasted breadâthe dependable sandwich your imaginary cart can count on.",
+    "price": 10.49,
+    "calories": 610,
+    "image": "https://foodnevercome.com/images/foods/sandwich/ham-and-cheese-sandwich.webp",
+    "tags": [
+      "ham",
+      "cheesy",
+      "classic"
+    ]
+  },
+  {
+    "id": "turkey-sandwich",
+    "name": "Turkey Sandwich",
+    "slug": "turkey-sandwich",
+    "category": "Sandwiches",
+    "description": "Sliced turkey, fresh vegetables, and soft bread make for an easygoing fake lunch break.",
+    "price": 10.99,
+    "calories": 490,
+    "image": "https://foodnevercome.com/images/foods/sandwich/turkey-sandwich.webp",
+    "tags": [
+      "turkey",
+      "fresh",
+      "lighter"
+    ]
+  },
+  {
+    "id": "tuna-melt",
+    "name": "Tuna Melt",
+    "slug": "tuna-melt",
+    "category": "Sandwiches",
+    "description": "Creamy tuna salad and bubbling melted cheese on toastâa cozy choice that stays entirely fictional.",
+    "price": 11.49,
+    "calories": 650,
+    "image": "https://foodnevercome.com/images/foods/sandwich/tuna-melt.webp",
+    "tags": [
+      "tuna",
+      "cheesy",
+      "toasted"
+    ]
+  },
+  {
+    "id": "philly-cheesesteak",
+    "name": "Philly Cheesesteak",
+    "slug": "philly-cheesesteak",
+    "category": "Sandwiches",
+    "description": "Thin-sliced steak, sautÃ©ed onions, and melted cheese packed into a hearty roll for a serious fake craving.",
+    "price": 14.99,
+    "calories": 920,
+    "image": "https://foodnevercome.com/images/foods/sandwich/philly-cheesesteak.webp",
+    "tags": [
+      "beef",
+      "cheesy",
+      "hearty"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "meatball-sub",
+    "name": "Meatball Sub",
+    "slug": "meatball-sub",
+    "category": "Sandwiches",
+    "description": "Tender meatballs, rich tomato sauce, and melted mozzarella in a warm sub roll made for imaginary indulgence.",
+    "price": 13.99,
+    "calories": 880,
+    "image": "https://foodnevercome.com/images/foods/sandwich/Meatball-Sub.webp",
+    "tags": [
+      "meatballs",
+      "italian",
+      "hearty"
+    ]
+  },
+  {
+    "id": "classic-sirloin-steak",
+    "name": "Classic Sirloin Steak",
+    "slug": "classic-sirloin-steak",
+    "category": "Steak",
+    "description": "A dependable sirloin with a rich sear and steakhouse look that makes your fake order feel dramatically more serious.",
+    "price": 24.99,
+    "calories": 820,
+    "image": "https://foodnevercome.com/images/foods/steak/classic-sirloin-steak.webp",
+    "tags": [
+      "classic",
+      "beef",
+      "steakhouse"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "filet-mignon",
+    "name": "Filet Mignon",
+    "slug": "filet-mignon",
+    "category": "Steak",
+    "description": "Tender, elegant, and absolutely overqualified for an imaginary delivery order. This is the splurge pick.",
+    "price": 32.99,
+    "calories": 690,
+    "image": "https://foodnevercome.com/images/foods/steak/filet-mignon.webp",
+    "tags": [
+      "premium",
+      "tender",
+      "fine-dining"
+    ]
+  },
+  {
+    "id": "garlic-butter-steak",
+    "name": "Garlic Butter Steak",
+    "slug": "garlic-butter-steak",
+    "category": "Steak",
+    "description": "Seared steak finished with glossy garlic butter for the kind of rich menu photo that sells itself instantly.",
+    "price": 27.99,
+    "calories": 910,
+    "image": "https://foodnevercome.com/images/foods/steak/garlic-butter-steak.webp",
+    "tags": [
+      "garlic",
+      "buttery",
+      "savory"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "peppercorn-steak",
+    "name": "Peppercorn Steak",
+    "slug": "peppercorn-steak",
+    "category": "Steak",
+    "description": "Bold black pepper flavor, deep sear, and a classic steakhouse vibe that fits right into a premium pretend menu.",
+    "price": 28.49,
+    "calories": 860,
+    "image": "https://foodnevercome.com/images/foods/steak/peppercorn-steak.webp",
+    "tags": [
+      "peppercorn",
+      "bold",
+      "steakhouse"
+    ]
+  },
+  {
+    "id": "ribeye-steak",
+    "name": "Ribeye Steak",
+    "slug": "ribeye-steak",
+    "category": "Steak",
+    "description": "Rich marbling and a heavier, juicier profile make this the indulgent power move of the steak section.",
+    "price": 30.99,
+    "calories": 980,
+    "image": "https://foodnevercome.com/images/foods/steak/ribeye-steak.webp",
+    "tags": [
+      "ribeye",
+      "rich",
+      "premium"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "beef-tacos",
+    "name": "Beef Tacos",
+    "slug": "beef-tacos",
+    "category": "Mexican",
+    "description": "Seasoned beef tucked into warm taco shells with all the delivery-app energy of a very good bad decision.",
+    "price": 12.99,
+    "calories": 760,
+    "image": "https://foodnevercome.com/images/foods/mexican/beef-tacos.webp",
+    "tags": [
+      "tacos",
+      "beef",
+      "classic"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "chicken-tacos",
+    "name": "Chicken Tacos",
+    "slug": "chicken-tacos",
+    "category": "Mexican",
+    "description": "Juicy chicken, bright toppings, and a lighter taco pick that still feels satisfyingly indulgent.",
+    "price": 12.49,
+    "calories": 690,
+    "image": "https://foodnevercome.com/images/foods/mexican/chicken-tacos.webp",
+    "tags": [
+      "tacos",
+      "chicken",
+      "fresh"
+    ]
+  },
+  {
+    "id": "fish-tacos",
+    "name": "Fish Tacos",
+    "slug": "fish-tacos",
+    "category": "Mexican",
+    "description": "Crispy fish, crunchy cabbage, and bright lime crema make this taco feel like a tiny beach holiday.",
+    "price": 13.49,
+    "calories": 640,
+    "image": "https://foodnevercome.com/images/foods/mexican/fish-tacos.webp",
+    "tags": [
+      "tacos",
+      "fish",
+      "crispy"
+    ]
+  },
+  {
+    "id": "shrimp-tacos",
+    "name": "Shrimp Tacos",
+    "slug": "shrimp-tacos",
+    "category": "Mexican",
+    "description": "Juicy shrimp, avocado, and citrusy salsa wrapped up for a fresh-but-still-fun fake order.",
+    "price": 14.49,
+    "calories": 610,
+    "image": "https://foodnevercome.com/images/foods/mexican/shrimp-tacos.webp",
+    "tags": [
+      "tacos",
+      "shrimp",
+      "fresh"
+    ]
+  },
+  {
+    "id": "pork-carnitas-tacos",
+    "name": "Pork Carnitas Tacos",
+    "slug": "pork-carnitas-tacos",
+    "category": "Mexican",
+    "description": "Slow-cooked pork with crisp edges, onions, and cilantroâpatiently prepared in a world where nothing arrives.",
+    "price": 13.99,
+    "calories": 790,
+    "image": "https://foodnevercome.com/images/foods/mexican/pork-carnitas-tacos.webp",
+    "tags": [
+      "tacos",
+      "pork",
+      "carnitas"
+    ]
+  },
+  {
+    "id": "al-pastor-tacos",
+    "name": "Al Pastor Tacos",
+    "slug": "al-pastor-tacos",
+    "category": "Mexican",
+    "description": "Marinated pork, pineapple, and onion bring sweet, savory street-taco energy to your imaginary doorstep.",
+    "price": 13.99,
+    "calories": 750,
+    "image": "https://foodnevercome.com/images/foods/mexican/al-pastor-tacos.webp",
+    "tags": [
+      "tacos",
+      "pork",
+      "pineapple"
+    ]
+  },
+  {
+    "id": "birria-tacos",
+    "name": "Birria Tacos",
+    "slug": "birria-tacos",
+    "category": "Mexican",
+    "description": "Tender braised beef, melted cheese, and rich consommÃ© for dippingâan especially dramatic non-delivery.",
+    "price": 15.49,
+    "calories": 880,
+    "image": "https://foodnevercome.com/images/foods/mexican/birria-tacos.webp",
+    "tags": [
+      "tacos",
+      "beef",
+      "birria",
+      "cheesy"
+    ]
+  },
+  {
+    "id": "vegetarian-tacos",
+    "name": "Vegetarian Tacos",
+    "slug": "vegetarian-tacos",
+    "category": "Mexican",
+    "description": "Roasted vegetables, black beans, and avocado prove the vegetarian choice can still be the exciting one.",
+    "price": 12.49,
+    "calories": 570,
+    "image": "https://foodnevercome.com/images/foods/mexican/vegetarian-tacos.webp",
+    "tags": [
+      "tacos",
+      "vegetarian",
+      "beans"
+    ]
+  },
+  {
+    "id": "breakfast-tacos",
+    "name": "Breakfast Tacos",
+    "slug": "breakfast-tacos",
+    "category": "Mexican",
+    "categories": [
+      "Mexican",
+      "Breakfast"
+    ],
+    "description": "Fluffy eggs, potatoes, cheese, and salsa in a warm tortillaâmorning comfort with zero delivery fees.",
+    "price": 11.99,
+    "calories": 680,
+    "image": "https://foodnevercome.com/images/foods/mexican/breakfast-tacos.webp",
+    "tags": [
+      "tacos",
+      "breakfast",
+      "eggs"
+    ]
+  },
+  {
+    "id": "bean-and-cheese-burrito",
+    "name": "Bean & Cheese Burrito",
+    "slug": "bean-and-cheese-burrito",
+    "category": "Mexican",
+    "description": "Seasoned beans and melted cheese wrapped in a warm tortilla: simple, satisfying, and ready for an imaginary lunch.",
+    "price": 11.49,
+    "calories": 780,
+    "image": "https://foodnevercome.com/images/foods/mexican/bean-and-cheese-burrito.webp",
+    "tags": [
+      "burrito",
+      "beans",
+      "vegetarian"
+    ]
+  },
+  {
+    "id": "chicken-burrito",
+    "name": "Chicken Burrito",
+    "slug": "chicken-burrito",
+    "category": "Mexican",
+    "description": "Loaded with chicken, rice, and sauce, this is the dependable big-order burrito of the Mexican section.",
+    "price": 13.99,
+    "calories": 940,
+    "image": "https://foodnevercome.com/images/foods/mexican/chicken-burrito.webp",
+    "tags": [
+      "burrito",
+      "chicken",
+      "hearty"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "veggie-quesadilla",
+    "name": "Veggie Quesadilla",
+    "slug": "veggie-quesadilla",
+    "category": "Mexican",
+    "description": "Grilled vegetables and melty cheese folded into a golden tortilla for an easy, balanced fake order.",
+    "price": 10.99,
+    "calories": 720,
+    "image": "https://foodnevercome.com/images/foods/mexican/veggie-quesadilla.webp",
+    "tags": [
+      "quesadilla",
+      "vegetarian",
+      "vegetables"
+    ]
+  },
+  {
+    "id": "chicken-quesadilla",
+    "name": "Chicken Quesadilla",
+    "slug": "chicken-quesadilla",
+    "category": "Mexican",
+    "description": "Crisped tortilla, melted cheese, and seasoned chicken make this the most reliable shareable in the section.",
+    "price": 12.99,
+    "calories": 810,
+    "image": "https://foodnevercome.com/images/foods/mexican/chicken-quesadilla.webp",
+    "tags": [
+      "quesadilla",
+      "chicken",
+      "savory"
+    ]
+  },
+  {
+    "id": "loaded-nachos",
+    "name": "Loaded Nachos",
+    "slug": "loaded-nachos",
+    "category": "Mexican",
+    "description": "Crunchy chips buried under cheese and toppings. Built for fake group orders and very real cravings.",
+    "price": 11.99,
+    "calories": 930,
+    "image": "https://foodnevercome.com/images/foods/mexican/loaded-nachos.webp",
+    "tags": [
+      "nachos",
+      "shareable",
+      "snack"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "chicken-burrito-bowl",
+    "name": "Chicken Burrito Bowl",
+    "slug": "chicken-burrito-bowl",
+    "category": "Mexican",
+    "description": "All the burrito satisfaction in bowl form, with chicken, rice, and toppings stacked like a responsible choice.",
+    "price": 13.49,
+    "calories": 740,
+    "image": "https://foodnevercome.com/images/foods/mexican/chicken-burrito-bowl.webp",
+    "tags": [
+      "bowl",
+      "chicken",
+      "balanced"
+    ]
+  },
+  {
+    "id": "midnight-ramen",
+    "name": "Midnight Ramen",
+    "slug": "midnight-ramen",
+    "category": "Asian",
+    "description": "A warm bowl of imaginary noodles for late-night cravings. No sodium, just satisfaction.",
+    "price": 13.99,
+    "calories": 780,
+    "image": "https://foodnevercome.com/images/foods/midnight-ramen.webp",
+    "tags": [
+      "late-night",
+      "comfort",
+      "popular"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "sushi-combo",
+    "name": "Sushi Combo",
+    "slug": "sushi-combo",
+    "category": "Asian",
+    "categories": [
+      "Asian",
+      "Healthy"
+    ],
+    "description": "12 pieces of premium sushi that will never arrive. Fresh wasabi not included.",
+    "price": 22.99,
+    "calories": 520,
+    "image": "https://foodnevercome.com/images/foods/sushi-combo.webp",
+    "tags": [
+      "healthy",
+      "premium",
+      "popular"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "spicy-fried-rice",
+    "name": "Spicy Fried Rice",
+    "slug": "spicy-fried-rice",
+    "category": "Asian",
+    "description": "Wok-fried rice with a kick. The spice is real, the rice isn't.",
+    "price": 12.99,
+    "calories": 680,
+    "image": "https://foodnevercome.com/images/foods/spicy-fried-rice.webp",
+    "tags": [
+      "spicy",
+      "comfort",
+      "asian"
+    ]
+  },
+  {
+    "id": "dumpling-box",
+    "name": "Dumpling Box",
+    "slug": "dumpling-box",
+    "category": "Asian",
+    "description": "8 hand-folded dumplings that exist only in your cart. Dip in imaginary soy sauce.",
+    "price": 11.49,
+    "calories": 460,
+    "image": "https://foodnevercome.com/images/foods/dumpling-box.webp",
+    "tags": [
+      "snack",
+      "asian",
+      "sharable"
+    ]
+  },
+  {
+    "id": "classic-fried-chicken",
+    "name": "Classic Fried Chicken",
+    "slug": "classic-fried-chicken",
+    "category": "Fried Chicken",
+    "description": "Golden, crunchy, and deeply satisfying in theory. The classic fried chicken order that looks right at home on a real delivery menu.",
+    "price": 16.99,
+    "calories": 1120,
+    "image": "https://foodnevercome.com/images/foods/fried-chicken/classic-fried-chicken.webp",
+    "tags": [
+      "classic",
+      "crispy",
+      "hearty"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "hot-wings",
+    "name": "Hot Wings",
+    "slug": "hot-wings",
+    "category": "Fried Chicken",
+    "description": "Saucy, spicy wings built for late-night cravings. All the heat, none of the delivery fee regret.",
+    "price": 14.49,
+    "calories": 860,
+    "image": "https://foodnevercome.com/images/foods/fried-chicken/hot-wings.webp",
+    "tags": [
+      "spicy",
+      "snack",
+      "popular"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "spicy-fried-chicken",
+    "name": "Spicy Fried Chicken",
+    "slug": "spicy-fried-chicken",
+    "category": "Fried Chicken",
+    "description": "A hotter, bolder fried chicken pick with a fiery kick that makes the fake checkout feel slightly dangerous.",
+    "price": 17.49,
+    "calories": 1180,
+    "image": "https://foodnevercome.com/images/foods/fried-chicken/spicy-fried-chicken.webp",
+    "tags": [
+      "spicy",
+      "crispy",
+      "bold"
+    ]
+  },
+  {
+    "id": "chicken-tenders",
+    "name": "Chicken Tenders",
+    "slug": "chicken-tenders",
+    "category": "Fried Chicken",
+    "description": "Tender strips with a crisp coating and snackable energy. Easy to add, impossible to justify, perfect to fake-order.",
+    "price": 12.99,
+    "calories": 780,
+    "image": "https://foodnevercome.com/images/foods/fried-chicken/chicken-tenders.webp",
+    "tags": [
+      "tenders",
+      "crispy",
+      "snack"
+    ]
+  },
+  {
+    "id": "chicken-nuggets",
+    "name": "Chicken Nuggets",
+    "slug": "chicken-nuggets",
+    "category": "Fried Chicken",
+    "description": "Bite-sized, crunchy, and suspiciously craveable. The simplest comfort order on the fried chicken menu.",
+    "price": 9.99,
+    "calories": 620,
+    "image": "https://foodnevercome.com/images/foods/fried-chicken/chicken-nuggets.webp",
+    "tags": [
+      "nuggets",
+      "snack",
+      "classic"
+    ]
+  },
+  {
+    "id": "chocolate-lava-cake",
+    "name": "Chocolate Lava Cake",
+    "slug": "chocolate-lava-cake",
+    "category": "Desserts",
+    "description": "Warm, gooey chocolate lava cake. The lava flow is 100% hypothetical.",
+    "price": 8.99,
+    "calories": 580,
+    "image": "https://foodnevercome.com/images/foods/chocolate-lava-cake.webp",
+    "tags": [
+      "dessert",
+      "chocolate",
+      "popular"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "strawberry-donut",
+    "name": "Strawberry Donut",
+    "slug": "strawberry-donut",
+    "category": "Desserts",
+    "description": "A pink-glazed donut sprinkled with imaginary happiness.",
+    "price": 4.99,
+    "calories": 380,
+    "image": "https://foodnevercome.com/images/foods/strawberry-donut.webp",
+    "tags": [
+      "dessert",
+      "sweet",
+      "snack"
+    ]
+  },
+  {
+    "id": "ice-cream-cup",
+    "name": "Ice Cream Cup",
+    "slug": "ice-cream-cup",
+    "category": "Desserts",
+    "description": "Three scoops of vanilla, chocolate, and strawberry. Melts only in your mind.",
+    "price": 6.99,
+    "calories": 420,
+    "image": "https://foodnevercome.com/images/foods/ice-cream-cup.webp",
+    "tags": [
+      "dessert",
+      "cold",
+      "summer"
+    ]
+  },
+  {
+    "id": "bubble-tea",
+    "name": "Bubble Tea",
+    "slug": "bubble-tea",
+    "category": "Drinks",
+    "description": "Brown sugar milk tea with tapioca pearls that will never reach your straw.",
+    "price": 6.99,
+    "calories": 320,
+    "image": "https://foodnevercome.com/images/foods/bubble-tea.webp",
+    "tags": [
+      "drink",
+      "popular",
+      "sweet"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "iced-coffee",
+    "name": "Iced Coffee",
+    "slug": "iced-coffee",
+    "category": "Drinks",
+    "description": "Cold brew with a splash of imaginary oat milk. Sustainably sourced from your mind.",
+    "price": 5.49,
+    "calories": 120,
+    "image": "https://foodnevercome.com/images/foods/iced-coffee.webp",
+    "tags": [
+      "drink",
+      "caffeine",
+      "morning"
+    ]
+  },
+  {
+    "id": "espresso",
+    "name": "Espresso",
+    "slug": "espresso",
+    "category": "Drinks",
+    "description": "A short, intense shot of espresso for the imaginary order that means business.",
+    "price": 3.49,
+    "calories": 5,
+    "image": "https://foodnevercome.com/images/foods/coffee/espresso.webp",
+    "tags": [
+      "drink",
+      "caffeine",
+      "black-coffee"
+    ]
+  },
+  {
+    "id": "americano",
+    "name": "Americano",
+    "slug": "americano",
+    "category": "Drinks",
+    "description": "Espresso topped with hot water: clean, bold, and ready for a long fake morning.",
+    "price": 3.99,
+    "calories": 15,
+    "image": "https://foodnevercome.com/images/foods/coffee/americano.webp",
+    "tags": [
+      "drink",
+      "caffeine",
+      "black-coffee"
+    ]
+  },
+  {
+    "id": "latte",
+    "name": "Latte",
+    "slug": "latte",
+    "category": "Drinks",
+    "description": "Velvety steamed milk and espresso with a neat little latte-art heart on top.",
+    "price": 5.29,
+    "calories": 190,
+    "image": "https://foodnevercome.com/images/foods/coffee/latte.webp",
+    "tags": [
+      "drink",
+      "caffeine",
+      "milk-coffee"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "cappuccino",
+    "name": "Cappuccino",
+    "slug": "cappuccino",
+    "category": "Drinks",
+    "description": "Equal parts espresso, steamed milk, and silky foam for a classic cafe moment.",
+    "price": 5.09,
+    "calories": 140,
+    "image": "https://foodnevercome.com/images/foods/coffee/cappuccino.webp",
+    "tags": [
+      "drink",
+      "caffeine",
+      "milk-coffee"
+    ]
+  },
+  {
+    "id": "flat-white",
+    "name": "Flat White",
+    "slug": "flat-white",
+    "category": "Drinks",
+    "description": "Ristretto shots folded into glossy microfoam for a smaller, stronger milk coffee.",
+    "price": 5.19,
+    "calories": 160,
+    "image": "https://foodnevercome.com/images/foods/coffee/flat-white.webp",
+    "tags": [
+      "drink",
+      "caffeine",
+      "milk-coffee"
+    ]
+  },
+  {
+    "id": "mocha",
+    "name": "Mocha",
+    "slug": "mocha",
+    "category": "Drinks",
+    "description": "Espresso, chocolate, and steamed milk: dessert energy in a proper coffee cup.",
+    "price": 5.79,
+    "calories": 330,
+    "image": "https://foodnevercome.com/images/foods/coffee/mocha.webp",
+    "tags": [
+      "drink",
+      "caffeine",
+      "sweet",
+      "flavored"
+    ]
+  },
+  {
+    "id": "cold-brew",
+    "name": "Cold Brew",
+    "slug": "cold-brew",
+    "category": "Drinks",
+    "description": "Slow-steeped and extra smooth, poured cold for the most relaxed imaginary caffeine hit.",
+    "price": 5.49,
+    "calories": 10,
+    "image": "https://foodnevercome.com/images/foods/coffee/cold-brew.webp",
+    "tags": [
+      "drink",
+      "caffeine",
+      "black-coffee",
+      "cold"
+    ]
+  },
+  {
+    "id": "caramel-macchiato",
+    "name": "Caramel Macchiato",
+    "slug": "caramel-macchiato",
+    "category": "Drinks",
+    "description": "Vanilla milk, espresso, and a caramel drizzle for a sweet little delivery-app treat.",
+    "price": 5.99,
+    "calories": 320,
+    "image": "https://foodnevercome.com/images/foods/coffee/caramel-macchiato.webp",
+    "tags": [
+      "drink",
+      "caffeine",
+      "sweet",
+      "flavored"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "strawberry-soda",
+    "name": "Strawberry Soda",
+    "slug": "strawberry-soda",
+    "category": "Drinks",
+    "description": "Fizzy strawberry soda that exists only in your delivery app.",
+    "price": 3.99,
+    "calories": 180,
+    "image": "https://foodnevercome.com/images/foods/strawberry-soda.webp",
+    "tags": [
+      "drink",
+      "sweet",
+      "refreshing"
+    ]
+  },
+  {
+    "id": "full-english-breakfast",
+    "name": "Full English Breakfast",
+    "slug": "full-english-breakfast",
+    "category": "Breakfast",
+    "description": "Eggs, bacon, sausage, beans, mushrooms, tomatoes, and toast in one deeply convincing imaginary plate.",
+    "price": 17.99,
+    "calories": 1180,
+    "image": "https://foodnevercome.com/images/foods/breakfast/full-english-breakfast.webp",
+    "tags": [
+      "breakfast",
+      "eggs",
+      "bacon",
+      "hearty"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "american-breakfast",
+    "name": "American Breakfast",
+    "slug": "american-breakfast",
+    "category": "Breakfast",
+    "description": "Pancakes, eggs, bacon, and breakfast potatoes for the classic diner order that never reaches the table.",
+    "price": 16.49,
+    "calories": 1050,
+    "image": "https://foodnevercome.com/images/foods/breakfast/american-breakfast.webp",
+    "tags": [
+      "breakfast",
+      "eggs",
+      "bacon",
+      "diner"
+    ]
+  },
+  {
+    "id": "bacon-and-eggs",
+    "name": "Bacon & Eggs",
+    "slug": "bacon-and-eggs",
+    "category": "Breakfast",
+    "description": "Crispy bacon and sunny eggs with toast on the side. Simple, salty, and perfectly fake.",
+    "price": 11.99,
+    "calories": 720,
+    "image": "https://foodnevercome.com/images/foods/breakfast/bacon-and-eggs.webp",
+    "tags": [
+      "breakfast",
+      "eggs",
+      "bacon",
+      "classic"
+    ]
+  },
+  {
+    "id": "pancakes",
+    "name": "Pancakes",
+    "slug": "pancakes",
+    "category": "Breakfast",
+    "categories": [
+      "Breakfast",
+      "Desserts"
+    ],
+    "description": "A fluffy stack with butter and syrup, built for sweet morning cravings and zero actual delivery.",
+    "price": 10.99,
+    "calories": 760,
+    "image": "https://foodnevercome.com/images/foods/breakfast/pancakes.webp",
+    "tags": [
+      "breakfast",
+      "sweet",
+      "syrup"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "waffles",
+    "name": "Waffles",
+    "slug": "waffles",
+    "category": "Breakfast",
+    "categories": [
+      "Breakfast",
+      "Desserts"
+    ],
+    "description": "Golden waffles with crisp edges, syrup pockets, and the exact kind of texture your cart wants to imagine.",
+    "price": 11.49,
+    "calories": 790,
+    "image": "https://foodnevercome.com/images/foods/breakfast/waffles.webp",
+    "tags": [
+      "breakfast",
+      "sweet",
+      "syrup"
+    ]
+  },
+  {
+    "id": "french-toast",
+    "name": "French Toast",
+    "slug": "french-toast",
+    "category": "Breakfast",
+    "categories": [
+      "Breakfast",
+      "Desserts"
+    ],
+    "description": "Custardy toast dusted with powdered sugar for a brunch order that looks indulgent and arrives nowhere.",
+    "price": 11.99,
+    "calories": 820,
+    "image": "https://foodnevercome.com/images/foods/breakfast/french-toast.webp",
+    "tags": [
+      "breakfast",
+      "sweet",
+      "brunch"
+    ]
+  },
+  {
+    "id": "breakfast-burrito",
+    "name": "Breakfast Burrito",
+    "slug": "breakfast-burrito",
+    "category": "Breakfast",
+    "categories": [
+      "Breakfast",
+      "Mexican"
+    ],
+    "description": "Scrambled eggs, potatoes, cheese, salsa, and smoky bacon wrapped up for a serious morning fake order.",
+    "price": 12.99,
+    "calories": 860,
+    "image": "https://foodnevercome.com/images/foods/breakfast/breakfast-burrito.webp",
+    "tags": [
+      "breakfast",
+      "burrito",
+      "eggs",
+      "mexican"
+    ]
+  },
+  {
+    "id": "breakfast-sandwich",
+    "name": "Breakfast Sandwich",
+    "slug": "breakfast-sandwich",
+    "category": "Breakfast",
+    "categories": [
+      "Breakfast",
+      "Sandwiches"
+    ],
+    "description": "Egg, cheese, and crispy bacon stacked on a toasted roll for a grab-and-go breakfast that goes nowhere.",
+    "price": 9.99,
+    "calories": 690,
+    "image": "https://foodnevercome.com/images/foods/breakfast/breakfast-sandwich.webp",
+    "tags": [
+      "breakfast",
+      "sandwich",
+      "eggs",
+      "bacon"
+    ]
+  },
+  {
+    "id": "egg-and-cheese-muffin",
+    "name": "Egg & Cheese Muffin",
+    "slug": "egg-and-cheese-muffin",
+    "category": "Breakfast",
+    "categories": [
+      "Breakfast",
+      "Sandwiches"
+    ],
+    "description": "A toasted English muffin with egg and melty cheese, compact enough to fake-order before the day starts.",
+    "price": 7.99,
+    "calories": 480,
+    "image": "https://foodnevercome.com/images/foods/breakfast/egg-and-cheese-muffin.webp",
+    "tags": [
+      "breakfast",
+      "sandwich",
+      "eggs",
+      "cheesy"
+    ]
+  },
+  {
+    "id": "avocado-toast",
+    "name": "Avocado Toast",
+    "slug": "avocado-toast",
+    "category": "Breakfast",
+    "categories": [
+      "Breakfast",
+      "Healthy"
+    ],
+    "description": "Smashed avocado, chili flakes, and bright lemon on toast for a fresh brunch plate with no bill attached.",
+    "price": 10.99,
+    "calories": 520,
+    "image": "https://foodnevercome.com/images/foods/breakfast/avocado-toast.webp",
+    "tags": [
+      "breakfast",
+      "healthy",
+      "vegetarian",
+      "toast"
+    ]
+  },
+  {
+    "id": "oatmeal-bowl",
+    "name": "Oatmeal Bowl",
+    "slug": "oatmeal-bowl",
+    "category": "Breakfast",
+    "categories": [
+      "Breakfast",
+      "Healthy"
+    ],
+    "description": "Warm oats topped with berries, banana, nuts, and honey for the coziest bowl you will never receive.",
+    "price": 8.99,
+    "calories": 430,
+    "image": "https://foodnevercome.com/images/foods/breakfast/oatmeal-bowl.webp",
+    "tags": [
+      "breakfast",
+      "healthy",
+      "oats",
+      "bowl"
+    ]
+  },
+  {
+    "id": "yogurt-parfait",
+    "name": "Yogurt Parfait",
+    "slug": "yogurt-parfait",
+    "category": "Breakfast",
+    "categories": [
+      "Breakfast",
+      "Healthy"
+    ],
+    "description": "Creamy yogurt layered with berries and granola for a bright, tidy breakfast that stays imaginary.",
+    "price": 8.49,
+    "calories": 360,
+    "image": "https://foodnevercome.com/images/foods/breakfast/yogurt-parfait.webp",
+    "tags": [
+      "breakfast",
+      "healthy",
+      "yogurt",
+      "granola"
+    ]
+  },
+  {
+    "id": "salad-you-almost-ordered",
+    "name": "Salad You Almost Ordered",
+    "slug": "salad-you-almost-ordered",
+    "category": "Healthy",
+    "description": "A fresh garden salad with imaginary vinaigrette. You almost chose this.",
+    "price": 12.99,
+    "calories": 340,
+    "image": "https://foodnevercome.com/images/foods/salad-you-almost-ordered.webp",
+    "tags": [
+      "healthy",
+      "light",
+      "vegetarian"
+    ]
+  },
+  {
+    "id": "protein-bowl",
+    "name": "Protein Bowl",
+    "slug": "protein-bowl",
+    "category": "Healthy",
+    "description": "Grilled chicken, quinoa, and avocado bowl. Gains without the spend.",
+    "price": 15.99,
+    "calories": 480,
+    "image": "https://foodnevercome.com/images/foods/protein-bowl.webp",
+    "tags": [
+      "healthy",
+      "protein",
+      "fitness"
+    ]
+  },
+  {
+    "id": "smoothie-bowl",
+    "name": "Smoothie Bowl",
+    "slug": "smoothie-bowl",
+    "category": "Healthy",
+    "description": "AÃ§aÃ­ smoothie bowl topped with granola and banana. Instagram-worthy, delivery-never.",
+    "price": 11.99,
+    "calories": 310,
+    "image": "https://foodnevercome.com/images/foods/smoothie-bowl.webp",
+    "tags": [
+      "healthy",
+      "breakfast",
+      "instagram"
+    ]
+  },
+  {
+    "id": "veggie-burger",
+    "name": "Veggie Burger",
+    "slug": "veggie-burger",
+    "category": "Burgers",
+    "description": "A hearty plant-based patty with crisp lettuce, tomato, and a toasted bun for a lighter burger-day choice.",
+    "price": 13.49,
+    "calories": 510,
+    "image": "https://foodnevercome.com/images/foods/burger/veggie-burger.webp",
+    "tags": [
+      "vegetarian",
+      "plant-based",
+      "burger"
+    ]
+  },
+  {
+    "id": "loaded-veggie-pizza",
+    "name": "Loaded Veggie Pizza",
+    "slug": "loaded-veggie-pizza",
+    "category": "Pizza",
+    "description": "Roasted peppers, mushrooms, spinach, and tomatoes piled over a bright tomato base and mozzarella.",
+    "price": 17.49,
+    "calories": 730,
+    "image": "https://foodnevercome.com/images/foods/pizza/loaded-veggie-pizza.webp",
+    "tags": [
+      "vegetarian",
+      "vegetables",
+      "pizza"
+    ]
+  },
+  {
+    "id": "falafel-wrap",
+    "name": "Falafel Wrap",
+    "slug": "falafel-wrap",
+    "category": "Healthy",
+    "description": "Crispy falafel, cucumber, tomato, greens, and tahini tucked into a warm flatbread.",
+    "price": 12.99,
+    "calories": 540,
+    "image": "https://foodnevercome.com/images/foods/healthy/falafel-wrap.webp",
+    "tags": [
+      "vegetarian",
+      "falafel",
+      "wrap"
+    ]
+  },
+  {
+    "id": "veggie-burrito",
+    "name": "Veggie Burrito",
+    "slug": "veggie-burrito",
+    "category": "Mexican",
+    "description": "Black beans, brown rice, grilled vegetables, salsa, and avocado wrapped up for a satisfying meat-free meal.",
+    "price": 12.99,
+    "calories": 610,
+    "image": "https://foodnevercome.com/images/foods/mexican/veggie-burrito.webp",
+    "tags": [
+      "vegetarian",
+      "burrito",
+      "vegetables"
+    ]
+  },
+  {
+    "id": "buddha-bowl",
+    "name": "Buddha Bowl",
+    "slug": "buddha-bowl",
+    "category": "Healthy",
+    "description": "Quinoa, roasted sweet potato, chickpeas, greens, and a lemon tahini drizzle in one colorful bowl.",
+    "price": 14.99,
+    "calories": 520,
+    "image": "https://foodnevercome.com/images/foods/healthy/buddha-bowl.webp",
+    "tags": [
+      "vegetarian",
+      "bowl",
+      "quinoa"
+    ]
+  },
+  {
+    "id": "falafel-bowl",
+    "name": "Falafel Bowl",
+    "slug": "falafel-bowl",
+    "category": "Healthy",
+    "description": "Falafel with herbed rice, chopped salad, hummus, and tahini for a fresh, filling bowl.",
+    "price": 14.49,
+    "calories": 580,
+    "image": "https://foodnevercome.com/images/foods/healthy/falafel-bowl.webp",
+    "tags": [
+      "vegetarian",
+      "falafel",
+      "bowl"
+    ]
+  },
+  {
+    "id": "tofu-rice-bowl",
+    "name": "Tofu Rice Bowl",
+    "slug": "tofu-rice-bowl",
+    "category": "Healthy",
+    "description": "Sesame tofu, steamed rice, edamame, and crunchy vegetables with a light ginger-soy dressing.",
+    "price": 13.99,
+    "calories": 490,
+    "image": "https://foodnevercome.com/images/foods/healthy/tofu-rice-bowl.webp",
+    "tags": [
+      "vegetarian",
+      "tofu",
+      "bowl"
+    ]
+  },
+  {
+    "id": "greek-salad",
+    "name": "Greek Salad",
+    "slug": "greek-salad",
+    "category": "Healthy",
+    "description": "Cucumber, tomato, olives, feta, and oregano tossed with a clean lemon-olive oil dressing.",
+    "price": 11.99,
+    "calories": 360,
+    "image": "https://foodnevercome.com/images/foods/healthy/greek-salad.webp",
+    "tags": [
+      "vegetarian",
+      "salad",
+      "fresh"
+    ]
+  },
+  {
+    "id": "invisible-fries",
+    "name": "Invisible Fries",
+    "slug": "invisible-fries",
+    "category": "Funny Specials",
+    "description": "A large portion of fries you can't see but can definitely crave. Zero calories, infinite flavor.",
+    "price": 4.99,
+    "calories": 0,
+    "image": "https://foodnevercome.com/images/foods/invisible-fries.webp",
+    "tags": [
+      "funny",
+      "snack",
+      "classic"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "empty-bento",
+    "name": "Empty Bento",
+    "slug": "empty-bento",
+    "category": "Funny Specials",
+    "description": "A beautifully arranged bento box. The compartments are empty. It's art.",
+    "price": 9.99,
+    "calories": 0,
+    "image": "https://foodnevercome.com/images/foods/empty-bento.webp",
+    "tags": [
+      "funny",
+      "minimalist",
+      "art"
+    ]
+  },
+  {
+    "id": "air-fried-air",
+    "name": "Air-Fried Air",
+    "slug": "air-fried-air",
+    "category": "Funny Specials",
+    "description": "Our chef's specialty. Fresh air, air-fried to perfection. Gluten-free, guilt-free, air.",
+    "price": 0.99,
+    "calories": 0,
+    "image": "https://foodnevercome.com/images/foods/air-fried-air.webp",
+    "tags": [
+      "funny",
+      "meme",
+      "diet"
+    ]
+  },
+  {
+    "id": "classic-fish-and-chips",
+    "name": "Classic Fish & Chips",
+    "slug": "classic-fish-and-chips",
+    "category": "Fish & Chips",
+    "description": "Golden battered white fish with thick-cut chips, tartar sauce, and a lemon wedgeâthe British takeaway classic that stays entirely imaginary.",
+    "price": 15.99,
+    "calories": 980,
+    "image": "https://foodnevercome.com/images/foods/fish-and-chips/classic-fish-and-chips.webp",
+    "tags": [
+      "classic",
+      "fish",
+      "crispy"
+    ]
+  },
+  {
+    "id": "cod-fish-and-chips",
+    "name": "Cod Fish & Chips",
+    "slug": "cod-fish-and-chips",
+    "category": "Fish & Chips",
+    "description": "Flaky cod in a crisp golden coating with chunky chips for a dependable seaside-style fake order.",
+    "price": 16.99,
+    "calories": 960,
+    "image": "https://foodnevercome.com/images/foods/fish-and-chips/cod-fish-and-chips.webp",
+    "tags": [
+      "cod",
+      "fish",
+      "crispy"
+    ]
+  },
+  {
+    "id": "haddock-fish-and-chips",
+    "name": "Haddock Fish & Chips",
+    "slug": "haddock-fish-and-chips",
+    "category": "Fish & Chips",
+    "description": "Delicate haddock in a light, crunchy batter served with chips, tartar sauce, and just enough pub-menu confidence.",
+    "price": 17.49,
+    "calories": 940,
+    "image": "https://foodnevercome.com/images/foods/fish-and-chips/haddock-fish-and-chips.webp",
+    "tags": [
+      "haddock",
+      "fish",
+      "crispy"
+    ]
+  },
+  {
+    "id": "beer-battered-fish-and-chips",
+    "name": "Beer-Battered Fish & Chips",
+    "slug": "beer-battered-fish-and-chips",
+    "category": "Fish & Chips",
+    "description": "A thick, bubbly beer batter wrapped around tender fish with hot chips for the crunchiest imaginary delivery.",
+    "price": 17.99,
+    "calories": 1040,
+    "image": "https://foodnevercome.com/images/foods/fish-and-chips/beer-battered-fish-and-chips.webp",
+    "tags": [
+      "beer-battered",
+      "fish",
+      "crispy"
+    ]
+  },
+  {
+    "id": "crispy-fish-bites-and-chips",
+    "name": "Crispy Fish Bites & Chips",
+    "slug": "crispy-fish-bites-and-chips",
+    "category": "Fish & Chips",
+    "description": "Snackable pieces of crispy fish with thick-cut chipsâa sharable-looking order with no sharing required.",
+    "price": 13.99,
+    "calories": 820,
+    "image": "https://foodnevercome.com/images/foods/fish-and-chips/crispy-fish-bites-and-chips.webp",
+    "tags": [
+      "fish",
+      "bites",
+      "crispy"
+    ]
+  },
+  {
+    "id": "fish-goujons-and-chips",
+    "name": "Fish Goujons & Chips",
+    "slug": "fish-goujons-and-chips",
+    "category": "Fish & Chips",
+    "description": "Tender fish strips in a crunchy breadcrumb coat, served with chips and a bright squeeze of lemon.",
+    "price": 14.49,
+    "calories": 800,
+    "image": "https://foodnevercome.com/images/foods/fish-and-chips/fish-goujons-and-chips.webp",
+    "tags": [
+      "fish",
+      "goujons",
+      "crispy"
+    ]
+  },
+  {
+    "id": "scampi-and-chips",
+    "name": "Scampi & Chips",
+    "slug": "scampi-and-chips",
+    "category": "Fish & Chips",
+    "description": "Crisp breaded scampi with golden chips and tartar sauce for a classic coastal comfort-food pick.",
+    "price": 16.49,
+    "calories": 880,
+    "image": "https://foodnevercome.com/images/foods/fish-and-chips/scampi-and-chips.webp",
+    "tags": [
+      "scampi",
+      "seafood",
+      "crispy"
+    ]
+  },
+  {
+    "id": "fishcake-and-chips",
+    "name": "Fishcake & Chips",
+    "slug": "fishcake-and-chips",
+    "category": "Fish & Chips",
+    "description": "A flaky fishcake with a golden breadcrumb crust and a side of comforting, never-arriving chips.",
+    "price": 13.49,
+    "calories": 760,
+    "image": "https://foodnevercome.com/images/foods/fish-and-chips/fishcake-and-chips.webp",
+    "tags": [
+      "fishcake",
+      "fish",
+      "crispy"
+    ]
+  },
+  {
+    "id": "calamari-and-chips",
+    "name": "Calamari & Chips",
+    "slug": "calamari-and-chips",
+    "category": "Fish & Chips",
+    "description": "Lightly fried calamari rings, crisp chips, lemon, and dipping sauceâthe beachside fantasy version of takeaway.",
+    "price": 15.49,
+    "calories": 790,
+    "image": "https://foodnevercome.com/images/foods/fish-and-chips/calamari-and-chips.webp",
+    "tags": [
+      "calamari",
+      "seafood",
+      "crispy"
+    ]
+  },
+  {
+    "id": "seafood-basket-and-chips",
+    "name": "Seafood Basket & Chips",
+    "slug": "seafood-basket-and-chips",
+    "category": "Fish & Chips",
+    "description": "A generous basket of fried fish, scampi, calamari, and chips for when one imaginary seafood favourite is not enough.",
+    "price": 19.99,
+    "calories": 1180,
+    "image": "https://foodnevercome.com/images/foods/fish-and-chips/seafood-basket-and-chips.webp",
+    "tags": [
+      "seafood",
+      "shareable",
+      "crispy"
+    ]
+  },
+  {
+    "id": "spaghetti-bolognese",
+    "name": "Spaghetti Bolognese",
+    "slug": "spaghetti-bolognese",
+    "category": "Pasta",
+    "description": "A classic meat sauce simmered with tomatoes and herbs, ladled over al dente spaghetti. The kind of hearty fake order that feels like Sunday dinner.",
+    "price": 15.99,
+    "calories": 920,
+    "image": "https://foodnevercome.com/images/foods/pasta/spaghetti-bolognese.webp",
+    "tags": [
+      "classic",
+      "meat",
+      "hearty"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "carbonara",
+    "name": "Carbonara",
+    "slug": "carbonara",
+    "category": "Pasta",
+    "description": "Creamy egg-based sauce with crispy pancetta and pecorino. Rich, silky, and the sort of pasta you fake-order when you want to feel fancy.",
+    "price": 16.49,
+    "calories": 890,
+    "image": "https://foodnevercome.com/images/foods/pasta/carbonara.webp",
+    "tags": [
+      "classic",
+      "creamy",
+      "italian"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "chicken-alfredo",
+    "name": "Chicken Alfredo",
+    "slug": "chicken-alfredo",
+    "category": "Pasta",
+    "description": "Grilled chicken over fettuccine in a velvety parmesan cream sauce. The indulgent fake order that justifies itself every time.",
+    "price": 17.99,
+    "calories": 1040,
+    "image": "https://foodnevercome.com/images/foods/pasta/chicken-alfredo.webp",
+    "tags": [
+      "creamy",
+      "chicken",
+      "popular"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "lasagna",
+    "name": "Lasagna",
+    "slug": "lasagna",
+    "category": "Pasta",
+    "description": "Layers of pasta, seasoned beef, ricotta, and melted mozzarella baked until golden. The classic that never gets old, even when it is not real.",
+    "price": 18.99,
+    "calories": 1150,
+    "image": "https://foodnevercome.com/images/foods/pasta/lasagna.webp",
+    "tags": [
+      "classic",
+      "baked",
+      "hearty"
+    ]
+  },
+  {
+    "id": "penne-arrabbiata",
+    "name": "Penne Arrabbiata",
+    "slug": "penne-arrabbiata",
+    "category": "Pasta",
+    "description": "Penne tossed in a spicy garlic tomato sauce with chili and fresh parsley. Angry in name, delicious in theory.",
+    "price": 14.49,
+    "calories": 720,
+    "image": "https://foodnevercome.com/images/foods/pasta/penne-arrabbiata.webp",
+    "tags": [
+      "spicy",
+      "tomato",
+      "vegetarian"
+    ]
+  },
+  {
+    "id": "mac-and-cheese",
+    "name": "Mac and Cheese",
+    "slug": "mac-and-cheese",
+    "category": "Pasta",
+    "description": "Creamy cheddar sauce wrapped around tender elbow macaroni. The purest comfort food that never actually arrives at your door.",
+    "price": 12.99,
+    "calories": 860,
+    "image": "https://foodnevercome.com/images/foods/pasta/mac-and-cheese.webp",
+    "tags": [
+      "cheesy",
+      "comfort",
+      "classic"
+    ],
+    "popular": "!0"
+  },
+  {
+    "id": "seafood-pasta",
+    "name": "Seafood Pasta",
+    "slug": "seafood-pasta",
+    "category": "Pasta",
+    "description": "Shrimp, mussels, and calamari in a light white wine and garlic sauce over linguine. A premium fake order for seafood lovers.",
+    "price": 19.99,
+    "calories": 780,
+    "image": "https://foodnevercome.com/images/foods/pasta/seafood-pasta.webp",
+    "tags": [
+      "seafood",
+      "premium",
+      "light"
+    ]
+  },
+  {
+    "id": "pesto-pasta",
+    "name": "Pesto Pasta",
+    "slug": "pesto-pasta",
+    "category": "Pasta",
+    "description": "Fresh basil pesto coating every strand of pasta with pine nuts and parmesan. Green, fragrant, and completely imaginary.",
+    "price": 15.49,
+    "calories": 760,
+    "image": "https://foodnevercome.com/images/foods/pasta/pesto-pasta.webp",
+    "tags": [
+      "vegetarian",
+      "fresh",
+      "basil"
+    ]
+  },
+  {
+    "id": "mushroom-pasta",
+    "name": "Mushroom Pasta",
+    "slug": "mushroom-pasta",
+    "category": "Pasta",
+    "description": "Mixed mushrooms sauteed in garlic butter and tossed with creamy parmesan sauce over fettuccine. Earthy, cozy, and dangerously convincing.",
+    "price": 16.99,
+    "calories": 840,
+    "image": "https://foodnevercome.com/images/foods/pasta/mushroom-pasta.webp",
+    "tags": [
+      "mushroom",
+      "creamy",
+      "vegetarian"
+    ]
+  },
+  {
+    "id": "shrimp-scampi-pasta",
+    "name": "Shrimp Scampi Pasta",
+    "slug": "shrimp-scampi-pasta",
+    "category": "Pasta",
+    "description": "Juicy shrimp in a bright garlic butter and lemon sauce over angel hair pasta. The kind of order that makes you feel like you are dining out.",
+    "price": 18.49,
+    "calories": 820,
+    "image": "https://foodnevercome.com/images/foods/pasta/shrimp-scampi-pasta.webp",
+    "tags": [
+      "shrimp",
+      "garlic",
+      "citrus"
+    ]
+  }
+]
