@@ -1,5 +1,3 @@
-"""Ingredient extraction using the ingredient-parser NLP package."""
-
 from __future__ import annotations
 
 import logging

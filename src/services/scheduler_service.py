@@ -1,5 +1,3 @@
-"""Scheduling helpers for recurring application jobs."""
-
 from __future__ import annotations
 
 import logging
@@ -34,7 +32,6 @@ def run_weekly_scheduler(
 
         logger.info("Next scrape scheduled in %s", interval)
 
-        # Check in short increments so Ctrl+C is handled promptly on Windows.
         deadline = monotonic() + interval.total_seconds()
         while True:
             remaining = deadline - monotonic()
