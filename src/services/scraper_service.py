@@ -1,9 +1,14 @@
+import logging
 import re
 from typing import Any
 from urllib.parse import urljoin
 
 import chompjs
 import requests
+
+from src.dtos.food import FoodDTO
+
+logger = logging.getLogger(__name__)
 
 URL = "https://foodnevercome.com/_next/static/chunks/1rg2lu21z1kpv.js"
 BASE_URL = "https://foodnevercome.com"
@@ -54,9 +59,7 @@ def _extract_array(js: str, match: re.Match[str]) -> list[dict[str, Any]]:
         raise RuntimeError("Could not locate the start of a customization array.")
 
     try:
-        values = chompjs.parse_js_object(
-            _find_balanced_array(js, array_start)
-        )
+        values = chompjs.parse_js_object(_find_balanced_array(js, array_start))
     except (ValueError, TypeError) as exc:
         raise RuntimeError("Could not parse a customization array.") from exc
 
@@ -79,7 +82,7 @@ def _extract_customizations(js: str) -> dict[str, list[dict[str, Any]]]:
 def _extract_foods(js: str) -> list[dict[str, Any]]:
     match = re.search(r'"foods"\s*,\s*0\s*,\s*\[', js)
     if not match:
-        raise RuntimeError("Could not find the foods array.")
+        raise RuntimeError("Could not find the foods array; website structure may have changed.")
 
     foods_start = match.end() - 1
     foods = chompjs.parse_js_object(_find_balanced_array(js, foods_start))
@@ -87,27 +90,37 @@ def _extract_foods(js: str) -> list[dict[str, Any]]:
         isinstance(food, dict) for food in foods
     ):
         raise TypeError("The extracted foods data is not a list of objects.")
+    if not foods:
+        raise RuntimeError("The foods array is empty; refusing to replace existing data.")
     return foods
 
 
-def scrape_foods(
-    url: str = URL, base_url: str = BASE_URL
-) -> list[dict[str, Any]]:
-    """Fetch menu items and include their customization groups and options."""
-    response = requests.get(url, timeout=30)
-    response.raise_for_status()
-    js = response.text
+def scrape_foods(url: str = URL, base_url: str = BASE_URL) -> list[FoodDTO]:
+    """Fetch menu items and return typed food DTOs."""
+    logger.info("Starting menu scrape from %s", url)
+    try:
+        response = requests.get(url, timeout=30)
+        response.raise_for_status()
+        js = response.text
 
-    foods = _extract_foods(js)
-    category_customizations = _extract_customizations(js)
+        foods = _extract_foods(js)
+        category_customizations = _extract_customizations(js)
 
-    for food in foods:
-        if food.get("image"):
-            food["image"] = urljoin(base_url, food["image"])
+        for food in foods:
+            if food.get("image"):
+                food["image"] = urljoin(base_url, food["image"])
 
-        customizations = food.get("modifierGroups")
-        if not isinstance(customizations, list):
-            customizations = category_customizations.get(food.get("category"), [])
-        food["customizations"] = customizations
+            customizations = food.get("modifierGroups")
+            if not isinstance(customizations, list):
+                customizations = category_customizations.get(food.get("category"), [])
+            food["customizations"] = customizations
 
-    return foods
+        result = [
+            FoodDTO.from_dict(food)
+            for food in foods
+        ]
+        logger.info("Scrape completed successfully: %d food items", len(result))
+        return result
+    except (requests.RequestException, ValueError, TypeError, RuntimeError, KeyError):
+        logger.exception("Menu scrape failed; existing output files were not changed")
+        raise
