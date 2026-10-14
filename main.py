@@ -1,36 +1,43 @@
-import json
+import logging
 from collections import Counter
 
-from src.data_saver import save_to_csv, save_to_json
-from src.scraper import scrape_foods
+from src.services.data_saver_service import save_to_csv, save_to_json
+from src.services.logging_service import configure_scraping_logging
+from src.services.scraper_service import scrape_foods
+
+logger = logging.getLogger(__name__)
 
 
 def main() -> None:
-    foods = scrape_foods()
-    print(f"Extracted {len(foods)} items from the website.")
-    print(type(foods))
+    log_folder = configure_scraping_logging()
+    logger.info("Started scraping activity; log folder: %s", log_folder)
 
-    save_to_json("data/menu.json", foods)
-    save_to_csv("data/menu.csv", foods)
+    try:
+        foods = scrape_foods()
+    except Exception:
+        logger.exception("Menu update failed; existing data was preserved")
+        return
 
-    counts = Counter(food.get("category", "Unknown") for food in foods)
+    logger.info("Extracted %d items from the website", len(foods))
+    logger.info("Beginning menu processing")
 
-    print(f"\nTotal items extracted: {len(foods)}")
-    print(f"Unique categories: {len(counts)}")
+    try:
+        save_to_json("data/menu.json", foods)
+        save_to_csv("data/menu.csv", foods)
+        logger.info("Saved menu data to data/menu.json and data/menu.csv")
+    except Exception:
+        logger.exception("Could not save menu output; existing files were preserved where possible")
+        return
 
-    print("\nItems per category:")
+    counts = Counter(food.category for food in foods)
+
+    logger.info("Total items extracted: %d", len(foods))
+    logger.info("Unique categories: %d", len(counts))
     for category, count in sorted(counts.items()):
-        print(f"{category}: {count}")
+        logger.info("Category %s: %d items", category, count)
 
-    print("\nFirst item:")
-    print(
-        json.dumps(foods[0], indent=2, ensure_ascii=False)
-        if foods
-        else "No items found."
-    )
-
-    print("\nSaved: data/menu.json and data/menu.csv")
-
+    logger.info("First item: %s", foods[0].id if foods else "No items found")
+    logger.info("Scraping activity completed successfully")
 
 if __name__ == "__main__":
     main()

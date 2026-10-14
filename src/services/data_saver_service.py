@@ -21,6 +21,7 @@ def _atomic_replace(output_path: Path, writer: Any, *, encoding: str = "utf-8") 
         with temporary_path.open("w", encoding=encoding, newline="") as file:
             writer(file)
         os.replace(temporary_path, output_path)
+        logger.info("Output file saved successfully: %s", output_path)
     except Exception:
         logger.exception("Could not replace output file %s", output_path)
         temporary_path.unlink(missing_ok=True)

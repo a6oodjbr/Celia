@@ -100,11 +100,18 @@ def scrape_foods(url: str = URL, base_url: str = BASE_URL) -> list[FoodDTO]:
     logger.info("Starting menu scrape from %s", url)
     try:
         response = requests.get(url, timeout=30)
+        logger.info("Received response from scraping URL: HTTP %s", response.status_code)
         response.raise_for_status()
         js = response.text
+        logger.info("Downloaded JavaScript bundle: %d characters", len(js))
 
         foods = _extract_foods(js)
+        logger.info("Extracted food records: %d", len(foods))
         category_customizations = _extract_customizations(js)
+        logger.info(
+            "Extracted customization templates for categories: %s",
+            ", ".join(sorted(category_customizations)) or "none",
+        )
 
         for food in foods:
             if food.get("image"):
@@ -115,10 +122,18 @@ def scrape_foods(url: str = URL, base_url: str = BASE_URL) -> list[FoodDTO]:
                 customizations = category_customizations.get(food.get("category"), [])
             food["customizations"] = customizations
 
-        result = [
-            FoodDTO.from_dict(food)
-            for food in foods
-        ]
+        result = []
+        for food in foods:
+            try:
+                result.append(FoodDTO.from_dict(food))
+            except (TypeError, ValueError, KeyError):
+                logger.exception(
+                    "Could not convert food record to DTO: id=%s category=%s",
+                    food.get("id"),
+                    food.get("category"),
+                )
+                raise
+        logger.info("Converted extracted records into %d food DTOs", len(result))
         logger.info("Scrape completed successfully: %d food items", len(result))
         return result
     except (requests.RequestException, ValueError, TypeError, RuntimeError, KeyError):

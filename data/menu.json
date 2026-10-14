@@ -13,47 +13,55 @@
       "popular",
       "cheesy"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": [
       {
         "id": "pizza-size",
         "name": "Size",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "regular",
             "name": "Regular",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "large",
             "name": "Large",
-            "priceDelta": 3
+            "default": false,
+            "priceDelta": 3.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "pizza-extras",
         "name": "Add extras",
-        "maxSelections": 3,
+        "required": false,
         "options": [
           {
             "id": "extra-cheese",
             "name": "Extra cheese",
+            "default": false,
             "priceDelta": 1.5
           },
           {
             "id": "chili-flakes",
-            "name": "Chili flakes"
+            "name": "Chili flakes",
+            "default": false,
+            "priceDelta": 0.0
           },
           {
             "id": "imaginary-cheese",
             "name": "Extra imaginary cheese",
+            "default": false,
             "priceDelta": 0.5
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 3
       }
     ]
   },
@@ -71,46 +79,55 @@
       "vegetarian",
       "simple"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "pizza-size",
         "name": "Size",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "regular",
             "name": "Regular",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "large",
             "name": "Large",
-            "priceDelta": 3
+            "default": false,
+            "priceDelta": 3.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "pizza-extras",
         "name": "Add extras",
-        "maxSelections": 3,
+        "required": false,
         "options": [
           {
             "id": "extra-cheese",
             "name": "Extra cheese",
+            "default": false,
             "priceDelta": 1.5
           },
           {
             "id": "chili-flakes",
-            "name": "Chili flakes"
+            "name": "Chili flakes",
+            "default": false,
+            "priceDelta": 0.0
           },
           {
             "id": "imaginary-cheese",
             "name": "Extra imaginary cheese",
+            "default": false,
             "priceDelta": 0.5
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 3
       }
     ]
   },
@@ -128,47 +145,55 @@
       "vegetarian",
       "fresh"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": [
       {
         "id": "pizza-size",
         "name": "Size",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "regular",
             "name": "Regular",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "large",
             "name": "Large",
-            "priceDelta": 3
+            "default": false,
+            "priceDelta": 3.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "pizza-extras",
         "name": "Add extras",
-        "maxSelections": 3,
+        "required": false,
         "options": [
           {
             "id": "extra-cheese",
             "name": "Extra cheese",
+            "default": false,
             "priceDelta": 1.5
           },
           {
             "id": "chili-flakes",
-            "name": "Chili flakes"
+            "name": "Chili flakes",
+            "default": false,
+            "priceDelta": 0.0
           },
           {
             "id": "imaginary-cheese",
             "name": "Extra imaginary cheese",
+            "default": false,
             "priceDelta": 0.5
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 3
       }
     ]
   },
@@ -186,46 +211,55 @@
       "earthy",
       "savory"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "pizza-size",
         "name": "Size",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "regular",
             "name": "Regular",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "large",
             "name": "Large",
-            "priceDelta": 3
+            "default": false,
+            "priceDelta": 3.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "pizza-extras",
         "name": "Add extras",
-        "maxSelections": 3,
+        "required": false,
         "options": [
           {
             "id": "extra-cheese",
             "name": "Extra cheese",
+            "default": false,
             "priceDelta": 1.5
           },
           {
             "id": "chili-flakes",
-            "name": "Chili flakes"
+            "name": "Chili flakes",
+            "default": false,
+            "priceDelta": 0.0
           },
           {
             "id": "imaginary-cheese",
             "name": "Extra imaginary cheese",
+            "default": false,
             "priceDelta": 0.5
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 3
       }
     ]
   },
@@ -243,46 +277,55 @@
       "meaty",
       "savory"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "pizza-size",
         "name": "Size",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "regular",
             "name": "Regular",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "large",
             "name": "Large",
-            "priceDelta": 3
+            "default": false,
+            "priceDelta": 3.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "pizza-extras",
         "name": "Add extras",
-        "maxSelections": 3,
+        "required": false,
         "options": [
           {
             "id": "extra-cheese",
             "name": "Extra cheese",
+            "default": false,
             "priceDelta": 1.5
           },
           {
             "id": "chili-flakes",
-            "name": "Chili flakes"
+            "name": "Chili flakes",
+            "default": false,
+            "priceDelta": 0.0
           },
           {
             "id": "imaginary-cheese",
             "name": "Extra imaginary cheese",
+            "default": false,
             "priceDelta": 0.5
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 3
       }
     ]
   },
@@ -300,47 +343,55 @@
       "beef",
       "cheesy"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": [
       {
         "id": "burger-cook",
         "name": "Cooked how?",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "medium",
             "name": "Medium",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "well-done",
-            "name": "Well done"
+            "name": "Well done",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "burger-extras",
         "name": "Add extras",
-        "maxSelections": 3,
+        "required": false,
         "options": [
           {
             "id": "bacon",
             "name": "Crispy bacon",
-            "priceDelta": 2
+            "default": false,
+            "priceDelta": 2.0
           },
           {
             "id": "extra-patty",
             "name": "Extra patty",
-            "priceDelta": 3
+            "default": false,
+            "priceDelta": 3.0
           },
           {
             "id": "extra-cheese",
             "name": "Extra cheese",
+            "default": false,
             "priceDelta": 1.25
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 3
       }
     ]
   },
@@ -358,47 +409,55 @@
       "beef",
       "hearty"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": [
       {
         "id": "burger-cook",
         "name": "Cooked how?",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "medium",
             "name": "Medium",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "well-done",
-            "name": "Well done"
+            "name": "Well done",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "burger-extras",
         "name": "Add extras",
-        "maxSelections": 3,
+        "required": false,
         "options": [
           {
             "id": "bacon",
             "name": "Crispy bacon",
-            "priceDelta": 2
+            "default": false,
+            "priceDelta": 2.0
           },
           {
             "id": "extra-patty",
             "name": "Extra patty",
-            "priceDelta": 3
+            "default": false,
+            "priceDelta": 3.0
           },
           {
             "id": "extra-cheese",
             "name": "Extra cheese",
+            "default": false,
             "priceDelta": 1.25
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 3
       }
     ]
   },
@@ -416,46 +475,55 @@
       "smoky",
       "savory"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "burger-cook",
         "name": "Cooked how?",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "medium",
             "name": "Medium",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "well-done",
-            "name": "Well done"
+            "name": "Well done",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "burger-extras",
         "name": "Add extras",
-        "maxSelections": 3,
+        "required": false,
         "options": [
           {
             "id": "bacon",
             "name": "Crispy bacon",
-            "priceDelta": 2
+            "default": false,
+            "priceDelta": 2.0
           },
           {
             "id": "extra-patty",
             "name": "Extra patty",
-            "priceDelta": 3
+            "default": false,
+            "priceDelta": 3.0
           },
           {
             "id": "extra-cheese",
             "name": "Extra cheese",
+            "default": false,
             "priceDelta": 1.25
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 3
       }
     ]
   },
@@ -473,47 +541,55 @@
       "crispy",
       "popular"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": [
       {
         "id": "burger-cook",
         "name": "Cooked how?",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "medium",
             "name": "Medium",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "well-done",
-            "name": "Well done"
+            "name": "Well done",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "burger-extras",
         "name": "Add extras",
-        "maxSelections": 3,
+        "required": false,
         "options": [
           {
             "id": "bacon",
             "name": "Crispy bacon",
-            "priceDelta": 2
+            "default": false,
+            "priceDelta": 2.0
           },
           {
             "id": "extra-patty",
             "name": "Extra patty",
-            "priceDelta": 3
+            "default": false,
+            "priceDelta": 3.0
           },
           {
             "id": "extra-cheese",
             "name": "Extra cheese",
+            "default": false,
             "priceDelta": 1.25
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 3
       }
     ]
   },
@@ -531,46 +607,55 @@
       "spicy",
       "bold"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "burger-cook",
         "name": "Cooked how?",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "medium",
             "name": "Medium",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "well-done",
-            "name": "Well done"
+            "name": "Well done",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "burger-extras",
         "name": "Add extras",
-        "maxSelections": 3,
+        "required": false,
         "options": [
           {
             "id": "bacon",
             "name": "Crispy bacon",
-            "priceDelta": 2
+            "default": false,
+            "priceDelta": 2.0
           },
           {
             "id": "extra-patty",
             "name": "Extra patty",
-            "priceDelta": 3
+            "default": false,
+            "priceDelta": 3.0
           },
           {
             "id": "extra-cheese",
             "name": "Extra cheese",
+            "default": false,
             "priceDelta": 1.25
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 3
       }
     ]
   },
@@ -588,46 +673,55 @@
       "swiss",
       "premium"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "burger-cook",
         "name": "Cooked how?",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "medium",
             "name": "Medium",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "well-done",
-            "name": "Well done"
+            "name": "Well done",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "burger-extras",
         "name": "Add extras",
-        "maxSelections": 3,
+        "required": false,
         "options": [
           {
             "id": "bacon",
             "name": "Crispy bacon",
-            "priceDelta": 2
+            "default": false,
+            "priceDelta": 2.0
           },
           {
             "id": "extra-patty",
             "name": "Extra patty",
-            "priceDelta": 3
+            "default": false,
+            "priceDelta": 3.0
           },
           {
             "id": "extra-cheese",
             "name": "Extra cheese",
+            "default": false,
             "priceDelta": 1.25
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 3
       }
     ]
   },
@@ -645,6 +739,7 @@
       "classic",
       "comfort"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -661,7 +756,7 @@
       "crispy",
       "popular"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -678,6 +773,7 @@
       "spicy",
       "crispy"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -694,6 +790,7 @@
       "grilled",
       "lighter"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -710,7 +807,7 @@
       "bacon",
       "classic"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -727,6 +824,7 @@
       "classic",
       "crispy"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -743,6 +841,7 @@
       "cheesy",
       "comfort"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -759,6 +858,7 @@
       "cheesy",
       "classic"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -775,6 +875,7 @@
       "fresh",
       "lighter"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -791,6 +892,7 @@
       "cheesy",
       "toasted"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -807,7 +909,7 @@
       "cheesy",
       "hearty"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -824,6 +926,7 @@
       "italian",
       "hearty"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -840,7 +943,7 @@
       "beef",
       "steakhouse"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -857,6 +960,7 @@
       "tender",
       "fine-dining"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -873,7 +977,7 @@
       "buttery",
       "savory"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -890,6 +994,7 @@
       "bold",
       "steakhouse"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -906,7 +1011,7 @@
       "rich",
       "premium"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -923,7 +1028,7 @@
       "beef",
       "classic"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -940,6 +1045,7 @@
       "chicken",
       "fresh"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -956,6 +1062,7 @@
       "fish",
       "crispy"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -972,6 +1079,7 @@
       "shrimp",
       "fresh"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -988,6 +1096,7 @@
       "pork",
       "carnitas"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1004,6 +1113,7 @@
       "pork",
       "pineapple"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1021,6 +1131,7 @@
       "birria",
       "cheesy"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1037,6 +1148,7 @@
       "vegetarian",
       "beans"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1044,10 +1156,6 @@
     "name": "Breakfast Tacos",
     "slug": "breakfast-tacos",
     "category": "Mexican",
-    "categories": [
-      "Mexican",
-      "Breakfast"
-    ],
     "description": "Fluffy eggs, potatoes, cheese, and salsa in a warm tortillaâmorning comfort with zero delivery fees.",
     "price": 11.99,
     "calories": 680,
@@ -1057,6 +1165,7 @@
       "breakfast",
       "eggs"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1073,6 +1182,7 @@
       "beans",
       "vegetarian"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1089,7 +1199,7 @@
       "chicken",
       "hearty"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -1106,6 +1216,7 @@
       "vegetarian",
       "vegetables"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1122,6 +1233,7 @@
       "chicken",
       "savory"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1138,7 +1250,7 @@
       "shareable",
       "snack"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -1155,6 +1267,7 @@
       "chicken",
       "balanced"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1171,7 +1284,7 @@
       "comfort",
       "popular"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -1179,10 +1292,6 @@
     "name": "Sushi Combo",
     "slug": "sushi-combo",
     "category": "Asian",
-    "categories": [
-      "Asian",
-      "Healthy"
-    ],
     "description": "12 pieces of premium sushi that will never arrive. Fresh wasabi not included.",
     "price": 22.99,
     "calories": 520,
@@ -1192,7 +1301,7 @@
       "premium",
       "popular"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -1209,6 +1318,7 @@
       "comfort",
       "asian"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1225,6 +1335,7 @@
       "asian",
       "sharable"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1241,29 +1352,34 @@
       "crispy",
       "hearty"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": [
       {
         "id": "chicken-dip",
         "name": "Choose a dip",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "ranch",
             "name": "Ranch",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "bbq",
-            "name": "BBQ"
+            "name": "BBQ",
+            "default": false,
+            "priceDelta": 0.0
           },
           {
             "id": "hot",
-            "name": "Hot sauce"
+            "name": "Hot sauce",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       }
     ]
   },
@@ -1281,29 +1397,34 @@
       "snack",
       "popular"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": [
       {
         "id": "chicken-dip",
         "name": "Choose a dip",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "ranch",
             "name": "Ranch",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "bbq",
-            "name": "BBQ"
+            "name": "BBQ",
+            "default": false,
+            "priceDelta": 0.0
           },
           {
             "id": "hot",
-            "name": "Hot sauce"
+            "name": "Hot sauce",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       }
     ]
   },
@@ -1321,28 +1442,34 @@
       "crispy",
       "bold"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "chicken-dip",
         "name": "Choose a dip",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "ranch",
             "name": "Ranch",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "bbq",
-            "name": "BBQ"
+            "name": "BBQ",
+            "default": false,
+            "priceDelta": 0.0
           },
           {
             "id": "hot",
-            "name": "Hot sauce"
+            "name": "Hot sauce",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       }
     ]
   },
@@ -1360,28 +1487,34 @@
       "crispy",
       "snack"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "chicken-dip",
         "name": "Choose a dip",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "ranch",
             "name": "Ranch",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "bbq",
-            "name": "BBQ"
+            "name": "BBQ",
+            "default": false,
+            "priceDelta": 0.0
           },
           {
             "id": "hot",
-            "name": "Hot sauce"
+            "name": "Hot sauce",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       }
     ]
   },
@@ -1399,28 +1532,34 @@
       "snack",
       "classic"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "chicken-dip",
         "name": "Choose a dip",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "ranch",
             "name": "Ranch",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "bbq",
-            "name": "BBQ"
+            "name": "BBQ",
+            "default": false,
+            "priceDelta": 0.0
           },
           {
             "id": "hot",
-            "name": "Hot sauce"
+            "name": "Hot sauce",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       }
     ]
   },
@@ -1438,7 +1577,7 @@
       "chocolate",
       "popular"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -1455,6 +1594,7 @@
       "sweet",
       "snack"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1471,6 +1611,7 @@
       "cold",
       "summer"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1487,7 +1628,7 @@
       "popular",
       "sweet"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -1504,6 +1645,7 @@
       "caffeine",
       "morning"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1520,6 +1662,7 @@
       "caffeine",
       "black-coffee"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1536,6 +1679,7 @@
       "caffeine",
       "black-coffee"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1552,7 +1696,7 @@
       "caffeine",
       "milk-coffee"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -1569,6 +1713,7 @@
       "caffeine",
       "milk-coffee"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1585,6 +1730,7 @@
       "caffeine",
       "milk-coffee"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1602,6 +1748,7 @@
       "sweet",
       "flavored"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1619,6 +1766,7 @@
       "black-coffee",
       "cold"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1636,7 +1784,7 @@
       "sweet",
       "flavored"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -1653,6 +1801,7 @@
       "sweet",
       "refreshing"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1670,7 +1819,7 @@
       "bacon",
       "hearty"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -1688,6 +1837,7 @@
       "bacon",
       "diner"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1705,6 +1855,7 @@
       "bacon",
       "classic"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1712,10 +1863,6 @@
     "name": "Pancakes",
     "slug": "pancakes",
     "category": "Breakfast",
-    "categories": [
-      "Breakfast",
-      "Desserts"
-    ],
     "description": "A fluffy stack with butter and syrup, built for sweet morning cravings and zero actual delivery.",
     "price": 10.99,
     "calories": 760,
@@ -1725,7 +1872,7 @@
       "sweet",
       "syrup"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -1733,10 +1880,6 @@
     "name": "Waffles",
     "slug": "waffles",
     "category": "Breakfast",
-    "categories": [
-      "Breakfast",
-      "Desserts"
-    ],
     "description": "Golden waffles with crisp edges, syrup pockets, and the exact kind of texture your cart wants to imagine.",
     "price": 11.49,
     "calories": 790,
@@ -1746,6 +1889,7 @@
       "sweet",
       "syrup"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1753,10 +1897,6 @@
     "name": "French Toast",
     "slug": "french-toast",
     "category": "Breakfast",
-    "categories": [
-      "Breakfast",
-      "Desserts"
-    ],
     "description": "Custardy toast dusted with powdered sugar for a brunch order that looks indulgent and arrives nowhere.",
     "price": 11.99,
     "calories": 820,
@@ -1766,6 +1906,7 @@
       "sweet",
       "brunch"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1773,10 +1914,6 @@
     "name": "Breakfast Burrito",
     "slug": "breakfast-burrito",
     "category": "Breakfast",
-    "categories": [
-      "Breakfast",
-      "Mexican"
-    ],
     "description": "Scrambled eggs, potatoes, cheese, salsa, and smoky bacon wrapped up for a serious morning fake order.",
     "price": 12.99,
     "calories": 860,
@@ -1787,6 +1924,7 @@
       "eggs",
       "mexican"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1794,10 +1932,6 @@
     "name": "Breakfast Sandwich",
     "slug": "breakfast-sandwich",
     "category": "Breakfast",
-    "categories": [
-      "Breakfast",
-      "Sandwiches"
-    ],
     "description": "Egg, cheese, and crispy bacon stacked on a toasted roll for a grab-and-go breakfast that goes nowhere.",
     "price": 9.99,
     "calories": 690,
@@ -1808,6 +1942,7 @@
       "eggs",
       "bacon"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1815,10 +1950,6 @@
     "name": "Egg & Cheese Muffin",
     "slug": "egg-and-cheese-muffin",
     "category": "Breakfast",
-    "categories": [
-      "Breakfast",
-      "Sandwiches"
-    ],
     "description": "A toasted English muffin with egg and melty cheese, compact enough to fake-order before the day starts.",
     "price": 7.99,
     "calories": 480,
@@ -1829,6 +1960,7 @@
       "eggs",
       "cheesy"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1836,10 +1968,6 @@
     "name": "Avocado Toast",
     "slug": "avocado-toast",
     "category": "Breakfast",
-    "categories": [
-      "Breakfast",
-      "Healthy"
-    ],
     "description": "Smashed avocado, chili flakes, and bright lemon on toast for a fresh brunch plate with no bill attached.",
     "price": 10.99,
     "calories": 520,
@@ -1850,6 +1978,7 @@
       "vegetarian",
       "toast"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1857,10 +1986,6 @@
     "name": "Oatmeal Bowl",
     "slug": "oatmeal-bowl",
     "category": "Breakfast",
-    "categories": [
-      "Breakfast",
-      "Healthy"
-    ],
     "description": "Warm oats topped with berries, banana, nuts, and honey for the coziest bowl you will never receive.",
     "price": 8.99,
     "calories": 430,
@@ -1871,6 +1996,7 @@
       "oats",
       "bowl"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1878,10 +2004,6 @@
     "name": "Yogurt Parfait",
     "slug": "yogurt-parfait",
     "category": "Breakfast",
-    "categories": [
-      "Breakfast",
-      "Healthy"
-    ],
     "description": "Creamy yogurt layered with berries and granola for a bright, tidy breakfast that stays imaginary.",
     "price": 8.49,
     "calories": 360,
@@ -1892,6 +2014,7 @@
       "yogurt",
       "granola"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1908,6 +2031,7 @@
       "light",
       "vegetarian"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1924,6 +2048,7 @@
       "protein",
       "fitness"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1940,6 +2065,7 @@
       "breakfast",
       "instagram"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -1956,46 +2082,55 @@
       "plant-based",
       "burger"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "burger-cook",
         "name": "Cooked how?",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "medium",
             "name": "Medium",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "well-done",
-            "name": "Well done"
+            "name": "Well done",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "burger-extras",
         "name": "Add extras",
-        "maxSelections": 3,
+        "required": false,
         "options": [
           {
             "id": "bacon",
             "name": "Crispy bacon",
-            "priceDelta": 2
+            "default": false,
+            "priceDelta": 2.0
           },
           {
             "id": "extra-patty",
             "name": "Extra patty",
-            "priceDelta": 3
+            "default": false,
+            "priceDelta": 3.0
           },
           {
             "id": "extra-cheese",
             "name": "Extra cheese",
+            "default": false,
             "priceDelta": 1.25
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 3
       }
     ]
   },
@@ -2013,46 +2148,55 @@
       "vegetables",
       "pizza"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "pizza-size",
         "name": "Size",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "regular",
             "name": "Regular",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "large",
             "name": "Large",
-            "priceDelta": 3
+            "default": false,
+            "priceDelta": 3.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "pizza-extras",
         "name": "Add extras",
-        "maxSelections": 3,
+        "required": false,
         "options": [
           {
             "id": "extra-cheese",
             "name": "Extra cheese",
+            "default": false,
             "priceDelta": 1.5
           },
           {
             "id": "chili-flakes",
-            "name": "Chili flakes"
+            "name": "Chili flakes",
+            "default": false,
+            "priceDelta": 0.0
           },
           {
             "id": "imaginary-cheese",
             "name": "Extra imaginary cheese",
+            "default": false,
             "priceDelta": 0.5
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 3
       }
     ]
   },
@@ -2070,6 +2214,7 @@
       "falafel",
       "wrap"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2086,6 +2231,7 @@
       "burrito",
       "vegetables"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2102,6 +2248,7 @@
       "bowl",
       "quinoa"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2118,6 +2265,7 @@
       "falafel",
       "bowl"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2134,6 +2282,7 @@
       "tofu",
       "bowl"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2150,6 +2299,7 @@
       "salad",
       "fresh"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2166,7 +2316,7 @@
       "snack",
       "classic"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": []
   },
   {
@@ -2183,6 +2333,7 @@
       "minimalist",
       "art"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2199,6 +2350,7 @@
       "meme",
       "diet"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2215,6 +2367,7 @@
       "fish",
       "crispy"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2231,6 +2384,7 @@
       "fish",
       "crispy"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2247,6 +2401,7 @@
       "fish",
       "crispy"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2263,6 +2418,7 @@
       "fish",
       "crispy"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2279,6 +2435,7 @@
       "bites",
       "crispy"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2295,6 +2452,7 @@
       "goujons",
       "crispy"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2311,6 +2469,7 @@
       "seafood",
       "crispy"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2327,6 +2486,7 @@
       "fish",
       "crispy"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2343,6 +2503,7 @@
       "seafood",
       "crispy"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2359,6 +2520,7 @@
       "shareable",
       "crispy"
     ],
+    "popular": false,
     "customizations": []
   },
   {
@@ -2375,42 +2537,49 @@
       "meat",
       "hearty"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": [
       {
         "id": "pasta-style",
         "name": "Pasta preference",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "as-listed",
             "name": "As listed",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
             "name": "Extra sauce",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "pasta-extras",
         "name": "Add extras",
-        "maxSelections": 2,
+        "required": false,
         "options": [
           {
             "id": "parmesan",
             "name": "Parmesan",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil"
+            "name": "Chili oil",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 2
       }
     ]
   },
@@ -2428,42 +2597,49 @@
       "creamy",
       "italian"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": [
       {
         "id": "pasta-style",
         "name": "Pasta preference",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "as-listed",
             "name": "As listed",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
             "name": "Extra sauce",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "pasta-extras",
         "name": "Add extras",
-        "maxSelections": 2,
+        "required": false,
         "options": [
           {
             "id": "parmesan",
             "name": "Parmesan",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil"
+            "name": "Chili oil",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 2
       }
     ]
   },
@@ -2481,42 +2657,49 @@
       "chicken",
       "popular"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": [
       {
         "id": "pasta-style",
         "name": "Pasta preference",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "as-listed",
             "name": "As listed",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
             "name": "Extra sauce",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "pasta-extras",
         "name": "Add extras",
-        "maxSelections": 2,
+        "required": false,
         "options": [
           {
             "id": "parmesan",
             "name": "Parmesan",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil"
+            "name": "Chili oil",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 2
       }
     ]
   },
@@ -2534,41 +2717,49 @@
       "baked",
       "hearty"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "pasta-style",
         "name": "Pasta preference",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "as-listed",
             "name": "As listed",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
             "name": "Extra sauce",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "pasta-extras",
         "name": "Add extras",
-        "maxSelections": 2,
+        "required": false,
         "options": [
           {
             "id": "parmesan",
             "name": "Parmesan",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil"
+            "name": "Chili oil",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 2
       }
     ]
   },
@@ -2586,41 +2777,49 @@
       "tomato",
       "vegetarian"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "pasta-style",
         "name": "Pasta preference",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "as-listed",
             "name": "As listed",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
             "name": "Extra sauce",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "pasta-extras",
         "name": "Add extras",
-        "maxSelections": 2,
+        "required": false,
         "options": [
           {
             "id": "parmesan",
             "name": "Parmesan",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil"
+            "name": "Chili oil",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 2
       }
     ]
   },
@@ -2638,42 +2837,49 @@
       "comfort",
       "classic"
     ],
-    "popular": "!0",
+    "popular": true,
     "customizations": [
       {
         "id": "pasta-style",
         "name": "Pasta preference",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "as-listed",
             "name": "As listed",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
             "name": "Extra sauce",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "pasta-extras",
         "name": "Add extras",
-        "maxSelections": 2,
+        "required": false,
         "options": [
           {
             "id": "parmesan",
             "name": "Parmesan",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil"
+            "name": "Chili oil",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 2
       }
     ]
   },
@@ -2691,41 +2897,49 @@
       "premium",
       "light"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "pasta-style",
         "name": "Pasta preference",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "as-listed",
             "name": "As listed",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
             "name": "Extra sauce",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "pasta-extras",
         "name": "Add extras",
-        "maxSelections": 2,
+        "required": false,
         "options": [
           {
             "id": "parmesan",
             "name": "Parmesan",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil"
+            "name": "Chili oil",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 2
       }
     ]
   },
@@ -2743,41 +2957,49 @@
       "fresh",
       "basil"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "pasta-style",
         "name": "Pasta preference",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "as-listed",
             "name": "As listed",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
             "name": "Extra sauce",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "pasta-extras",
         "name": "Add extras",
-        "maxSelections": 2,
+        "required": false,
         "options": [
           {
             "id": "parmesan",
             "name": "Parmesan",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil"
+            "name": "Chili oil",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 2
       }
     ]
   },
@@ -2795,41 +3017,49 @@
       "creamy",
       "vegetarian"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "pasta-style",
         "name": "Pasta preference",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "as-listed",
             "name": "As listed",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
             "name": "Extra sauce",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "pasta-extras",
         "name": "Add extras",
-        "maxSelections": 2,
+        "required": false,
         "options": [
           {
             "id": "parmesan",
             "name": "Parmesan",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil"
+            "name": "Chili oil",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 2
       }
     ]
   },
@@ -2847,41 +3077,49 @@
       "garlic",
       "citrus"
     ],
+    "popular": false,
     "customizations": [
       {
         "id": "pasta-style",
         "name": "Pasta preference",
-        "required": "!0",
-        "minSelections": 1,
-        "maxSelections": 1,
+        "required": true,
         "options": [
           {
             "id": "as-listed",
             "name": "As listed",
-            "default": "!0"
+            "default": true,
+            "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
             "name": "Extra sauce",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           }
-        ]
+        ],
+        "minSelections": 1,
+        "maxSelections": 1
       },
       {
         "id": "pasta-extras",
         "name": "Add extras",
-        "maxSelections": 2,
+        "required": false,
         "options": [
           {
             "id": "parmesan",
             "name": "Parmesan",
-            "priceDelta": 1
+            "default": false,
+            "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil"
+            "name": "Chili oil",
+            "default": false,
+            "priceDelta": 0.0
           }
-        ]
+        ],
+        "minSelections": 0,
+        "maxSelections": 2
       }
     ]
   }
