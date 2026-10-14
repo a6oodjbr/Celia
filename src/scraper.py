@@ -8,26 +8,25 @@ import requests
 URL = "https://foodnevercome.com/_next/static/chunks/1rg2lu21z1kpv.js"
 BASE_URL = "https://foodnevercome.com"
 
+_CUSTOMIZATION_MARKERS = {
+    "Pizza": "pizza-size",
+    "Burgers": "burger-cook",
+    "Pasta": "pasta-style",
+    "Fried Chicken": "chicken-dip",
+}
 
-def scrape_foods(url: str = URL, base_url: str = BASE_URL) -> list[dict[str, Any]]:
-    """Fetch and parse the foods array from the website's JavaScript bundle."""
-    response = requests.get(url, timeout=30)
-    response.raise_for_status()
-    js = response.text
 
-    match = re.search(r'"foods"\s*,\s*0\s*,\s*\[', js)
-    if not match:
-        raise RuntimeError("Could not find the foods array.")
+def _find_balanced_array(js: str, start: int) -> str:
+    """Return the JavaScript array beginning at ``start``."""
+    if start >= len(js) or js[start] != "[":
+        raise ValueError("Expected an array in the JavaScript bundle.")
 
-    start = match.end()
-    depth = 1
+    depth = 0
     in_string = False
     escaped = False
-    end = None
 
     for index in range(start, len(js)):
         char = js[index]
-
         if in_string:
             if escaped:
                 escaped = False
@@ -39,25 +38,76 @@ def scrape_foods(url: str = URL, base_url: str = BASE_URL) -> list[dict[str, Any
 
         if char == '"':
             in_string = True
-        elif char in "[{":
+        elif char == "[":
             depth += 1
-        elif char in "]}":
+        elif char == "]":
             depth -= 1
             if depth == 0:
-                end = index
-                break
+                return js[start : index + 1]
 
-    if end is None:
-        raise RuntimeError("Could not locate the end of the foods array.")
+    raise RuntimeError("Could not locate the end of the JavaScript array.")
 
-    foods = chompjs.parse_js_object("[" + js[start : end + 1])
-    if not isinstance(foods, list):
-        raise TypeError("The extracted data is not a list.")
+
+def _extract_array(js: str, match: re.Match[str]) -> list[dict[str, Any]]:
+    array_start = js.rfind("[", 0, match.start())
+    if array_start == -1:
+        raise RuntimeError("Could not locate the start of a customization array.")
+
+    try:
+        values = chompjs.parse_js_object(
+            _find_balanced_array(js, array_start)
+        )
+    except (ValueError, TypeError) as exc:
+        raise RuntimeError("Could not parse a customization array.") from exc
+
+    if not isinstance(values, list) or not all(
+        isinstance(value, dict) for value in values
+    ):
+        raise TypeError("The customization data is not a list of objects.")
+    return values
+
+
+def _extract_customizations(js: str) -> dict[str, list[dict[str, Any]]]:
+    customizations: dict[str, list[dict[str, Any]]] = {}
+    for category, marker in _CUSTOMIZATION_MARKERS.items():
+        match = re.search(rf'id:"{re.escape(marker)}"', js)
+        if match:
+            customizations[category] = _extract_array(js, match)
+    return customizations
+
+
+def _extract_foods(js: str) -> list[dict[str, Any]]:
+    match = re.search(r'"foods"\s*,\s*0\s*,\s*\[', js)
+    if not match:
+        raise RuntimeError("Could not find the foods array.")
+
+    foods_start = match.end() - 1
+    foods = chompjs.parse_js_object(_find_balanced_array(js, foods_start))
+    if not isinstance(foods, list) or not all(
+        isinstance(food, dict) for food in foods
+    ):
+        raise TypeError("The extracted foods data is not a list of objects.")
+    return foods
+
+
+def scrape_foods(
+    url: str = URL, base_url: str = BASE_URL
+) -> list[dict[str, Any]]:
+    """Fetch menu items and include their customization groups and options."""
+    response = requests.get(url, timeout=30)
+    response.raise_for_status()
+    js = response.text
+
+    foods = _extract_foods(js)
+    category_customizations = _extract_customizations(js)
 
     for food in foods:
-        if not isinstance(food, dict):
-            raise TypeError("The extracted foods data contains an invalid item.")
         if food.get("image"):
             food["image"] = urljoin(base_url, food["image"])
+
+        customizations = food.get("modifierGroups")
+        if not isinstance(customizations, list):
+            customizations = category_customizations.get(food.get("category"), [])
+        food["customizations"] = customizations
 
     return foods

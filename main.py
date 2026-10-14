@@ -7,6 +7,8 @@ from src.scraper import scrape_foods
 
 def main() -> None:
     foods = scrape_foods()
+    print(f"Extracted {len(foods)} items from the website.")
+    print(type(foods))
 
     save_to_json("data/menu.json", foods)
     save_to_csv("data/menu.csv", foods)
