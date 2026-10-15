@@ -5,6 +5,7 @@ from collections.abc import Sequence
 
 from src.services.data_saver_service import save_to_csv, save_to_json
 from src.services.logging_service import configure_scraping_logging
+from src.services.processing_service import process_foods
 from src.services.scraper_service import scrape_foods
 from src.services.scheduler_service import run_weekly_scheduler
 
@@ -12,44 +13,40 @@ logger = logging.getLogger(__name__)
 
 
 def run_scrape() -> None:
-    """Scrape the menu and atomically update both local data files."""
+    """Scrape, process, and save menu data."""
     log_folder = configure_scraping_logging()
-    logger.info("Started scraping run; log folder: %s", log_folder)
+    logger.info("Started scraping; log folder: %s", log_folder)
 
     try:
-        foods = scrape_foods()
-    except Exception:
-        logger.exception("Menu update failed; existing data was preserved")
-        return
+        foods = process_foods(scrape_foods())
 
-    logger.info("Extracted %d items from the website", len(foods))
-    logger.info("Beginning menu processing")
+        logger.info("Processed %d food items", len(foods))
 
-    try:
         save_to_json("data/menu.json", foods)
         save_to_csv("data/menu.csv", foods)
-        logger.info("Saved menu data to data/menu.json and data/menu.csv")
+
+        logger.info("Saved menu data successfully")
+
+        counts = Counter(food.category for food in foods)
+        logger.info("Total items: %d", len(foods))
+        logger.info("Unique categories: %d", len(counts))
+
+        for category, count in sorted(counts.items()):
+            logger.info("%s: %d items", category, count)
+
+        logger.info("First item: %s", foods[0].id if foods else "None")
+        logger.info("Scraping completed successfully")
+
     except Exception:
-        logger.exception("Could not save menu output; existing files were preserved where possible")
-        return
-
-    counts = Counter(food.category for food in foods)
-
-    logger.info("Total items extracted: %d", len(foods))
-    logger.info("Unique categories: %d", len(counts))
-    for category, count in sorted(counts.items()):
-        logger.info("Category %s: %d items", category, count)
-
-    logger.info("First item: %s", foods[0].id if foods else "No items found")
-    logger.info("Scraping activity completed successfully")
+        logger.exception("Scraping or menu update failed")
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Keep the menu data up to date.")
+    parser = argparse.ArgumentParser(description="Keep menu data up to date.")
     parser.add_argument(
         "--once",
         action="store_true",
-        help="run one scrape and exit instead of running the weekly scheduler",
+        help="Run once instead of scheduling weekly scrapes",
     )
     args = parser.parse_args(argv)
 
@@ -57,11 +54,12 @@ def main(argv: Sequence[str] | None = None) -> None:
         run_scrape()
         return
 
-    logger.info("Automatic weekly scraping is enabled")
+    logger.info("Weekly scraping enabled")
+
     try:
         run_weekly_scheduler(run_scrape)
     except KeyboardInterrupt:
-        logger.info("Received shutdown request")
+        logger.info("Shutdown requested")
 
 
 if __name__ == "__main__":
