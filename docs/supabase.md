@@ -1,0 +1,39 @@
+# Supabase menu vector store
+
+1. Create a Supabase project.
+2. Run [`src/infrastructure/database/menu.sql`](../src/infrastructure/database/menu.sql) in the Supabase SQL Editor.
+3. Copy `.env.example` to `.env` and fill in the project URL and service-role key.
+4. Run `python main.py --once`.
+
+The scraper writes local exports to `data/menu.json` and `data/menu.csv`. When the
+required environment variables are present, it also embeds the processed menu items
+with `google/embeddinggemma-2` through Sentence Transformers and upserts them into
+`public.menu_items` by `id`. Embeddings are 768-dimensional and use CUDA
+automatically when an NVIDIA GPU and CUDA-enabled PyTorch are available.
+
+Set `EMBEDDING_DEVICE=cuda` to require GPU execution, or leave it as `auto` to
+fall back to CPU when CUDA is unavailable. Set `EMBEDDING_BATCH_SIZE` to tune
+indexing throughput.
+
+If `public.menu_items` already exists with a different vector dimension, recreate
+or migrate that table before running the new indexer. Existing vectors cannot be
+reused because they were produced by a different model.
+
+For an existing 384-dimensional installation, run this migration in Supabase
+SQL Editor, then run `python main.py --once` to recreate the embeddings:
+
+```sql
+drop function if exists public.match_menu_items(extensions.vector(384), double precision, integer);
+alter table public.menu_items alter column embedding drop not null;
+alter table public.menu_items
+    alter column embedding type extensions.vector(768)
+    using null;
+```
+
+After indexing completes, restore the constraint:
+
+```sql
+alter table public.menu_items alter column embedding set not null;
+```
+
+Keep the service-role key server-side; never expose or commit it.

@@ -11,14 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 def _extract_ingredients(description: str) -> list[str]:
-    """Extract unique ingredient names from a food description.
-
-    Args:
-        description (str): The food description to extract ingredients from.
-
-    Returns:
-        list[str]: A list of unique ingredient names.
-    """
+    """Extract unique ingredient names from a food description."""
     if not description.strip():
         return []
 
@@ -41,14 +34,7 @@ def _extract_ingredients(description: str) -> list[str]:
 def _remove_duplicate_foods(
     foods: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Remove duplicate foods by ID, keeping the first occurrence.
-
-    Args:
-        foods (list[dict[str, Any]]): A list of food dictionaries.
-
-    Returns:
-        list[dict[str, Any]]: A list of unique food dictionaries.
-    """
+    """Remove duplicate foods by ID, keeping the first occurrence."""
     unique_foods: dict[str, dict[str, Any]] = {}
 
     for food in foods:
@@ -60,33 +46,25 @@ def _remove_duplicate_foods(
             continue
 
         key = str(food_id)
-
         if key not in unique_foods:
             unique_foods[key] = food
 
     removed = len(foods) - len(unique_foods)
     logger.info("Removed %d duplicate food items", removed)
-
     return list(unique_foods.values())
 
 
 def process_foods(foods: list[dict[str, Any]]) -> list[FoodDTO]:
-    """Extract ingredients, remove duplicate foods, and convert to DTOs.
-
-    Args:
-        foods (list[dict[str, Any]]): A list of raw food dictionaries.
-
-    Returns:
-        list[FoodDTO]: A list of processed food DTOs.
-    """
+    """Extract ingredients, remove duplicates, and convert foods to DTOs."""
     logger.info("Processing %d raw food items", len(foods))
 
     for food in foods:
-        food["ingredients"] = _extract_ingredients(str(food.get("description") or "") + " " + str(food.get("name") or ""))
+        food["ingredients"] = _extract_ingredients(
+            f"{food.get('description') or ''} {food.get('name') or ''}"
+        )
 
-    foods = _remove_duplicate_foods(foods)
-
-    result = [FoodDTO.from_dict(food) for food in foods]
-
+    result = [
+        FoodDTO.from_dict(food) for food in _remove_duplicate_foods(foods)
+    ]
     logger.info("Processing completed: %d food DTOs", len(result))
     return result

@@ -6,13 +6,11 @@ from urllib.parse import urljoin
 import chompjs
 import requests
 
-from src.services.url_service import BASE_URL, get_foods_js_url
+from src.services.scraping.url_service import BASE_URL, get_foods_js_url
 
 
 logger = logging.getLogger(__name__)
-URL = (
-    get_foods_js_url()
-)  # Dynamically retrieve the URL of the JS bundle containing food data
+URL = get_foods_js_url()
 
 
 _CUSTOMIZATION_MARKERS = {
@@ -24,18 +22,7 @@ _CUSTOMIZATION_MARKERS = {
 
 
 def _find_balanced_array(js: str, start: int) -> str:
-    """Return the JavaScript array beginning at ``start``.
-
-    Args:
-        js (str): The JavaScript code as a string.
-        start (int): The index in the string where the array starts.
-
-    Raises:
-            ValueError: If the starting index does not point to an array.
-            RuntimeError: If the end of the array cannot be found.
-
-    Returns:
-        str: The JavaScript array as a string."""
+    """Return the JavaScript array beginning at ``start``."""
     if start >= len(js) or js[start] != "[":
         raise ValueError("Expected an array in the JavaScript bundle.")
 
@@ -67,19 +54,7 @@ def _find_balanced_array(js: str, start: int) -> str:
 
 
 def _extract_array(js: str, match: re.Match[str]) -> list[dict[str, Any]]:
-    """extract a customization array from the JavaScript bundle.
-
-    Args:
-        js (str): The JavaScript code as a string.
-        match (re.Match[str]): The regex match object indicating the start of the array.
-
-    Raises:
-        RuntimeError: If the start of the array cannot be located or if the array cannot be parsed.
-        TypeError: If the parsed data is not a list of dictionaries.
-
-    Returns:
-        list[dict[str, Any]]: A list of dictionaries representing the customization data.
-    """
+    """Extract the array immediately preceding a marker match."""
     array_start = js.rfind("[", 0, match.start())
     if array_start == -1:
         raise RuntimeError("Could not locate the start of a customization array.")
@@ -97,14 +72,7 @@ def _extract_array(js: str, match: re.Match[str]) -> list[dict[str, Any]]:
 
 
 def _extract_customizations(js: str) -> dict[str, list[dict[str, Any]]]:
-    """extract customization data from the JavaScript bundle.
-
-    Args:
-        js (str): The JavaScript code as a string.
-
-    Returns:
-        dict[str, list[dict[str, Any]]]: A dictionary mapping customization categories to lists of customization dictionaries.
-    """
+    """Extract category customization data from the JavaScript bundle."""
     customizations: dict[str, list[dict[str, Any]]] = {}
     for category, marker in _CUSTOMIZATION_MARKERS.items():
         match = re.search(rf'id:"{re.escape(marker)}"', js)
@@ -114,18 +82,7 @@ def _extract_customizations(js: str) -> dict[str, list[dict[str, Any]]]:
 
 
 def _extract_foods(js: str) -> list[dict[str, Any]]:
-    """Extract the foods array from the JavaScript bundle.
-
-    Args:
-        js (str): The JavaScript code as a string.
-
-    Raises:
-        RuntimeError: If the foods array cannot be found.
-        TypeError: If the extracted foods data is not a list of objects.
-
-    Returns:
-        list[dict[str, Any]]: A list of dictionaries representing the food items.
-    """
+    """Extract food records from the JavaScript bundle."""
     match = re.search(r'"foods"\s*,\s*0\s*,\s*\[', js)
     if not match:
         raise RuntimeError(
@@ -137,21 +94,12 @@ def _extract_foods(js: str) -> list[dict[str, Any]]:
     if not isinstance(foods, list) or not all(isinstance(food, dict) for food in foods):
         raise TypeError("The extracted foods data is not a list of objects.")
     if not foods:
-        raise RuntimeError(
-            "The foods array is empty; refusing to replace existing data."
-        )
+        raise RuntimeError("The foods array is empty; refusing to replace existing data.")
     return foods
 
 
 def scrape_foods(url: str = URL, base_url: str = BASE_URL) -> list[dict[str, Any]]:
-    """Scrape menu items from the specified URL and return raw food dictionaries.
-
-    Args:
-        url (str): The URL to scrape menu items from.
-        base_url (str): The base URL to resolve relative image paths.
-
-    Returns:
-        list[dict[str, Any]]: A list of dictionaries representing the raw food items."""
+    """Scrape menu items and return raw food dictionaries."""
     logger.info("Starting menu scrape from %s", url)
 
     try:

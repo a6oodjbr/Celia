@@ -3,11 +3,15 @@ import logging
 from collections import Counter
 from collections.abc import Sequence
 
-from src.services.data_saver_service import save_to_csv, save_to_json
-from src.services.logging_service import configure_scraping_logging
-from src.services.processing_service import process_foods
-from src.services.scraper_service import scrape_foods
-from src.services.scheduler_service import run_weekly_scheduler
+from src.services.observability import configure_scraping_logging
+from src.services.scraping import process_foods, scrape_foods
+from src.services.scheduling import run_weekly_scheduler
+from src.services.storage import save_to_csv, save_to_json
+from src.services.supabase import (
+    check_supabase_connection,
+    is_supabase_configured,
+    sync_foods_to_supabase,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +28,20 @@ def run_scrape() -> None:
 
         save_to_json("data/menu.json", foods)
         save_to_csv("data/menu.csv", foods)
+
+        if is_supabase_configured():
+            synced_count = sync_foods_to_supabase(foods)
+            logger.info("Synced %d menu items to Supabase", synced_count)
+            print("Supabase sync completed successfully")
+        else:
+            print(
+                "Supabase sync skipped; set SUPABASE_URL, "
+                "SUPABASE_SERVICE_ROLE_KEY"
+                " to enable it")
+            logger.info(
+                "Supabase sync skipped; set SUPABASE_URL, "
+                "SUPABASE_SERVICE_ROLE_KEY to enable it"
+            )
 
         logger.info("Saved menu data successfully")
 
@@ -48,7 +66,21 @@ def main(argv: Sequence[str] | None = None) -> None:
         action="store_true",
         help="Run once instead of scheduling weekly scrapes",
     )
+    parser.add_argument(
+        "--check-supabase",
+        action="store_true",
+        help="Check Supabase connectivity without reading or writing menu data",
+    )
     args = parser.parse_args(argv)
+
+    if args.check_supabase:
+        try:
+            check_supabase_connection()
+        except Exception as exc:
+            logger.error("Supabase connection check failed: %s", exc)
+            raise SystemExit(1) from exc
+        print("Supabase connection successful.")
+        return
 
     if args.once:
         run_scrape()
