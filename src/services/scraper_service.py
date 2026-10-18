@@ -2,8 +2,6 @@ import logging
 import re
 from typing import Any
 from urllib.parse import urljoin
-import os
-from dotenv import load_dotenv
 
 import chompjs
 import requests
@@ -11,14 +9,10 @@ import requests
 from src.services.url_service import BASE_URL, get_foods_js_url
 
 
-load_dotenv()  # Load environment variables from .env file
 logger = logging.getLogger(__name__)
-
-# URL = os.getenv("URL")
-# BASE_URL = os.getenv("BASE_URL")
-# URL = "https://foodnevercome.com/_next/static/chunks/1rg2lu21z1kpv.js"
-# BASE_URL = "https://foodnevercome.com"
-URL = get_foods_js_url()  # Dynamically retrieve the URL of the JS bundle containing food data
+URL = (
+    get_foods_js_url()
+)  # Dynamically retrieve the URL of the JS bundle containing food data
 
 
 _CUSTOMIZATION_MARKERS = {
