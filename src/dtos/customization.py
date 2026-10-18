@@ -17,7 +17,7 @@ class CustomizationDTO:
     def from_dict(cls, data: dict[str, Any]) -> "CustomizationDTO":
         return cls(
             id=str(data["id"]),
-            name=str(data["name"]),
+            name=str(data["name"]).lower(),
             required=bool(data.get("required", False)),
             min_selections=int(data.get("minSelections", 0)),
             max_selections=(

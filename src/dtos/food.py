@@ -7,12 +7,12 @@ from src.dtos.customization import CustomizationDTO
 @dataclass
 class FoodDTO:
     id: str
-    name: str
-    slug: str
-    category: str
-    description: str
-    calories: int
-    image: str
+    name: str = ""
+    slug: str = ""
+    category: str = ""
+    description: str = ""
+    calories: int = 0
+    image: str = ""
     ingredients: list[str] = field(default_factory=list)
     price: float = 0.0
     tags: list[str] = field(default_factory=list)
@@ -23,19 +23,19 @@ class FoodDTO:
     def from_dict(cls, data: dict[str, Any]) -> "FoodDTO":
         return cls(
             id=str(data["id"]),
-            name=str(data["name"]),
-            slug=str(data["slug"]),
-            category=str(data["category"]),
-            description=str(data["description"]),
+            name=str(data["name"]).lower(),
+            slug=str(data["slug"]).lower(),
+            category=str(data["category"]).lower(),
+            description=str(data["description"]).lower(),
             price=float(data.get("price", 0)),
             calories=int(data.get("calories", 0)),
             image=str(data.get("image", "")),
             ingredients=[
-                str(ingredient)
+                str(ingredient).lower()
                 for ingredient in data.get("ingredients", [])
                 if isinstance(ingredient, str)
             ],
-            tags=[str(tag) for tag in data.get("tags", []) if isinstance(tag, str)],
+            tags=[str(tag).lower() for tag in data.get("tags", []) if isinstance(tag, str)],
             popular=bool(data.get("popular", False)),
             customizations=[
                 CustomizationDTO.from_dict(customization)

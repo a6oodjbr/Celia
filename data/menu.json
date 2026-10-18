@@ -1,15 +1,15 @@
 [
   {
     "id": "pepperoni-pizza",
-    "name": "Pepperoni Pizza",
+    "name": "pepperoni pizza",
     "slug": "pepperoni-pizza",
-    "category": "Pizza",
-    "description": "Classic pepperoni, bubbling mozzarella, and a crisp golden crust for the most convincing fake order on the menu.",
+    "category": "pizza",
+    "description": "classic pepperoni, bubbling mozzarella, and a crisp golden crust for the most convincing fake order on the menu.",
     "price": 16.99,
     "calories": 980,
     "image": "https://foodnevercome.com/images/foods/pizza/pepperoni-pizza.webp",
     "ingredients": [
-      "Classic pepperoni",
+      "classic pepperoni",
       "bubbling mozzarella"
     ],
     "tags": [
@@ -21,18 +21,18 @@
     "customizations": [
       {
         "id": "pizza-size",
-        "name": "Size",
+        "name": "size",
         "required": true,
         "options": [
           {
             "id": "regular",
-            "name": "Regular",
+            "name": "regular",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "large",
-            "name": "Large",
+            "name": "large",
             "default": false,
             "priceDelta": 3.0
           }
@@ -42,24 +42,24 @@
       },
       {
         "id": "pizza-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "extra-cheese",
-            "name": "Extra cheese",
+            "name": "extra cheese",
             "default": false,
             "priceDelta": 1.5
           },
           {
             "id": "chili-flakes",
-            "name": "Chili flakes",
+            "name": "chili flakes",
             "default": false,
             "priceDelta": 0.0
           },
           {
             "id": "imaginary-cheese",
-            "name": "Extra imaginary cheese",
+            "name": "extra imaginary cheese",
             "default": false,
             "priceDelta": 0.5
           }
@@ -71,15 +71,15 @@
   },
   {
     "id": "cheese-pizza",
-    "name": "Cheese Pizza",
+    "name": "cheese pizza",
     "slug": "cheese-pizza",
-    "category": "Pizza",
-    "description": "A no-drama cheese pizza with stretchy mozzarella and a rich tomato base. Simple, familiar, and dangerously craveable.",
+    "category": "pizza",
+    "description": "a no-drama cheese pizza with stretchy mozzarella and a rich tomato base. simple, familiar, and dangerously craveable.",
     "price": 14.99,
     "calories": 850,
     "image": "https://foodnevercome.com/images/foods/pizza/cheese-pizza.webp",
     "ingredients": [
-      "A no-drama cheese pizza with stretchy mozzarella and a rich tomato base. familiar"
+      "a no-drama cheese pizza with stretchy mozzarella and a rich tomato base. familiar cheese pizza"
     ],
     "tags": [
       "classic",
@@ -90,18 +90,18 @@
     "customizations": [
       {
         "id": "pizza-size",
-        "name": "Size",
+        "name": "size",
         "required": true,
         "options": [
           {
             "id": "regular",
-            "name": "Regular",
+            "name": "regular",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "large",
-            "name": "Large",
+            "name": "large",
             "default": false,
             "priceDelta": 3.0
           }
@@ -111,24 +111,24 @@
       },
       {
         "id": "pizza-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "extra-cheese",
-            "name": "Extra cheese",
+            "name": "extra cheese",
             "default": false,
             "priceDelta": 1.5
           },
           {
             "id": "chili-flakes",
-            "name": "Chili flakes",
+            "name": "chili flakes",
             "default": false,
             "priceDelta": 0.0
           },
           {
             "id": "imaginary-cheese",
-            "name": "Extra imaginary cheese",
+            "name": "extra imaginary cheese",
             "default": false,
             "priceDelta": 0.5
           }
@@ -140,15 +140,15 @@
   },
   {
     "id": "margherita-pizza",
-    "name": "Margherita Pizza",
+    "name": "margherita pizza",
     "slug": "margherita-pizza",
-    "category": "Pizza",
-    "description": "Fresh basil, bright tomato sauce, and creamy mozzarella in a clean, classic pie that looks straight off a real menu.",
+    "category": "pizza",
+    "description": "fresh basil, bright tomato sauce, and creamy mozzarella in a clean, classic pie that looks straight off a real menu.",
     "price": 15.99,
     "calories": 760,
     "image": "https://foodnevercome.com/images/foods/pizza/margherita-pizza.webp",
     "ingredients": [
-      "Fresh basil",
+      "fresh basil",
       "bright tomato sauce",
       "creamy mozzarella in a clean"
     ],
@@ -161,18 +161,18 @@
     "customizations": [
       {
         "id": "pizza-size",
-        "name": "Size",
+        "name": "size",
         "required": true,
         "options": [
           {
             "id": "regular",
-            "name": "Regular",
+            "name": "regular",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "large",
-            "name": "Large",
+            "name": "large",
             "default": false,
             "priceDelta": 3.0
           }
@@ -182,24 +182,24 @@
       },
       {
         "id": "pizza-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "extra-cheese",
-            "name": "Extra cheese",
+            "name": "extra cheese",
             "default": false,
             "priceDelta": 1.5
           },
           {
             "id": "chili-flakes",
-            "name": "Chili flakes",
+            "name": "chili flakes",
             "default": false,
             "priceDelta": 0.0
           },
           {
             "id": "imaginary-cheese",
-            "name": "Extra imaginary cheese",
+            "name": "extra imaginary cheese",
             "default": false,
             "priceDelta": 0.5
           }
@@ -211,10 +211,10 @@
   },
   {
     "id": "mushroom-pizza",
-    "name": "Mushroom Pizza",
+    "name": "mushroom pizza",
     "slug": "mushroom-pizza",
-    "category": "Pizza",
-    "description": "Loaded with savory mushrooms and melty cheese, this one leans earthy, cozy, and very easy to fake-order twice.",
+    "category": "pizza",
+    "description": "loaded with savory mushrooms and melty cheese, this one leans earthy, cozy, and very easy to fake-order twice.",
     "price": 17.99,
     "calories": 790,
     "image": "https://foodnevercome.com/images/foods/pizza/mushroom-pizza.webp",
@@ -230,18 +230,18 @@
     "customizations": [
       {
         "id": "pizza-size",
-        "name": "Size",
+        "name": "size",
         "required": true,
         "options": [
           {
             "id": "regular",
-            "name": "Regular",
+            "name": "regular",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "large",
-            "name": "Large",
+            "name": "large",
             "default": false,
             "priceDelta": 3.0
           }
@@ -251,24 +251,24 @@
       },
       {
         "id": "pizza-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "extra-cheese",
-            "name": "Extra cheese",
+            "name": "extra cheese",
             "default": false,
             "priceDelta": 1.5
           },
           {
             "id": "chili-flakes",
-            "name": "Chili flakes",
+            "name": "chili flakes",
             "default": false,
             "priceDelta": 0.0
           },
           {
             "id": "imaginary-cheese",
-            "name": "Extra imaginary cheese",
+            "name": "extra imaginary cheese",
             "default": false,
             "priceDelta": 0.5
           }
@@ -280,15 +280,15 @@
   },
   {
     "id": "sausage-pizza",
-    "name": "Sausage Pizza",
+    "name": "sausage pizza",
     "slug": "sausage-pizza",
-    "category": "Pizza",
-    "description": "Seasoned sausage, blistered cheese, and a hearty crust make this the boldest pizza in your imaginary cart.",
+    "category": "pizza",
+    "description": "seasoned sausage, blistered cheese, and a hearty crust make this the boldest pizza in your imaginary cart.",
     "price": 17.49,
     "calories": 1020,
     "image": "https://foodnevercome.com/images/foods/pizza/sausage-pizza.webp",
     "ingredients": [
-      "Seasoned sausage",
+      "seasoned sausage",
       "blistered cheese"
     ],
     "tags": [
@@ -300,18 +300,18 @@
     "customizations": [
       {
         "id": "pizza-size",
-        "name": "Size",
+        "name": "size",
         "required": true,
         "options": [
           {
             "id": "regular",
-            "name": "Regular",
+            "name": "regular",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "large",
-            "name": "Large",
+            "name": "large",
             "default": false,
             "priceDelta": 3.0
           }
@@ -321,24 +321,24 @@
       },
       {
         "id": "pizza-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "extra-cheese",
-            "name": "Extra cheese",
+            "name": "extra cheese",
             "default": false,
             "priceDelta": 1.5
           },
           {
             "id": "chili-flakes",
-            "name": "Chili flakes",
+            "name": "chili flakes",
             "default": false,
             "priceDelta": 0.0
           },
           {
             "id": "imaginary-cheese",
-            "name": "Extra imaginary cheese",
+            "name": "extra imaginary cheese",
             "default": false,
             "priceDelta": 0.5
           }
@@ -350,16 +350,16 @@
   },
   {
     "id": "classic-cheeseburger",
-    "name": "Classic Cheeseburger",
+    "name": "classic cheeseburger",
     "slug": "classic-cheeseburger",
-    "category": "Burgers",
-    "description": "A straight-up cheeseburger with a juicy beef patty, melty cheese, and the kind of look that belongs on a real delivery app.",
+    "category": "burgers",
+    "description": "a straight-up cheeseburger with a juicy beef patty, melty cheese, and the kind of look that belongs on a real delivery app.",
     "price": 12.99,
     "calories": 780,
     "image": "https://foodnevercome.com/images/foods/burger/classic-cheeseburger.webp",
     "ingredients": [
-      "A straight-up cheeseburger with a juicy beef patty",
-      "melty cheese"
+      "a straight-up cheeseburger with a juicy beef patty",
+      "melty cheese classic cheeseburger"
     ],
     "tags": [
       "classic",
@@ -370,18 +370,18 @@
     "customizations": [
       {
         "id": "burger-cook",
-        "name": "Cooked how?",
+        "name": "cooked how?",
         "required": true,
         "options": [
           {
             "id": "medium",
-            "name": "Medium",
+            "name": "medium",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "well-done",
-            "name": "Well done",
+            "name": "well done",
             "default": false,
             "priceDelta": 0.0
           }
@@ -391,24 +391,24 @@
       },
       {
         "id": "burger-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "bacon",
-            "name": "Crispy bacon",
+            "name": "crispy bacon",
             "default": false,
             "priceDelta": 2.0
           },
           {
             "id": "extra-patty",
-            "name": "Extra patty",
+            "name": "extra patty",
             "default": false,
             "priceDelta": 3.0
           },
           {
             "id": "extra-cheese",
-            "name": "Extra cheese",
+            "name": "extra cheese",
             "default": false,
             "priceDelta": 1.25
           }
@@ -420,15 +420,15 @@
   },
   {
     "id": "double-cheeseburger",
-    "name": "Double Cheeseburger",
+    "name": "double cheeseburger",
     "slug": "double-cheeseburger",
-    "category": "Burgers",
-    "description": "Two beef patties stacked with extra cheese for the hungriest fake order in the burger section.",
+    "category": "burgers",
+    "description": "two beef patties stacked with extra cheese for the hungriest fake order in the burger section.",
     "price": 15.99,
     "calories": 1080,
     "image": "https://foodnevercome.com/images/foods/burger/double-cheeseburger.webp",
     "ingredients": [
-      "beef patties"
+      "beef patties double cheeseburger"
     ],
     "tags": [
       "double",
@@ -439,18 +439,18 @@
     "customizations": [
       {
         "id": "burger-cook",
-        "name": "Cooked how?",
+        "name": "cooked how?",
         "required": true,
         "options": [
           {
             "id": "medium",
-            "name": "Medium",
+            "name": "medium",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "well-done",
-            "name": "Well done",
+            "name": "well done",
             "default": false,
             "priceDelta": 0.0
           }
@@ -460,24 +460,24 @@
       },
       {
         "id": "burger-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "bacon",
-            "name": "Crispy bacon",
+            "name": "crispy bacon",
             "default": false,
             "priceDelta": 2.0
           },
           {
             "id": "extra-patty",
-            "name": "Extra patty",
+            "name": "extra patty",
             "default": false,
             "priceDelta": 3.0
           },
           {
             "id": "extra-cheese",
-            "name": "Extra cheese",
+            "name": "extra cheese",
             "default": false,
             "priceDelta": 1.25
           }
@@ -489,15 +489,15 @@
   },
   {
     "id": "bacon-burger",
-    "name": "Bacon Burger",
+    "name": "bacon burger",
     "slug": "bacon-burger",
-    "category": "Burgers",
-    "description": "Smoky bacon, melted cheese, and a glossy bun make this one feel expensive in all the right fake ways.",
+    "category": "burgers",
+    "description": "smoky bacon, melted cheese, and a glossy bun make this one feel expensive in all the right fake ways.",
     "price": 14.99,
     "calories": 940,
     "image": "https://foodnevercome.com/images/foods/burger/bacon-burger.webp",
     "ingredients": [
-      "Smoky bacon cheese"
+      "smoky bacon cheese"
     ],
     "tags": [
       "bacon",
@@ -508,18 +508,18 @@
     "customizations": [
       {
         "id": "burger-cook",
-        "name": "Cooked how?",
+        "name": "cooked how?",
         "required": true,
         "options": [
           {
             "id": "medium",
-            "name": "Medium",
+            "name": "medium",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "well-done",
-            "name": "Well done",
+            "name": "well done",
             "default": false,
             "priceDelta": 0.0
           }
@@ -529,24 +529,24 @@
       },
       {
         "id": "burger-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "bacon",
-            "name": "Crispy bacon",
+            "name": "crispy bacon",
             "default": false,
             "priceDelta": 2.0
           },
           {
             "id": "extra-patty",
-            "name": "Extra patty",
+            "name": "extra patty",
             "default": false,
             "priceDelta": 3.0
           },
           {
             "id": "extra-cheese",
-            "name": "Extra cheese",
+            "name": "extra cheese",
             "default": false,
             "priceDelta": 1.25
           }
@@ -558,15 +558,15 @@
   },
   {
     "id": "crispy-chicken-burger",
-    "name": "Crispy Chicken Burger",
+    "name": "crispy chicken burger",
     "slug": "crispy-chicken-burger",
-    "category": "Burgers",
-    "description": "Golden fried chicken with a crunchy coating and soft bun. Crispy enough to make the imaginary order feel real.",
+    "category": "burgers",
+    "description": "golden fried chicken with a crunchy coating and soft bun. crispy enough to make the imaginary order feel real.",
     "price": 13.99,
     "calories": 890,
     "image": "https://foodnevercome.com/images/foods/burger/crispy-chicken-burger.webp",
     "ingredients": [
-      "Golden fried chicken with a crunchy coating and soft bun."
+      "golden fried chicken with a crunchy coating and soft bun. crispy chicken burger"
     ],
     "tags": [
       "chicken",
@@ -577,18 +577,18 @@
     "customizations": [
       {
         "id": "burger-cook",
-        "name": "Cooked how?",
+        "name": "cooked how?",
         "required": true,
         "options": [
           {
             "id": "medium",
-            "name": "Medium",
+            "name": "medium",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "well-done",
-            "name": "Well done",
+            "name": "well done",
             "default": false,
             "priceDelta": 0.0
           }
@@ -598,24 +598,24 @@
       },
       {
         "id": "burger-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "bacon",
-            "name": "Crispy bacon",
+            "name": "crispy bacon",
             "default": false,
             "priceDelta": 2.0
           },
           {
             "id": "extra-patty",
-            "name": "Extra patty",
+            "name": "extra patty",
             "default": false,
             "priceDelta": 3.0
           },
           {
             "id": "extra-cheese",
-            "name": "Extra cheese",
+            "name": "extra cheese",
             "default": false,
             "priceDelta": 1.25
           }
@@ -627,15 +627,15 @@
   },
   {
     "id": "spicy-chicken-burger",
-    "name": "Spicy Chicken Burger",
+    "name": "spicy chicken burger",
     "slug": "spicy-chicken-burger",
-    "category": "Burgers",
-    "description": "A fiery chicken burger with just enough heat to make your pretend checkout feel like a risky decision.",
+    "category": "burgers",
+    "description": "a fiery chicken burger with just enough heat to make your pretend checkout feel like a risky decision.",
     "price": 14.49,
     "calories": 910,
     "image": "https://foodnevercome.com/images/foods/burger/spicy-chicken-burger.webp",
     "ingredients": [
-      "A fiery chicken burger with just enough heat"
+      "spicy chicken burger"
     ],
     "tags": [
       "chicken",
@@ -646,18 +646,18 @@
     "customizations": [
       {
         "id": "burger-cook",
-        "name": "Cooked how?",
+        "name": "cooked how?",
         "required": true,
         "options": [
           {
             "id": "medium",
-            "name": "Medium",
+            "name": "medium",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "well-done",
-            "name": "Well done",
+            "name": "well done",
             "default": false,
             "priceDelta": 0.0
           }
@@ -667,24 +667,24 @@
       },
       {
         "id": "burger-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "bacon",
-            "name": "Crispy bacon",
+            "name": "crispy bacon",
             "default": false,
             "priceDelta": 2.0
           },
           {
             "id": "extra-patty",
-            "name": "Extra patty",
+            "name": "extra patty",
             "default": false,
             "priceDelta": 3.0
           },
           {
             "id": "extra-cheese",
-            "name": "Extra cheese",
+            "name": "extra cheese",
             "default": false,
             "priceDelta": 1.25
           }
@@ -696,15 +696,15 @@
   },
   {
     "id": "mushroom-swiss-burger",
-    "name": "Mushroom Swiss Burger",
+    "name": "mushroom swiss burger",
     "slug": "mushroom-swiss-burger",
-    "category": "Burgers",
-    "description": "Earthy mushrooms and creamy Swiss cheese give this burger a richer, more premium menu feel.",
+    "category": "burgers",
+    "description": "earthy mushrooms and creamy swiss cheese give this burger a richer, more premium menu feel.",
     "price": 15.49,
     "calories": 930,
     "image": "https://foodnevercome.com/images/foods/burger/mushroom-swiss-burger.webp",
     "ingredients": [
-      "Earthy mushrooms and creamy Swiss cheese give this burger a richer"
+      "earthy mushrooms and creamy swiss cheese give this burger a richer"
     ],
     "tags": [
       "mushroom",
@@ -715,18 +715,18 @@
     "customizations": [
       {
         "id": "burger-cook",
-        "name": "Cooked how?",
+        "name": "cooked how?",
         "required": true,
         "options": [
           {
             "id": "medium",
-            "name": "Medium",
+            "name": "medium",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "well-done",
-            "name": "Well done",
+            "name": "well done",
             "default": false,
             "priceDelta": 0.0
           }
@@ -736,24 +736,24 @@
       },
       {
         "id": "burger-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "bacon",
-            "name": "Crispy bacon",
+            "name": "crispy bacon",
             "default": false,
             "priceDelta": 2.0
           },
           {
             "id": "extra-patty",
-            "name": "Extra patty",
+            "name": "extra patty",
             "default": false,
             "priceDelta": 3.0
           },
           {
             "id": "extra-cheese",
-            "name": "Extra cheese",
+            "name": "extra cheese",
             "default": false,
             "priceDelta": 1.25
           }
@@ -765,16 +765,16 @@
   },
   {
     "id": "classic-chicken-sandwich",
-    "name": "Classic Chicken Sandwich",
+    "name": "classic chicken sandwich",
     "slug": "classic-chicken-sandwich",
-    "category": "Sandwiches",
-    "description": "Tender chicken, crisp lettuce, and a soft toasted bun make this a timeless fake-order comfort pick.",
+    "category": "sandwiches",
+    "description": "tender chicken, crisp lettuce, and a soft toasted bun make this a timeless fake-order comfort pick.",
     "price": 11.99,
     "calories": 680,
     "image": "https://foodnevercome.com/images/foods/sandwich/classic-chicken-sandwich.webp",
     "ingredients": [
-      "Tender chicken",
-      "crisp lettuce"
+      "tender chicken",
+      "crisp lettuce classic chicken sandwich"
     ],
     "tags": [
       "chicken",
@@ -786,15 +786,15 @@
   },
   {
     "id": "crispy-chicken-sandwich",
-    "name": "Crispy Chicken Sandwich",
+    "name": "crispy chicken sandwich",
     "slug": "crispy-chicken-sandwich",
-    "category": "Sandwiches",
-    "description": "Golden crunchy chicken with pickles and creamy sauce, built for a very convincing imaginary lunch.",
+    "category": "sandwiches",
+    "description": "golden crunchy chicken with pickles and creamy sauce, built for a very convincing imaginary lunch.",
     "price": 12.99,
     "calories": 790,
     "image": "https://foodnevercome.com/images/foods/sandwich/crispy-chicken-sandwich.webp",
     "ingredients": [
-      "Golden crunchy chicken with pickles and creamy sauce"
+      "golden crunchy chicken with pickles and creamy sauce crispy chicken sandwich"
     ],
     "tags": [
       "chicken",
@@ -806,15 +806,15 @@
   },
   {
     "id": "spicy-chicken-sandwich",
-    "name": "Spicy Chicken Sandwich",
+    "name": "spicy chicken sandwich",
     "slug": "spicy-chicken-sandwich",
-    "category": "Sandwiches",
-    "description": "Crispy chicken with a bold spicy sauce for the fake checkout that feels like a dare.",
+    "category": "sandwiches",
+    "description": "crispy chicken with a bold spicy sauce for the fake checkout that feels like a dare.",
     "price": 13.49,
     "calories": 810,
     "image": "https://foodnevercome.com/images/foods/sandwich/spicy-chicken-sandwich.webp",
     "ingredients": [
-      "Crispy chicken with a bold spicy sauce"
+      "crispy chicken with a bold spicy sauce spicy chicken sandwich"
     ],
     "tags": [
       "chicken",
@@ -826,16 +826,16 @@
   },
   {
     "id": "grilled-chicken-sandwich",
-    "name": "Grilled Chicken Sandwich",
+    "name": "grilled chicken sandwich",
     "slug": "grilled-chicken-sandwich",
-    "category": "Sandwiches",
-    "description": "Juicy grilled chicken, fresh greens, and a toasted bun for the responsible-looking pretend order.",
+    "category": "sandwiches",
+    "description": "juicy grilled chicken, fresh greens, and a toasted bun for the responsible-looking pretend order.",
     "price": 12.49,
     "calories": 560,
     "image": "https://foodnevercome.com/images/foods/sandwich/grilled-chicken-sandwich.webp",
     "ingredients": [
-      "Juicy grilled chicken",
-      "fresh greens"
+      "juicy grilled chicken",
+      "fresh greens grilled chicken sandwich"
     ],
     "tags": [
       "chicken",
@@ -847,15 +847,15 @@
   },
   {
     "id": "club-sandwich",
-    "name": "Club Sandwich",
+    "name": "club sandwich",
     "slug": "club-sandwich",
-    "category": "Sandwiches",
-    "description": "Turkey, bacon, lettuce, tomato, and stacked toastâthe classic big lunch that never leaves the kitchen.",
+    "category": "sandwiches",
+    "description": "turkey, bacon, lettuce, tomato, and stacked toastâthe classic big lunch that never leaves the kitchen.",
     "price": 13.99,
     "calories": 740,
     "image": "https://foodnevercome.com/images/foods/sandwich/club-sandwich.webp",
     "ingredients": [
-      "Turkey",
+      "turkey",
       "bacon",
       "lettuce",
       "tomato"
@@ -870,16 +870,16 @@
   },
   {
     "id": "blt-sandwich",
-    "name": "BLT Sandwich",
+    "name": "blt sandwich",
     "slug": "blt-sandwich",
-    "category": "Sandwiches",
-    "description": "Smoky bacon, bright tomato, and crisp lettuce make this a simple, crunchy imaginary favorite.",
+    "category": "sandwiches",
+    "description": "smoky bacon, bright tomato, and crisp lettuce make this a simple, crunchy imaginary favorite.",
     "price": 10.99,
     "calories": 620,
     "image": "https://foodnevercome.com/images/foods/sandwich/blt-sandwich.webp",
     "ingredients": [
-      "Smoky bacon",
-      "bright tomato"
+      "smoky bacon",
+      "bright tomato blt sandwich"
     ],
     "tags": [
       "bacon",
@@ -891,16 +891,16 @@
   },
   {
     "id": "grilled-cheese-sandwich",
-    "name": "Grilled Cheese Sandwich",
+    "name": "grilled cheese sandwich",
     "slug": "grilled-cheese-sandwich",
-    "category": "Sandwiches",
-    "description": "Buttery toasted bread wrapped around stretchy melted cheese. Pure comfort, with no crumbs to clean up.",
+    "category": "sandwiches",
+    "description": "buttery toasted bread wrapped around stretchy melted cheese. pure comfort, with no crumbs to clean up.",
     "price": 8.99,
     "calories": 540,
     "image": "https://foodnevercome.com/images/foods/sandwich/grilled-cheese-sandwich.webp",
     "ingredients": [
-      "Buttery toasted bread",
-      "cheese. Pure comfort"
+      "buttery toasted bread",
+      "cheese. pure comfort"
     ],
     "tags": [
       "vegetarian",
@@ -912,15 +912,15 @@
   },
   {
     "id": "ham-and-cheese-sandwich",
-    "name": "Ham & Cheese Sandwich",
+    "name": "ham & cheese sandwich",
     "slug": "ham-and-cheese-sandwich",
-    "category": "Sandwiches",
-    "description": "Savory ham and melted cheese in toasted breadâthe dependable sandwich your imaginary cart can count on.",
+    "category": "sandwiches",
+    "description": "savory ham and melted cheese in toasted breadâthe dependable sandwich your imaginary cart can count on.",
     "price": 10.49,
     "calories": 610,
     "image": "https://foodnevercome.com/images/foods/sandwich/ham-and-cheese-sandwich.webp",
     "ingredients": [
-      "Savory ham and melted cheese"
+      "savory ham and melted cheese ham & cheese sandwich"
     ],
     "tags": [
       "ham",
@@ -932,16 +932,16 @@
   },
   {
     "id": "turkey-sandwich",
-    "name": "Turkey Sandwich",
+    "name": "turkey sandwich",
     "slug": "turkey-sandwich",
-    "category": "Sandwiches",
-    "description": "Sliced turkey, fresh vegetables, and soft bread make for an easygoing fake lunch break.",
+    "category": "sandwiches",
+    "description": "sliced turkey, fresh vegetables, and soft bread make for an easygoing fake lunch break.",
     "price": 10.99,
     "calories": 490,
     "image": "https://foodnevercome.com/images/foods/sandwich/turkey-sandwich.webp",
     "ingredients": [
       "turkey",
-      "fresh vegetables"
+      "fresh vegetables turkey sandwich"
     ],
     "tags": [
       "turkey",
@@ -953,15 +953,15 @@
   },
   {
     "id": "tuna-melt",
-    "name": "Tuna Melt",
+    "name": "tuna melt",
     "slug": "tuna-melt",
-    "category": "Sandwiches",
-    "description": "Creamy tuna salad and bubbling melted cheese on toastâa cozy choice that stays entirely fictional.",
+    "category": "sandwiches",
+    "description": "creamy tuna salad and bubbling melted cheese on toastâa cozy choice that stays entirely fictional.",
     "price": 11.49,
     "calories": 650,
     "image": "https://foodnevercome.com/images/foods/sandwich/tuna-melt.webp",
     "ingredients": [
-      "Creamy tuna salad and bubbling melted cheese"
+      "creamy tuna salad and bubbling melted cheese tuna melt"
     ],
     "tags": [
       "tuna",
@@ -973,16 +973,16 @@
   },
   {
     "id": "philly-cheesesteak",
-    "name": "Philly Cheesesteak",
+    "name": "philly cheesesteak",
     "slug": "philly-cheesesteak",
-    "category": "Sandwiches",
-    "description": "Thin-sliced steak, sautÃ©ed onions, and melted cheese packed into a hearty roll for a serious fake craving.",
+    "category": "sandwiches",
+    "description": "thin-sliced steak, sautã©ed onions, and melted cheese packed into a hearty roll for a serious fake craving.",
     "price": 14.99,
     "calories": 920,
     "image": "https://foodnevercome.com/images/foods/sandwich/philly-cheesesteak.webp",
     "ingredients": [
-      "Thin-sliced steak",
-      "sautÃ©ed onions"
+      "thin-sliced steak",
+      "sautã©ed onions"
     ],
     "tags": [
       "beef",
@@ -994,15 +994,15 @@
   },
   {
     "id": "meatball-sub",
-    "name": "Meatball Sub",
+    "name": "meatball sub",
     "slug": "meatball-sub",
-    "category": "Sandwiches",
-    "description": "Tender meatballs, rich tomato sauce, and melted mozzarella in a warm sub roll made for imaginary indulgence.",
+    "category": "sandwiches",
+    "description": "tender meatballs, rich tomato sauce, and melted mozzarella in a warm sub roll made for imaginary indulgence.",
     "price": 13.99,
     "calories": 880,
     "image": "https://foodnevercome.com/images/foods/sandwich/Meatball-Sub.webp",
     "ingredients": [
-      "Tender meatballs, rich tomato sauce"
+      "tender meatballs, rich tomato sauce"
     ],
     "tags": [
       "meatballs",
@@ -1014,15 +1014,15 @@
   },
   {
     "id": "classic-sirloin-steak",
-    "name": "Classic Sirloin Steak",
+    "name": "classic sirloin steak",
     "slug": "classic-sirloin-steak",
-    "category": "Steak",
-    "description": "A dependable sirloin with a rich sear and steakhouse look that makes your fake order feel dramatically more serious.",
+    "category": "steak",
+    "description": "a dependable sirloin with a rich sear and steakhouse look that makes your fake order feel dramatically more serious.",
     "price": 24.99,
     "calories": 820,
     "image": "https://foodnevercome.com/images/foods/steak/classic-sirloin-steak.webp",
     "ingredients": [
-      "A dependable sirloin with a rich sear and steakhouse look"
+      "classic sirloin steak"
     ],
     "tags": [
       "classic",
@@ -1034,15 +1034,15 @@
   },
   {
     "id": "filet-mignon",
-    "name": "Filet Mignon",
+    "name": "filet mignon",
     "slug": "filet-mignon",
-    "category": "Steak",
-    "description": "Tender, elegant, and absolutely overqualified for an imaginary delivery order. This is the splurge pick.",
+    "category": "steak",
+    "description": "tender, elegant, and absolutely overqualified for an imaginary delivery order. this is the splurge pick.",
     "price": 32.99,
     "calories": 690,
     "image": "https://foodnevercome.com/images/foods/steak/filet-mignon.webp",
     "ingredients": [
-      "Tender"
+      "tender"
     ],
     "tags": [
       "premium",
@@ -1054,15 +1054,15 @@
   },
   {
     "id": "garlic-butter-steak",
-    "name": "Garlic Butter Steak",
+    "name": "garlic butter steak",
     "slug": "garlic-butter-steak",
-    "category": "Steak",
-    "description": "Seared steak finished with glossy garlic butter for the kind of rich menu photo that sells itself instantly.",
+    "category": "steak",
+    "description": "seared steak finished with glossy garlic butter for the kind of rich menu photo that sells itself instantly.",
     "price": 27.99,
     "calories": 910,
     "image": "https://foodnevercome.com/images/foods/steak/garlic-butter-steak.webp",
     "ingredients": [
-      "Seared steak"
+      "garlic butter steak"
     ],
     "tags": [
       "garlic",
@@ -1074,15 +1074,15 @@
   },
   {
     "id": "peppercorn-steak",
-    "name": "Peppercorn Steak",
+    "name": "peppercorn steak",
     "slug": "peppercorn-steak",
-    "category": "Steak",
-    "description": "Bold black pepper flavor, deep sear, and a classic steakhouse vibe that fits right into a premium pretend menu.",
+    "category": "steak",
+    "description": "bold black pepper flavor, deep sear, and a classic steakhouse vibe that fits right into a premium pretend menu.",
     "price": 28.49,
     "calories": 860,
     "image": "https://foodnevercome.com/images/foods/steak/peppercorn-steak.webp",
     "ingredients": [
-      "Bold black pepper flavor, deep sear"
+      "bold black pepper flavor, deep sear"
     ],
     "tags": [
       "peppercorn",
@@ -1094,15 +1094,15 @@
   },
   {
     "id": "ribeye-steak",
-    "name": "Ribeye Steak",
+    "name": "ribeye steak",
     "slug": "ribeye-steak",
-    "category": "Steak",
-    "description": "Rich marbling and a heavier, juicier profile make this the indulgent power move of the steak section.",
+    "category": "steak",
+    "description": "rich marbling and a heavier, juicier profile make this the indulgent power move of the steak section.",
     "price": 30.99,
     "calories": 980,
     "image": "https://foodnevercome.com/images/foods/steak/ribeye-steak.webp",
     "ingredients": [
-      "Rich marbling and a heavier"
+      "rich marbling and a heavier"
     ],
     "tags": [
       "ribeye",
@@ -1114,15 +1114,15 @@
   },
   {
     "id": "beef-tacos",
-    "name": "Beef Tacos",
+    "name": "beef tacos",
     "slug": "beef-tacos",
-    "category": "Mexican",
-    "description": "Seasoned beef tucked into warm taco shells with all the delivery-app energy of a very good bad decision.",
+    "category": "mexican",
+    "description": "seasoned beef tucked into warm taco shells with all the delivery-app energy of a very good bad decision.",
     "price": 12.99,
     "calories": 760,
     "image": "https://foodnevercome.com/images/foods/mexican/beef-tacos.webp",
     "ingredients": [
-      "Seasoned beef tucked into warm taco shells with all the delivery-app energy of a very good bad decision."
+      "seasoned beef tucked into warm taco shells with all the delivery-app energy of a very good bad decision. beef tacos"
     ],
     "tags": [
       "tacos",
@@ -1134,16 +1134,16 @@
   },
   {
     "id": "chicken-tacos",
-    "name": "Chicken Tacos",
+    "name": "chicken tacos",
     "slug": "chicken-tacos",
-    "category": "Mexican",
-    "description": "Juicy chicken, bright toppings, and a lighter taco pick that still feels satisfyingly indulgent.",
+    "category": "mexican",
+    "description": "juicy chicken, bright toppings, and a lighter taco pick that still feels satisfyingly indulgent.",
     "price": 12.49,
     "calories": 690,
     "image": "https://foodnevercome.com/images/foods/mexican/chicken-tacos.webp",
     "ingredients": [
-      "Juicy chicken",
-      "bright toppings"
+      "juicy chicken",
+      "bright toppings chicken tacos"
     ],
     "tags": [
       "tacos",
@@ -1155,15 +1155,15 @@
   },
   {
     "id": "fish-tacos",
-    "name": "Fish Tacos",
+    "name": "fish tacos",
     "slug": "fish-tacos",
-    "category": "Mexican",
-    "description": "Crispy fish, crunchy cabbage, and bright lime crema make this taco feel like a tiny beach holiday.",
+    "category": "mexican",
+    "description": "crispy fish, crunchy cabbage, and bright lime crema make this taco feel like a tiny beach holiday.",
     "price": 13.49,
     "calories": 640,
     "image": "https://foodnevercome.com/images/foods/mexican/fish-tacos.webp",
     "ingredients": [
-      "Crispy fish",
+      "crispy fish",
       "crunchy cabbage"
     ],
     "tags": [
@@ -1176,10 +1176,10 @@
   },
   {
     "id": "shrimp-tacos",
-    "name": "Shrimp Tacos",
+    "name": "shrimp tacos",
     "slug": "shrimp-tacos",
-    "category": "Mexican",
-    "description": "Juicy shrimp, avocado, and citrusy salsa wrapped up for a fresh-but-still-fun fake order.",
+    "category": "mexican",
+    "description": "juicy shrimp, avocado, and citrusy salsa wrapped up for a fresh-but-still-fun fake order.",
     "price": 14.49,
     "calories": 610,
     "image": "https://foodnevercome.com/images/foods/mexican/shrimp-tacos.webp",
@@ -1197,16 +1197,16 @@
   },
   {
     "id": "pork-carnitas-tacos",
-    "name": "Pork Carnitas Tacos",
+    "name": "pork carnitas tacos",
     "slug": "pork-carnitas-tacos",
-    "category": "Mexican",
-    "description": "Slow-cooked pork with crisp edges, onions, and cilantroâpatiently prepared in a world where nothing arrives.",
+    "category": "mexican",
+    "description": "slow-cooked pork with crisp edges, onions, and cilantroâpatiently prepared in a world where nothing arrives.",
     "price": 13.99,
     "calories": 790,
     "image": "https://foodnevercome.com/images/foods/mexican/pork-carnitas-tacos.webp",
     "ingredients": [
-      "Slow-cooked pork with crisp edges",
-      "onions"
+      "slow-cooked pork with crisp edges",
+      "onions pork carnitas tacos"
     ],
     "tags": [
       "tacos",
@@ -1218,16 +1218,16 @@
   },
   {
     "id": "al-pastor-tacos",
-    "name": "Al Pastor Tacos",
+    "name": "al pastor tacos",
     "slug": "al-pastor-tacos",
-    "category": "Mexican",
-    "description": "Marinated pork, pineapple, and onion bring sweet, savory street-taco energy to your imaginary doorstep.",
+    "category": "mexican",
+    "description": "marinated pork, pineapple, and onion bring sweet, savory street-taco energy to your imaginary doorstep.",
     "price": 13.99,
     "calories": 750,
     "image": "https://foodnevercome.com/images/foods/mexican/al-pastor-tacos.webp",
     "ingredients": [
-      "Marinated pork",
-      "pineapple, and onion bring sweet, savory street-taco energy"
+      "marinated pork",
+      "pineapple savory street-taco energy al pastor tacos"
     ],
     "tags": [
       "tacos",
@@ -1239,15 +1239,15 @@
   },
   {
     "id": "birria-tacos",
-    "name": "Birria Tacos",
+    "name": "birria tacos",
     "slug": "birria-tacos",
-    "category": "Mexican",
-    "description": "Tender braised beef, melted cheese, and rich consommÃ© for dippingâan especially dramatic non-delivery.",
+    "category": "mexican",
+    "description": "tender braised beef, melted cheese, and rich consommã© for dippingâan especially dramatic non-delivery.",
     "price": 15.49,
     "calories": 880,
     "image": "https://foodnevercome.com/images/foods/mexican/birria-tacos.webp",
     "ingredients": [
-      "Tender braised beef",
+      "tender braised beef",
       "cheese"
     ],
     "tags": [
@@ -1261,16 +1261,16 @@
   },
   {
     "id": "vegetarian-tacos",
-    "name": "Vegetarian Tacos",
+    "name": "vegetarian tacos",
     "slug": "vegetarian-tacos",
-    "category": "Mexican",
-    "description": "Roasted vegetables, black beans, and avocado prove the vegetarian choice can still be the exciting one.",
+    "category": "mexican",
+    "description": "roasted vegetables, black beans, and avocado prove the vegetarian choice can still be the exciting one.",
     "price": 12.49,
     "calories": 570,
     "image": "https://foodnevercome.com/images/foods/mexican/vegetarian-tacos.webp",
     "ingredients": [
-      "Roasted vegetables",
-      "black beans"
+      "roasted vegetables",
+      "black beans vegetarian tacos"
     ],
     "tags": [
       "tacos",
@@ -1282,15 +1282,15 @@
   },
   {
     "id": "breakfast-tacos",
-    "name": "Breakfast Tacos",
+    "name": "breakfast tacos",
     "slug": "breakfast-tacos",
-    "category": "Mexican",
-    "description": "Fluffy eggs, potatoes, cheese, and salsa in a warm tortillaâmorning comfort with zero delivery fees.",
+    "category": "mexican",
+    "description": "fluffy eggs, potatoes, cheese, and salsa in a warm tortillaâmorning comfort with zero delivery fees.",
     "price": 11.99,
     "calories": 680,
     "image": "https://foodnevercome.com/images/foods/mexican/breakfast-tacos.webp",
     "ingredients": [
-      "Fluffy eggs",
+      "fluffy eggs",
       "potatoes",
       "cheese"
     ],
@@ -1304,15 +1304,15 @@
   },
   {
     "id": "bean-and-cheese-burrito",
-    "name": "Bean & Cheese Burrito",
+    "name": "bean & cheese burrito",
     "slug": "bean-and-cheese-burrito",
-    "category": "Mexican",
-    "description": "Seasoned beans and melted cheese wrapped in a warm tortilla: simple, satisfying, and ready for an imaginary lunch.",
+    "category": "mexican",
+    "description": "seasoned beans and melted cheese wrapped in a warm tortilla: simple, satisfying, and ready for an imaginary lunch.",
     "price": 11.49,
     "calories": 780,
     "image": "https://foodnevercome.com/images/foods/mexican/bean-and-cheese-burrito.webp",
     "ingredients": [
-      "Seasoned beans and melted cheese"
+      "seasoned beans and melted cheese bean & cheese burrito"
     ],
     "tags": [
       "burrito",
@@ -1324,15 +1324,16 @@
   },
   {
     "id": "chicken-burrito",
-    "name": "Chicken Burrito",
+    "name": "chicken burrito",
     "slug": "chicken-burrito",
-    "category": "Mexican",
-    "description": "Loaded with chicken, rice, and sauce, this is the dependable big-order burrito of the Mexican section.",
+    "category": "mexican",
+    "description": "loaded with chicken, rice, and sauce, this is the dependable big-order burrito of the mexican section.",
     "price": 13.99,
     "calories": 940,
     "image": "https://foodnevercome.com/images/foods/mexican/chicken-burrito.webp",
     "ingredients": [
-      "sauce"
+      "sauce",
+      "chicken burrito"
     ],
     "tags": [
       "burrito",
@@ -1344,16 +1345,15 @@
   },
   {
     "id": "veggie-quesadilla",
-    "name": "Veggie Quesadilla",
+    "name": "veggie quesadilla",
     "slug": "veggie-quesadilla",
-    "category": "Mexican",
-    "description": "Grilled vegetables and melty cheese folded into a golden tortilla for an easy, balanced fake order.",
+    "category": "mexican",
+    "description": "grilled vegetables and melty cheese folded into a golden tortilla for an easy, balanced fake order.",
     "price": 10.99,
     "calories": 720,
     "image": "https://foodnevercome.com/images/foods/mexican/veggie-quesadilla.webp",
     "ingredients": [
-      "Grilled vegetables",
-      "melty cheese folded into a golden tortilla for an easy, balanced fake order."
+      "grilled vegetables and melty cheese folded into a golden tortilla for an easy, balanced fake order."
     ],
     "tags": [
       "quesadilla",
@@ -1365,15 +1365,15 @@
   },
   {
     "id": "chicken-quesadilla",
-    "name": "Chicken Quesadilla",
+    "name": "chicken quesadilla",
     "slug": "chicken-quesadilla",
-    "category": "Mexican",
-    "description": "Crisped tortilla, melted cheese, and seasoned chicken make this the most reliable shareable in the section.",
+    "category": "mexican",
+    "description": "crisped tortilla, melted cheese, and seasoned chicken make this the most reliable shareable in the section.",
     "price": 12.99,
     "calories": 810,
     "image": "https://foodnevercome.com/images/foods/mexican/chicken-quesadilla.webp",
     "ingredients": [
-      "Crisped tortilla cheese"
+      "crisped tortilla cheese"
     ],
     "tags": [
       "quesadilla",
@@ -1385,15 +1385,15 @@
   },
   {
     "id": "loaded-nachos",
-    "name": "Loaded Nachos",
+    "name": "loaded nachos",
     "slug": "loaded-nachos",
-    "category": "Mexican",
-    "description": "Crunchy chips buried under cheese and toppings. Built for fake group orders and very real cravings.",
+    "category": "mexican",
+    "description": "crunchy chips buried under cheese and toppings. built for fake group orders and very real cravings.",
     "price": 11.99,
     "calories": 930,
     "image": "https://foodnevercome.com/images/foods/mexican/loaded-nachos.webp",
     "ingredients": [
-      "Crunchy chips buried under cheese and toppings."
+      "crunchy chips buried under cheese and toppings. loaded nachos"
     ],
     "tags": [
       "nachos",
@@ -1405,15 +1405,15 @@
   },
   {
     "id": "chicken-burrito-bowl",
-    "name": "Chicken Burrito Bowl",
+    "name": "chicken burrito bowl",
     "slug": "chicken-burrito-bowl",
-    "category": "Mexican",
-    "description": "All the burrito satisfaction in bowl form, with chicken, rice, and toppings stacked like a responsible choice.",
+    "category": "mexican",
+    "description": "all the burrito satisfaction in bowl form, with chicken, rice, and toppings stacked like a responsible choice.",
     "price": 13.49,
     "calories": 740,
     "image": "https://foodnevercome.com/images/foods/mexican/chicken-burrito-bowl.webp",
     "ingredients": [
-      "All the burrito satisfaction in bowl form"
+      "all the burrito satisfaction in bowl form"
     ],
     "tags": [
       "bowl",
@@ -1425,15 +1425,15 @@
   },
   {
     "id": "midnight-ramen",
-    "name": "Midnight Ramen",
+    "name": "midnight ramen",
     "slug": "midnight-ramen",
-    "category": "Asian",
-    "description": "A warm bowl of imaginary noodles for late-night cravings. No sodium, just satisfaction.",
+    "category": "asian",
+    "description": "a warm bowl of imaginary noodles for late-night cravings. no sodium, just satisfaction.",
     "price": 13.99,
     "calories": 780,
     "image": "https://foodnevercome.com/images/foods/midnight-ramen.webp",
     "ingredients": [
-      "A warm bowl of imaginary noodles"
+      "a warm bowl of imaginary noodles"
     ],
     "tags": [
       "late-night",
@@ -1445,15 +1445,15 @@
   },
   {
     "id": "sushi-combo",
-    "name": "Sushi Combo",
+    "name": "sushi combo",
     "slug": "sushi-combo",
-    "category": "Asian",
-    "description": "12 pieces of premium sushi that will never arrive. Fresh wasabi not included.",
+    "category": "asian",
+    "description": "12 pieces of premium sushi that will never arrive. fresh wasabi not included.",
     "price": 22.99,
     "calories": 520,
     "image": "https://foodnevercome.com/images/foods/sushi-combo.webp",
     "ingredients": [
-      "premium sushi that will never arrive."
+      "premium sushi that will never arrive. sushi combo"
     ],
     "tags": [
       "healthy",
@@ -1465,15 +1465,15 @@
   },
   {
     "id": "spicy-fried-rice",
-    "name": "Spicy Fried Rice",
+    "name": "spicy fried rice",
     "slug": "spicy-fried-rice",
-    "category": "Asian",
-    "description": "Wok-fried rice with a kick. The spice is real, the rice isn't.",
+    "category": "asian",
+    "description": "wok-fried rice with a kick. the spice is real, the rice isn't.",
     "price": 12.99,
     "calories": 680,
     "image": "https://foodnevercome.com/images/foods/spicy-fried-rice.webp",
     "ingredients": [
-      "Wok-fried rice with a kick."
+      "wok-fried rice with a kick. spicy fried rice"
     ],
     "tags": [
       "spicy",
@@ -1485,15 +1485,15 @@
   },
   {
     "id": "dumpling-box",
-    "name": "Dumpling Box",
+    "name": "dumpling box",
     "slug": "dumpling-box",
-    "category": "Asian",
-    "description": "8 hand-folded dumplings that exist only in your cart. Dip in imaginary soy sauce.",
+    "category": "asian",
+    "description": "8 hand-folded dumplings that exist only in your cart. dip in imaginary soy sauce.",
     "price": 11.49,
     "calories": 460,
     "image": "https://foodnevercome.com/images/foods/dumpling-box.webp",
     "ingredients": [
-      "Dip in imaginary soy sauce."
+      "dip in imaginary soy sauce."
     ],
     "tags": [
       "snack",
@@ -1505,15 +1505,15 @@
   },
   {
     "id": "classic-fried-chicken",
-    "name": "Classic Fried Chicken",
+    "name": "classic fried chicken",
     "slug": "classic-fried-chicken",
-    "category": "Fried Chicken",
-    "description": "Golden, crunchy, and deeply satisfying in theory. The classic fried chicken order that looks right at home on a real delivery menu.",
+    "category": "fried chicken",
+    "description": "golden, crunchy, and deeply satisfying in theory. the classic fried chicken order that looks right at home on a real delivery menu.",
     "price": 16.99,
     "calories": 1120,
     "image": "https://foodnevercome.com/images/foods/fried-chicken/classic-fried-chicken.webp",
     "ingredients": [
-      "Golden",
+      "golden",
       "crunchy"
     ],
     "tags": [
@@ -1525,24 +1525,24 @@
     "customizations": [
       {
         "id": "chicken-dip",
-        "name": "Choose a dip",
+        "name": "choose a dip",
         "required": true,
         "options": [
           {
             "id": "ranch",
-            "name": "Ranch",
+            "name": "ranch",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "bbq",
-            "name": "BBQ",
+            "name": "bbq",
             "default": false,
             "priceDelta": 0.0
           },
           {
             "id": "hot",
-            "name": "Hot sauce",
+            "name": "hot sauce",
             "default": false,
             "priceDelta": 0.0
           }
@@ -1554,15 +1554,15 @@
   },
   {
     "id": "hot-wings",
-    "name": "Hot Wings",
+    "name": "hot wings",
     "slug": "hot-wings",
-    "category": "Fried Chicken",
-    "description": "Saucy, spicy wings built for late-night cravings. All the heat, none of the delivery fee regret.",
+    "category": "fried chicken",
+    "description": "saucy, spicy wings built for late-night cravings. all the heat, none of the delivery fee regret.",
     "price": 14.49,
     "calories": 860,
     "image": "https://foodnevercome.com/images/foods/fried-chicken/hot-wings.webp",
     "ingredients": [
-      "Saucy"
+      "saucy"
     ],
     "tags": [
       "spicy",
@@ -1573,24 +1573,24 @@
     "customizations": [
       {
         "id": "chicken-dip",
-        "name": "Choose a dip",
+        "name": "choose a dip",
         "required": true,
         "options": [
           {
             "id": "ranch",
-            "name": "Ranch",
+            "name": "ranch",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "bbq",
-            "name": "BBQ",
+            "name": "bbq",
             "default": false,
             "priceDelta": 0.0
           },
           {
             "id": "hot",
-            "name": "Hot sauce",
+            "name": "hot sauce",
             "default": false,
             "priceDelta": 0.0
           }
@@ -1602,10 +1602,10 @@
   },
   {
     "id": "spicy-fried-chicken",
-    "name": "Spicy Fried Chicken",
+    "name": "spicy fried chicken",
     "slug": "spicy-fried-chicken",
-    "category": "Fried Chicken",
-    "description": "A hotter, bolder fried chicken pick with a fiery kick that makes the fake checkout feel slightly dangerous.",
+    "category": "fried chicken",
+    "description": "a hotter, bolder fried chicken pick with a fiery kick that makes the fake checkout feel slightly dangerous.",
     "price": 17.49,
     "calories": 1180,
     "image": "https://foodnevercome.com/images/foods/fried-chicken/spicy-fried-chicken.webp",
@@ -1621,24 +1621,24 @@
     "customizations": [
       {
         "id": "chicken-dip",
-        "name": "Choose a dip",
+        "name": "choose a dip",
         "required": true,
         "options": [
           {
             "id": "ranch",
-            "name": "Ranch",
+            "name": "ranch",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "bbq",
-            "name": "BBQ",
+            "name": "bbq",
             "default": false,
             "priceDelta": 0.0
           },
           {
             "id": "hot",
-            "name": "Hot sauce",
+            "name": "hot sauce",
             "default": false,
             "priceDelta": 0.0
           }
@@ -1650,15 +1650,15 @@
   },
   {
     "id": "chicken-tenders",
-    "name": "Chicken Tenders",
+    "name": "chicken tenders",
     "slug": "chicken-tenders",
-    "category": "Fried Chicken",
-    "description": "Tender strips with a crisp coating and snackable energy. Easy to add, impossible to justify, perfect to fake-order.",
+    "category": "fried chicken",
+    "description": "tender strips with a crisp coating and snackable energy. easy to add, impossible to justify, perfect to fake-order.",
     "price": 12.99,
     "calories": 780,
     "image": "https://foodnevercome.com/images/foods/fried-chicken/chicken-tenders.webp",
     "ingredients": [
-      "Tender strips with a crisp coating and snackable energy."
+      "tender strips with a crisp coating and snackable energy."
     ],
     "tags": [
       "tenders",
@@ -1669,24 +1669,24 @@
     "customizations": [
       {
         "id": "chicken-dip",
-        "name": "Choose a dip",
+        "name": "choose a dip",
         "required": true,
         "options": [
           {
             "id": "ranch",
-            "name": "Ranch",
+            "name": "ranch",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "bbq",
-            "name": "BBQ",
+            "name": "bbq",
             "default": false,
             "priceDelta": 0.0
           },
           {
             "id": "hot",
-            "name": "Hot sauce",
+            "name": "hot sauce",
             "default": false,
             "priceDelta": 0.0
           }
@@ -1698,15 +1698,15 @@
   },
   {
     "id": "chicken-nuggets",
-    "name": "Chicken Nuggets",
+    "name": "chicken nuggets",
     "slug": "chicken-nuggets",
-    "category": "Fried Chicken",
-    "description": "Bite-sized, crunchy, and suspiciously craveable. The simplest comfort order on the fried chicken menu.",
+    "category": "fried chicken",
+    "description": "bite-sized, crunchy, and suspiciously craveable. the simplest comfort order on the fried chicken menu.",
     "price": 9.99,
     "calories": 620,
     "image": "https://foodnevercome.com/images/foods/fried-chicken/chicken-nuggets.webp",
     "ingredients": [
-      "Bite-sized",
+      "bite-sized",
       "crunchy"
     ],
     "tags": [
@@ -1718,24 +1718,24 @@
     "customizations": [
       {
         "id": "chicken-dip",
-        "name": "Choose a dip",
+        "name": "choose a dip",
         "required": true,
         "options": [
           {
             "id": "ranch",
-            "name": "Ranch",
+            "name": "ranch",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "bbq",
-            "name": "BBQ",
+            "name": "bbq",
             "default": false,
             "priceDelta": 0.0
           },
           {
             "id": "hot",
-            "name": "Hot sauce",
+            "name": "hot sauce",
             "default": false,
             "priceDelta": 0.0
           }
@@ -1747,16 +1747,16 @@
   },
   {
     "id": "chocolate-lava-cake",
-    "name": "Chocolate Lava Cake",
+    "name": "chocolate lava cake",
     "slug": "chocolate-lava-cake",
-    "category": "Desserts",
-    "description": "Warm, gooey chocolate lava cake. The lava flow is 100% hypothetical.",
+    "category": "desserts",
+    "description": "warm, gooey chocolate lava cake. the lava flow is 100% hypothetical.",
     "price": 8.99,
     "calories": 580,
     "image": "https://foodnevercome.com/images/foods/chocolate-lava-cake.webp",
     "ingredients": [
-      "Warm",
-      "gooey chocolate lava cake."
+      "warm",
+      "gooey chocolate lava cake. chocolate lava cake"
     ],
     "tags": [
       "dessert",
@@ -1768,15 +1768,15 @@
   },
   {
     "id": "strawberry-donut",
-    "name": "Strawberry Donut",
+    "name": "strawberry donut",
     "slug": "strawberry-donut",
-    "category": "Desserts",
-    "description": "A pink-glazed donut sprinkled with imaginary happiness.",
+    "category": "desserts",
+    "description": "a pink-glazed donut sprinkled with imaginary happiness.",
     "price": 4.99,
     "calories": 380,
     "image": "https://foodnevercome.com/images/foods/strawberry-donut.webp",
     "ingredients": [
-      "A pink-glazed donut sprinkled with imaginary happiness."
+      "a pink-glazed donut sprinkled with imaginary happiness. strawberry donut"
     ],
     "tags": [
       "dessert",
@@ -1788,10 +1788,10 @@
   },
   {
     "id": "ice-cream-cup",
-    "name": "Ice Cream Cup",
+    "name": "ice cream cup",
     "slug": "ice-cream-cup",
-    "category": "Desserts",
-    "description": "Three scoops of vanilla, chocolate, and strawberry. Melts only in your mind.",
+    "category": "desserts",
+    "description": "three scoops of vanilla, chocolate, and strawberry. melts only in your mind.",
     "price": 6.99,
     "calories": 420,
     "image": "https://foodnevercome.com/images/foods/ice-cream-cup.webp",
@@ -1809,15 +1809,15 @@
   },
   {
     "id": "bubble-tea",
-    "name": "Bubble Tea",
+    "name": "bubble tea",
     "slug": "bubble-tea",
-    "category": "Drinks",
-    "description": "Brown sugar milk tea with tapioca pearls that will never reach your straw.",
+    "category": "drinks",
+    "description": "brown sugar milk tea with tapioca pearls that will never reach your straw.",
     "price": 6.99,
     "calories": 320,
     "image": "https://foodnevercome.com/images/foods/bubble-tea.webp",
     "ingredients": [
-      "Brown sugar milk tea with tapioca pearls that will never reach your straw."
+      "brown sugar milk tea with tapioca pearls that will never reach your straw. bubble tea"
     ],
     "tags": [
       "drink",
@@ -1829,15 +1829,15 @@
   },
   {
     "id": "iced-coffee",
-    "name": "Iced Coffee",
+    "name": "iced coffee",
     "slug": "iced-coffee",
-    "category": "Drinks",
-    "description": "Cold brew with a splash of imaginary oat milk. Sustainably sourced from your mind.",
+    "category": "drinks",
+    "description": "cold brew with a splash of imaginary oat milk. sustainably sourced from your mind.",
     "price": 5.49,
     "calories": 120,
     "image": "https://foodnevercome.com/images/foods/iced-coffee.webp",
     "ingredients": [
-      "Cold brew with a splash of imaginary oat milk. Sustainably sourced from your mind."
+      "cold brew with a splash of imaginary oat milk. sustainably sourced from your mind. iced coffee"
     ],
     "tags": [
       "drink",
@@ -1849,15 +1849,15 @@
   },
   {
     "id": "espresso",
-    "name": "Espresso",
+    "name": "espresso",
     "slug": "espresso",
-    "category": "Drinks",
-    "description": "A short, intense shot of espresso for the imaginary order that means business.",
+    "category": "drinks",
+    "description": "a short, intense shot of espresso for the imaginary order that means business.",
     "price": 3.49,
     "calories": 5,
     "image": "https://foodnevercome.com/images/foods/coffee/espresso.webp",
     "ingredients": [
-      "A short, intense shot"
+      "a short, intense shot espresso"
     ],
     "tags": [
       "drink",
@@ -1869,15 +1869,15 @@
   },
   {
     "id": "americano",
-    "name": "Americano",
+    "name": "americano",
     "slug": "americano",
-    "category": "Drinks",
-    "description": "Espresso topped with hot water: clean, bold, and ready for a long fake morning.",
+    "category": "drinks",
+    "description": "espresso topped with hot water: clean, bold, and ready for a long fake morning.",
     "price": 3.99,
     "calories": 15,
     "image": "https://foodnevercome.com/images/foods/coffee/americano.webp",
     "ingredients": [
-      "Espresso topped with hot water"
+      "espresso topped with hot water americano"
     ],
     "tags": [
       "drink",
@@ -1889,15 +1889,15 @@
   },
   {
     "id": "latte",
-    "name": "Latte",
+    "name": "latte",
     "slug": "latte",
-    "category": "Drinks",
-    "description": "Velvety steamed milk and espresso with a neat little latte-art heart on top.",
+    "category": "drinks",
+    "description": "velvety steamed milk and espresso with a neat little latte-art heart on top.",
     "price": 5.29,
     "calories": 190,
     "image": "https://foodnevercome.com/images/foods/coffee/latte.webp",
     "ingredients": [
-      "Velvety steamed milk and espresso with a neat little latte-art heart on top."
+      "velvety steamed milk and espresso with a neat little latte-art heart on top."
     ],
     "tags": [
       "drink",
@@ -1909,15 +1909,15 @@
   },
   {
     "id": "cappuccino",
-    "name": "Cappuccino",
+    "name": "cappuccino",
     "slug": "cappuccino",
-    "category": "Drinks",
-    "description": "Equal parts espresso, steamed milk, and silky foam for a classic cafe moment.",
+    "category": "drinks",
+    "description": "equal parts espresso, steamed milk, and silky foam for a classic cafe moment.",
     "price": 5.09,
     "calories": 140,
     "image": "https://foodnevercome.com/images/foods/coffee/cappuccino.webp",
     "ingredients": [
-      "Equal parts espresso milk"
+      "equal parts espresso milk"
     ],
     "tags": [
       "drink",
@@ -1929,10 +1929,10 @@
   },
   {
     "id": "flat-white",
-    "name": "Flat White",
+    "name": "flat white",
     "slug": "flat-white",
-    "category": "Drinks",
-    "description": "Ristretto shots folded into glossy microfoam for a smaller, stronger milk coffee.",
+    "category": "drinks",
+    "description": "ristretto shots folded into glossy microfoam for a smaller, stronger milk coffee.",
     "price": 5.19,
     "calories": 160,
     "image": "https://foodnevercome.com/images/foods/coffee/flat-white.webp",
@@ -1949,15 +1949,15 @@
   },
   {
     "id": "mocha",
-    "name": "Mocha",
+    "name": "mocha",
     "slug": "mocha",
-    "category": "Drinks",
-    "description": "Espresso, chocolate, and steamed milk: dessert energy in a proper coffee cup.",
+    "category": "drinks",
+    "description": "espresso, chocolate, and steamed milk: dessert energy in a proper coffee cup.",
     "price": 5.79,
     "calories": 330,
     "image": "https://foodnevercome.com/images/foods/coffee/mocha.webp",
     "ingredients": [
-      "Espresso",
+      "espresso",
       "chocolate",
       "milk"
     ],
@@ -1972,15 +1972,15 @@
   },
   {
     "id": "cold-brew",
-    "name": "Cold Brew",
+    "name": "cold brew",
     "slug": "cold-brew",
-    "category": "Drinks",
-    "description": "Slow-steeped and extra smooth, poured cold for the most relaxed imaginary caffeine hit.",
+    "category": "drinks",
+    "description": "slow-steeped and extra smooth, poured cold for the most relaxed imaginary caffeine hit.",
     "price": 5.49,
     "calories": 10,
     "image": "https://foodnevercome.com/images/foods/coffee/cold-brew.webp",
     "ingredients": [
-      "Slow-steeped and extra smooth"
+      "slow-steeped and extra smooth"
     ],
     "tags": [
       "drink",
@@ -1993,15 +1993,15 @@
   },
   {
     "id": "caramel-macchiato",
-    "name": "Caramel Macchiato",
+    "name": "caramel macchiato",
     "slug": "caramel-macchiato",
-    "category": "Drinks",
-    "description": "Vanilla milk, espresso, and a caramel drizzle for a sweet little delivery-app treat.",
+    "category": "drinks",
+    "description": "vanilla milk, espresso, and a caramel drizzle for a sweet little delivery-app treat.",
     "price": 5.99,
     "calories": 320,
     "image": "https://foodnevercome.com/images/foods/coffee/caramel-macchiato.webp",
     "ingredients": [
-      "Vanilla milk",
+      "vanilla milk",
       "espresso"
     ],
     "tags": [
@@ -2015,15 +2015,15 @@
   },
   {
     "id": "strawberry-soda",
-    "name": "Strawberry Soda",
+    "name": "strawberry soda",
     "slug": "strawberry-soda",
-    "category": "Drinks",
-    "description": "Fizzy strawberry soda that exists only in your delivery app.",
+    "category": "drinks",
+    "description": "fizzy strawberry soda that exists only in your delivery app.",
     "price": 3.99,
     "calories": 180,
     "image": "https://foodnevercome.com/images/foods/strawberry-soda.webp",
     "ingredients": [
-      "Fizzy strawberry soda that exists only in your delivery app."
+      "fizzy strawberry soda that exists only in your delivery app. strawberry soda"
     ],
     "tags": [
       "drink",
@@ -2035,15 +2035,15 @@
   },
   {
     "id": "full-english-breakfast",
-    "name": "Full English Breakfast",
+    "name": "full english breakfast",
     "slug": "full-english-breakfast",
-    "category": "Breakfast",
-    "description": "Eggs, bacon, sausage, beans, mushrooms, tomatoes, and toast in one deeply convincing imaginary plate.",
+    "category": "breakfast",
+    "description": "eggs, bacon, sausage, beans, mushrooms, tomatoes, and toast in one deeply convincing imaginary plate.",
     "price": 17.99,
     "calories": 1180,
     "image": "https://foodnevercome.com/images/foods/breakfast/full-english-breakfast.webp",
     "ingredients": [
-      "Eggs",
+      "eggs",
       "bacon",
       "sausage",
       "mushrooms"
@@ -2059,15 +2059,15 @@
   },
   {
     "id": "american-breakfast",
-    "name": "American Breakfast",
+    "name": "american breakfast",
     "slug": "american-breakfast",
-    "category": "Breakfast",
-    "description": "Pancakes, eggs, bacon, and breakfast potatoes for the classic diner order that never reaches the table.",
+    "category": "breakfast",
+    "description": "pancakes, eggs, bacon, and breakfast potatoes for the classic diner order that never reaches the table.",
     "price": 16.49,
     "calories": 1050,
     "image": "https://foodnevercome.com/images/foods/breakfast/american-breakfast.webp",
     "ingredients": [
-      "Pancakes",
+      "pancakes",
       "eggs"
     ],
     "tags": [
@@ -2081,17 +2081,17 @@
   },
   {
     "id": "bacon-and-eggs",
-    "name": "Bacon & Eggs",
+    "name": "bacon & eggs",
     "slug": "bacon-and-eggs",
-    "category": "Breakfast",
-    "description": "Crispy bacon and sunny eggs with toast on the side. Simple, salty, and perfectly fake.",
+    "category": "breakfast",
+    "description": "crispy bacon and sunny eggs with toast on the side. simple, salty, and perfectly fake.",
     "price": 11.99,
     "calories": 720,
     "image": "https://foodnevercome.com/images/foods/breakfast/bacon-and-eggs.webp",
     "ingredients": [
-      "Crispy bacon and sunny eggs with toast on the side.",
-      "Simple",
-      "salty"
+      "crispy bacon and sunny eggs with toast",
+      "simple",
+      "salty bacon & eggs"
     ],
     "tags": [
       "breakfast",
@@ -2104,15 +2104,15 @@
   },
   {
     "id": "pancakes",
-    "name": "Pancakes",
+    "name": "pancakes",
     "slug": "pancakes",
-    "category": "Breakfast",
-    "description": "A fluffy stack with butter and syrup, built for sweet morning cravings and zero actual delivery.",
+    "category": "breakfast",
+    "description": "a fluffy stack with butter and syrup, built for sweet morning cravings and zero actual delivery.",
     "price": 10.99,
     "calories": 760,
     "image": "https://foodnevercome.com/images/foods/breakfast/pancakes.webp",
     "ingredients": [
-      "A fluffy stack with butter and syrup"
+      "a fluffy stack with butter and syrup"
     ],
     "tags": [
       "breakfast",
@@ -2124,16 +2124,16 @@
   },
   {
     "id": "waffles",
-    "name": "Waffles",
+    "name": "waffles",
     "slug": "waffles",
-    "category": "Breakfast",
-    "description": "Golden waffles with crisp edges, syrup pockets, and the exact kind of texture your cart wants to imagine.",
+    "category": "breakfast",
+    "description": "golden waffles with crisp edges, syrup pockets, and the exact kind of texture your cart wants to imagine.",
     "price": 11.49,
     "calories": 790,
     "image": "https://foodnevercome.com/images/foods/breakfast/waffles.webp",
     "ingredients": [
-      "Golden waffles with crisp edges",
-      "syrup pockets"
+      "golden waffles with crisp edges",
+      "syrup pockets waffles"
     ],
     "tags": [
       "breakfast",
@@ -2145,15 +2145,15 @@
   },
   {
     "id": "french-toast",
-    "name": "French Toast",
+    "name": "french toast",
     "slug": "french-toast",
-    "category": "Breakfast",
-    "description": "Custardy toast dusted with powdered sugar for a brunch order that looks indulgent and arrives nowhere.",
+    "category": "breakfast",
+    "description": "custardy toast dusted with powdered sugar for a brunch order that looks indulgent and arrives nowhere.",
     "price": 11.99,
     "calories": 820,
     "image": "https://foodnevercome.com/images/foods/breakfast/french-toast.webp",
     "ingredients": [
-      "Custardy toast dusted with powdered sugar"
+      "custardy toast dusted with powdered sugar for a brunch order that looks indulgent and arrives nowhere. french toast"
     ],
     "tags": [
       "breakfast",
@@ -2165,10 +2165,10 @@
   },
   {
     "id": "breakfast-burrito",
-    "name": "Breakfast Burrito",
+    "name": "breakfast burrito",
     "slug": "breakfast-burrito",
-    "category": "Breakfast",
-    "description": "Scrambled eggs, potatoes, cheese, salsa, and smoky bacon wrapped up for a serious morning fake order.",
+    "category": "breakfast",
+    "description": "scrambled eggs, potatoes, cheese, salsa, and smoky bacon wrapped up for a serious morning fake order.",
     "price": 12.99,
     "calories": 860,
     "image": "https://foodnevercome.com/images/foods/breakfast/breakfast-burrito.webp",
@@ -2189,15 +2189,15 @@
   },
   {
     "id": "breakfast-sandwich",
-    "name": "Breakfast Sandwich",
+    "name": "breakfast sandwich",
     "slug": "breakfast-sandwich",
-    "category": "Breakfast",
-    "description": "Egg, cheese, and crispy bacon stacked on a toasted roll for a grab-and-go breakfast that goes nowhere.",
+    "category": "breakfast",
+    "description": "egg, cheese, and crispy bacon stacked on a toasted roll for a grab-and-go breakfast that goes nowhere.",
     "price": 9.99,
     "calories": 690,
     "image": "https://foodnevercome.com/images/foods/breakfast/breakfast-sandwich.webp",
     "ingredients": [
-      "Egg",
+      "egg",
       "cheese"
     ],
     "tags": [
@@ -2211,15 +2211,15 @@
   },
   {
     "id": "egg-and-cheese-muffin",
-    "name": "Egg & Cheese Muffin",
+    "name": "egg & cheese muffin",
     "slug": "egg-and-cheese-muffin",
-    "category": "Breakfast",
-    "description": "A toasted English muffin with egg and melty cheese, compact enough to fake-order before the day starts.",
+    "category": "breakfast",
+    "description": "a toasted english muffin with egg and melty cheese, compact enough to fake-order before the day starts.",
     "price": 7.99,
     "calories": 480,
     "image": "https://foodnevercome.com/images/foods/breakfast/egg-and-cheese-muffin.webp",
     "ingredients": [
-      "A toasted English muffin with egg and melty cheese"
+      "a toasted english muffin with egg and melty cheese egg & cheese muffin"
     ],
     "tags": [
       "breakfast",
@@ -2232,15 +2232,15 @@
   },
   {
     "id": "avocado-toast",
-    "name": "Avocado Toast",
+    "name": "avocado toast",
     "slug": "avocado-toast",
-    "category": "Breakfast",
-    "description": "Smashed avocado, chili flakes, and bright lemon on toast for a fresh brunch plate with no bill attached.",
+    "category": "breakfast",
+    "description": "smashed avocado, chili flakes, and bright lemon on toast for a fresh brunch plate with no bill attached.",
     "price": 10.99,
     "calories": 520,
     "image": "https://foodnevercome.com/images/foods/breakfast/avocado-toast.webp",
     "ingredients": [
-      "Smashed avocado",
+      "smashed avocado",
       "chili flakes"
     ],
     "tags": [
@@ -2254,15 +2254,15 @@
   },
   {
     "id": "oatmeal-bowl",
-    "name": "Oatmeal Bowl",
+    "name": "oatmeal bowl",
     "slug": "oatmeal-bowl",
-    "category": "Breakfast",
-    "description": "Warm oats topped with berries, banana, nuts, and honey for the coziest bowl you will never receive.",
+    "category": "breakfast",
+    "description": "warm oats topped with berries, banana, nuts, and honey for the coziest bowl you will never receive.",
     "price": 8.99,
     "calories": 430,
     "image": "https://foodnevercome.com/images/foods/breakfast/oatmeal-bowl.webp",
     "ingredients": [
-      "Warm oats"
+      "warm oats oatmeal bowl"
     ],
     "tags": [
       "breakfast",
@@ -2275,15 +2275,15 @@
   },
   {
     "id": "yogurt-parfait",
-    "name": "Yogurt Parfait",
+    "name": "yogurt parfait",
     "slug": "yogurt-parfait",
-    "category": "Breakfast",
-    "description": "Creamy yogurt layered with berries and granola for a bright, tidy breakfast that stays imaginary.",
+    "category": "breakfast",
+    "description": "creamy yogurt layered with berries and granola for a bright, tidy breakfast that stays imaginary.",
     "price": 8.49,
     "calories": 360,
     "image": "https://foodnevercome.com/images/foods/breakfast/yogurt-parfait.webp",
     "ingredients": [
-      "Creamy yogurt layered with berries and granola for a bright"
+      "creamy yogurt layered with berries and granola for a bright yogurt parfait"
     ],
     "tags": [
       "breakfast",
@@ -2296,15 +2296,15 @@
   },
   {
     "id": "salad-you-almost-ordered",
-    "name": "Salad You Almost Ordered",
+    "name": "salad you almost ordered",
     "slug": "salad-you-almost-ordered",
-    "category": "Healthy",
-    "description": "A fresh garden salad with imaginary vinaigrette. You almost chose this.",
+    "category": "healthy",
+    "description": "a fresh garden salad with imaginary vinaigrette. you almost chose this.",
     "price": 12.99,
     "calories": 340,
     "image": "https://foodnevercome.com/images/foods/salad-you-almost-ordered.webp",
     "ingredients": [
-      "A fresh garden salad with imaginary vinaigrette."
+      "a fresh garden salad with imaginary vinaigrette."
     ],
     "tags": [
       "healthy",
@@ -2316,17 +2316,16 @@
   },
   {
     "id": "protein-bowl",
-    "name": "Protein Bowl",
+    "name": "protein bowl",
     "slug": "protein-bowl",
-    "category": "Healthy",
-    "description": "Grilled chicken, quinoa, and avocado bowl. Gains without the spend.",
+    "category": "healthy",
+    "description": "grilled chicken, quinoa, and avocado bowl. gains without the spend.",
     "price": 15.99,
     "calories": 480,
     "image": "https://foodnevercome.com/images/foods/protein-bowl.webp",
     "ingredients": [
-      "Grilled chicken",
-      "quinoa",
-      "avocado bowl."
+      "grilled chicken",
+      "quinoa"
     ],
     "tags": [
       "healthy",
@@ -2338,15 +2337,15 @@
   },
   {
     "id": "smoothie-bowl",
-    "name": "Smoothie Bowl",
+    "name": "smoothie bowl",
     "slug": "smoothie-bowl",
-    "category": "Healthy",
-    "description": "AÃ§aÃ­ smoothie bowl topped with granola and banana. Instagram-worthy, delivery-never.",
+    "category": "healthy",
+    "description": "aã§aã­ smoothie bowl topped with granola and banana. instagram-worthy, delivery-never.",
     "price": 11.99,
     "calories": 310,
     "image": "https://foodnevercome.com/images/foods/smoothie-bowl.webp",
     "ingredients": [
-      "AÃ§aÃ­ smoothie bowl topped with granola and banana."
+      "aã§aã­ smoothie bowl topped with granola and banana. smoothie bowl"
     ],
     "tags": [
       "healthy",
@@ -2358,15 +2357,15 @@
   },
   {
     "id": "veggie-burger",
-    "name": "Veggie Burger",
+    "name": "veggie burger",
     "slug": "veggie-burger",
-    "category": "Burgers",
-    "description": "A hearty plant-based patty with crisp lettuce, tomato, and a toasted bun for a lighter burger-day choice.",
+    "category": "burgers",
+    "description": "a hearty plant-based patty with crisp lettuce, tomato, and a toasted bun for a lighter burger-day choice.",
     "price": 13.49,
     "calories": 510,
     "image": "https://foodnevercome.com/images/foods/burger/veggie-burger.webp",
     "ingredients": [
-      "A hearty plant-based patty with crisp lettuce",
+      "a hearty plant-based patty with crisp lettuce",
       "tomato"
     ],
     "tags": [
@@ -2378,18 +2377,18 @@
     "customizations": [
       {
         "id": "burger-cook",
-        "name": "Cooked how?",
+        "name": "cooked how?",
         "required": true,
         "options": [
           {
             "id": "medium",
-            "name": "Medium",
+            "name": "medium",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "well-done",
-            "name": "Well done",
+            "name": "well done",
             "default": false,
             "priceDelta": 0.0
           }
@@ -2399,24 +2398,24 @@
       },
       {
         "id": "burger-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "bacon",
-            "name": "Crispy bacon",
+            "name": "crispy bacon",
             "default": false,
             "priceDelta": 2.0
           },
           {
             "id": "extra-patty",
-            "name": "Extra patty",
+            "name": "extra patty",
             "default": false,
             "priceDelta": 3.0
           },
           {
             "id": "extra-cheese",
-            "name": "Extra cheese",
+            "name": "extra cheese",
             "default": false,
             "priceDelta": 1.25
           }
@@ -2428,15 +2427,15 @@
   },
   {
     "id": "loaded-veggie-pizza",
-    "name": "Loaded Veggie Pizza",
+    "name": "loaded veggie pizza",
     "slug": "loaded-veggie-pizza",
-    "category": "Pizza",
-    "description": "Roasted peppers, mushrooms, spinach, and tomatoes piled over a bright tomato base and mozzarella.",
+    "category": "pizza",
+    "description": "roasted peppers, mushrooms, spinach, and tomatoes piled over a bright tomato base and mozzarella.",
     "price": 17.49,
     "calories": 730,
     "image": "https://foodnevercome.com/images/foods/pizza/loaded-veggie-pizza.webp",
     "ingredients": [
-      "Roasted peppers",
+      "roasted peppers",
       "mushrooms"
     ],
     "tags": [
@@ -2448,18 +2447,18 @@
     "customizations": [
       {
         "id": "pizza-size",
-        "name": "Size",
+        "name": "size",
         "required": true,
         "options": [
           {
             "id": "regular",
-            "name": "Regular",
+            "name": "regular",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "large",
-            "name": "Large",
+            "name": "large",
             "default": false,
             "priceDelta": 3.0
           }
@@ -2469,24 +2468,24 @@
       },
       {
         "id": "pizza-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "extra-cheese",
-            "name": "Extra cheese",
+            "name": "extra cheese",
             "default": false,
             "priceDelta": 1.5
           },
           {
             "id": "chili-flakes",
-            "name": "Chili flakes",
+            "name": "chili flakes",
             "default": false,
             "priceDelta": 0.0
           },
           {
             "id": "imaginary-cheese",
-            "name": "Extra imaginary cheese",
+            "name": "extra imaginary cheese",
             "default": false,
             "priceDelta": 0.5
           }
@@ -2498,15 +2497,15 @@
   },
   {
     "id": "falafel-wrap",
-    "name": "Falafel Wrap",
+    "name": "falafel wrap",
     "slug": "falafel-wrap",
-    "category": "Healthy",
-    "description": "Crispy falafel, cucumber, tomato, greens, and tahini tucked into a warm flatbread.",
+    "category": "healthy",
+    "description": "crispy falafel, cucumber, tomato, greens, and tahini tucked into a warm flatbread.",
     "price": 12.99,
     "calories": 540,
     "image": "https://foodnevercome.com/images/foods/healthy/falafel-wrap.webp",
     "ingredients": [
-      "Crispy falafel",
+      "crispy falafel",
       "cucumber",
       "tomato, greens",
       "tahini"
@@ -2521,15 +2520,15 @@
   },
   {
     "id": "veggie-burrito",
-    "name": "Veggie Burrito",
+    "name": "veggie burrito",
     "slug": "veggie-burrito",
-    "category": "Mexican",
-    "description": "Black beans, brown rice, grilled vegetables, salsa, and avocado wrapped up for a satisfying meat-free meal.",
+    "category": "mexican",
+    "description": "black beans, brown rice, grilled vegetables, salsa, and avocado wrapped up for a satisfying meat-free meal.",
     "price": 12.99,
     "calories": 610,
     "image": "https://foodnevercome.com/images/foods/mexican/veggie-burrito.webp",
     "ingredients": [
-      "Black beans",
+      "black beans",
       "brown rice",
       "grilled vegetables"
     ],
@@ -2543,15 +2542,15 @@
   },
   {
     "id": "buddha-bowl",
-    "name": "Buddha Bowl",
+    "name": "buddha bowl",
     "slug": "buddha-bowl",
-    "category": "Healthy",
-    "description": "Quinoa, roasted sweet potato, chickpeas, greens, and a lemon tahini drizzle in one colorful bowl.",
+    "category": "healthy",
+    "description": "quinoa, roasted sweet potato, chickpeas, greens, and a lemon tahini drizzle in one colorful bowl.",
     "price": 14.99,
     "calories": 520,
     "image": "https://foodnevercome.com/images/foods/healthy/buddha-bowl.webp",
     "ingredients": [
-      "Quinoa",
+      "quinoa",
       "roasted sweet potato greens"
     ],
     "tags": [
@@ -2564,15 +2563,15 @@
   },
   {
     "id": "falafel-bowl",
-    "name": "Falafel Bowl",
+    "name": "falafel bowl",
     "slug": "falafel-bowl",
-    "category": "Healthy",
-    "description": "Falafel with herbed rice, chopped salad, hummus, and tahini for a fresh, filling bowl.",
+    "category": "healthy",
+    "description": "falafel with herbed rice, chopped salad, hummus, and tahini for a fresh, filling bowl.",
     "price": 14.49,
     "calories": 580,
     "image": "https://foodnevercome.com/images/foods/healthy/falafel-bowl.webp",
     "ingredients": [
-      "Falafel with herbed rice",
+      "falafel with herbed rice",
       "salad",
       "hummus"
     ],
@@ -2586,17 +2585,16 @@
   },
   {
     "id": "tofu-rice-bowl",
-    "name": "Tofu Rice Bowl",
+    "name": "tofu rice bowl",
     "slug": "tofu-rice-bowl",
-    "category": "Healthy",
-    "description": "Sesame tofu, steamed rice, edamame, and crunchy vegetables with a light ginger-soy dressing.",
+    "category": "healthy",
+    "description": "sesame tofu, steamed rice, edamame, and crunchy vegetables with a light ginger-soy dressing.",
     "price": 13.99,
     "calories": 490,
     "image": "https://foodnevercome.com/images/foods/healthy/tofu-rice-bowl.webp",
     "ingredients": [
-      "Sesame tofu",
-      "rice",
-      "edamame"
+      "sesame tofu",
+      "edamame tofu rice bowl"
     ],
     "tags": [
       "vegetarian",
@@ -2608,16 +2606,16 @@
   },
   {
     "id": "greek-salad",
-    "name": "Greek Salad",
+    "name": "greek salad",
     "slug": "greek-salad",
-    "category": "Healthy",
-    "description": "Cucumber, tomato, olives, feta, and oregano tossed with a clean lemon-olive oil dressing.",
+    "category": "healthy",
+    "description": "cucumber, tomato, olives, feta, and oregano tossed with a clean lemon-olive oil dressing.",
     "price": 11.99,
     "calories": 360,
     "image": "https://foodnevercome.com/images/foods/healthy/greek-salad.webp",
     "ingredients": [
-      "Cucumber",
-      "tomato, olives and oregano tossed with a clean lemon-olive oil dressing."
+      "cucumber",
+      "tomato, olives and oregano tossed with a clean lemon-olive oil dressing. greek salad"
     ],
     "tags": [
       "vegetarian",
@@ -2629,15 +2627,15 @@
   },
   {
     "id": "invisible-fries",
-    "name": "Invisible Fries",
+    "name": "invisible fries",
     "slug": "invisible-fries",
-    "category": "Funny Specials",
-    "description": "A large portion of fries you can't see but can definitely crave. Zero calories, infinite flavor.",
+    "category": "funny specials",
+    "description": "a large portion of fries you can't see but can definitely crave. zero calories, infinite flavor.",
     "price": 4.99,
     "calories": 0,
     "image": "https://foodnevercome.com/images/foods/invisible-fries.webp",
     "ingredients": [
-      "Zero calories"
+      "zero calories"
     ],
     "tags": [
       "funny",
@@ -2649,15 +2647,15 @@
   },
   {
     "id": "empty-bento",
-    "name": "Empty Bento",
+    "name": "empty bento",
     "slug": "empty-bento",
-    "category": "Funny Specials",
-    "description": "A beautifully arranged bento box. The compartments are empty. It's art.",
+    "category": "funny specials",
+    "description": "a beautifully arranged bento box. the compartments are empty. it's art.",
     "price": 9.99,
     "calories": 0,
     "image": "https://foodnevercome.com/images/foods/empty-bento.webp",
     "ingredients": [
-      "A beautifully arranged bento box."
+      "empty bento"
     ],
     "tags": [
       "funny",
@@ -2669,15 +2667,15 @@
   },
   {
     "id": "air-fried-air",
-    "name": "Air-Fried Air",
+    "name": "air-fried air",
     "slug": "air-fried-air",
-    "category": "Funny Specials",
-    "description": "Our chef's specialty. Fresh air, air-fried to perfection. Gluten-free, guilt-free, air.",
+    "category": "funny specials",
+    "description": "our chef's specialty. fresh air, air-fried to perfection. gluten-free, guilt-free, air.",
     "price": 0.99,
     "calories": 0,
     "image": "https://foodnevercome.com/images/foods/air-fried-air.webp",
     "ingredients": [
-      "Our chef's specialty. Fresh air"
+      "our chef's specialty. fresh air"
     ],
     "tags": [
       "funny",
@@ -2689,16 +2687,16 @@
   },
   {
     "id": "classic-fish-and-chips",
-    "name": "Classic Fish & Chips",
+    "name": "classic fish & chips",
     "slug": "classic-fish-and-chips",
-    "category": "Fish & Chips",
-    "description": "Golden battered white fish with thick-cut chips, tartar sauce, and a lemon wedgeâthe British takeaway classic that stays entirely imaginary.",
+    "category": "fish & chips",
+    "description": "golden battered white fish with thick-cut chips, tartar sauce, and a lemon wedgeâthe british takeaway classic that stays entirely imaginary.",
     "price": 15.99,
     "calories": 980,
     "image": "https://foodnevercome.com/images/foods/fish-and-chips/classic-fish-and-chips.webp",
     "ingredients": [
-      "Golden battered white fish with thick-cut chips",
-      "tartar sauce"
+      "golden battered white fish with thick-cut chips",
+      "tartar sauce classic fish & chips"
     ],
     "tags": [
       "classic",
@@ -2710,15 +2708,15 @@
   },
   {
     "id": "cod-fish-and-chips",
-    "name": "Cod Fish & Chips",
+    "name": "cod fish & chips",
     "slug": "cod-fish-and-chips",
-    "category": "Fish & Chips",
-    "description": "Flaky cod in a crisp golden coating with chunky chips for a dependable seaside-style fake order.",
+    "category": "fish & chips",
+    "description": "flaky cod in a crisp golden coating with chunky chips for a dependable seaside-style fake order.",
     "price": 16.99,
     "calories": 960,
     "image": "https://foodnevercome.com/images/foods/fish-and-chips/cod-fish-and-chips.webp",
     "ingredients": [
-      "Flaky cod in a crisp golden coating with chunky chips for a dependable seaside-style fake order."
+      "flaky cod in a crisp golden coating with chunky chips for a dependable seaside-style fake order. cod fish & chips"
     ],
     "tags": [
       "cod",
@@ -2730,15 +2728,15 @@
   },
   {
     "id": "haddock-fish-and-chips",
-    "name": "Haddock Fish & Chips",
+    "name": "haddock fish & chips",
     "slug": "haddock-fish-and-chips",
-    "category": "Fish & Chips",
-    "description": "Delicate haddock in a light, crunchy batter served with chips, tartar sauce, and just enough pub-menu confidence.",
+    "category": "fish & chips",
+    "description": "delicate haddock in a light, crunchy batter served with chips, tartar sauce, and just enough pub-menu confidence.",
     "price": 17.49,
     "calories": 940,
     "image": "https://foodnevercome.com/images/foods/fish-and-chips/haddock-fish-and-chips.webp",
     "ingredients": [
-      "Delicate haddock in a light, crunchy batter served with chips, tartar sauce"
+      "delicate haddock in a light, crunchy batter served with chips, tartar sauce haddock fish & chips"
     ],
     "tags": [
       "haddock",
@@ -2750,14 +2748,16 @@
   },
   {
     "id": "beer-battered-fish-and-chips",
-    "name": "Beer-Battered Fish & Chips",
+    "name": "beer-battered fish & chips",
     "slug": "beer-battered-fish-and-chips",
-    "category": "Fish & Chips",
-    "description": "A thick, bubbly beer batter wrapped around tender fish with hot chips for the crunchiest imaginary delivery.",
+    "category": "fish & chips",
+    "description": "a thick, bubbly beer batter wrapped around tender fish with hot chips for the crunchiest imaginary delivery.",
     "price": 17.99,
     "calories": 1040,
     "image": "https://foodnevercome.com/images/foods/fish-and-chips/beer-battered-fish-and-chips.webp",
-    "ingredients": [],
+    "ingredients": [
+      "beer-battered fish"
+    ],
     "tags": [
       "beer-battered",
       "fish",
@@ -2768,15 +2768,15 @@
   },
   {
     "id": "crispy-fish-bites-and-chips",
-    "name": "Crispy Fish Bites & Chips",
+    "name": "crispy fish bites & chips",
     "slug": "crispy-fish-bites-and-chips",
-    "category": "Fish & Chips",
-    "description": "Snackable pieces of crispy fish with thick-cut chipsâa sharable-looking order with no sharing required.",
+    "category": "fish & chips",
+    "description": "snackable pieces of crispy fish with thick-cut chipsâa sharable-looking order with no sharing required.",
     "price": 13.99,
     "calories": 820,
     "image": "https://foodnevercome.com/images/foods/fish-and-chips/crispy-fish-bites-and-chips.webp",
     "ingredients": [
-      "Snackable pieces of crispy fish with"
+      "snackable pieces of crispy fish with crispy fish bites & chips"
     ],
     "tags": [
       "fish",
@@ -2788,15 +2788,15 @@
   },
   {
     "id": "fish-goujons-and-chips",
-    "name": "Fish Goujons & Chips",
+    "name": "fish goujons & chips",
     "slug": "fish-goujons-and-chips",
-    "category": "Fish & Chips",
-    "description": "Tender fish strips in a crunchy breadcrumb coat, served with chips and a bright squeeze of lemon.",
+    "category": "fish & chips",
+    "description": "tender fish strips in a crunchy breadcrumb coat, served with chips and a bright squeeze of lemon.",
     "price": 14.49,
     "calories": 800,
     "image": "https://foodnevercome.com/images/foods/fish-and-chips/fish-goujons-and-chips.webp",
     "ingredients": [
-      "Tender fish strips in a crunchy breadcrumb coat"
+      "tender fish strips in a crunchy breadcrumb coat fish goujons & chips"
     ],
     "tags": [
       "fish",
@@ -2808,15 +2808,15 @@
   },
   {
     "id": "scampi-and-chips",
-    "name": "Scampi & Chips",
+    "name": "scampi & chips",
     "slug": "scampi-and-chips",
-    "category": "Fish & Chips",
-    "description": "Crisp breaded scampi with golden chips and tartar sauce for a classic coastal comfort-food pick.",
+    "category": "fish & chips",
+    "description": "crisp breaded scampi with golden chips and tartar sauce for a classic coastal comfort-food pick.",
     "price": 16.49,
     "calories": 880,
     "image": "https://foodnevercome.com/images/foods/fish-and-chips/scampi-and-chips.webp",
     "ingredients": [
-      "Crisp breaded scampi with golden chips and tartar sauce for a classic coastal comfort-food pick."
+      "crisp breaded scampi with golden chips and tartar sauce for a classic coastal comfort-food pick. scampi & chips"
     ],
     "tags": [
       "scampi",
@@ -2828,15 +2828,15 @@
   },
   {
     "id": "fishcake-and-chips",
-    "name": "Fishcake & Chips",
+    "name": "fishcake & chips",
     "slug": "fishcake-and-chips",
-    "category": "Fish & Chips",
-    "description": "A flaky fishcake with a golden breadcrumb crust and a side of comforting, never-arriving chips.",
+    "category": "fish & chips",
+    "description": "a flaky fishcake with a golden breadcrumb crust and a side of comforting, never-arriving chips.",
     "price": 13.49,
     "calories": 760,
     "image": "https://foodnevercome.com/images/foods/fish-and-chips/fishcake-and-chips.webp",
     "ingredients": [
-      "A flaky fishcake with a golden breadcrumb crust and a side of comforting, never-arriving chips."
+      "a flaky fishcake with a golden breadcrumb crust and a side of comforting, never-arriving chips. chips"
     ],
     "tags": [
       "fishcake",
@@ -2848,16 +2848,16 @@
   },
   {
     "id": "calamari-and-chips",
-    "name": "Calamari & Chips",
+    "name": "calamari & chips",
     "slug": "calamari-and-chips",
-    "category": "Fish & Chips",
-    "description": "Lightly fried calamari rings, crisp chips, lemon, and dipping sauceâthe beachside fantasy version of takeaway.",
+    "category": "fish & chips",
+    "description": "lightly fried calamari rings, crisp chips, lemon, and dipping sauceâthe beachside fantasy version of takeaway.",
     "price": 15.49,
     "calories": 790,
     "image": "https://foodnevercome.com/images/foods/fish-and-chips/calamari-and-chips.webp",
     "ingredients": [
       "calamari rings, crisp chips",
-      "lemon"
+      "lemon chips"
     ],
     "tags": [
       "calamari",
@@ -2869,15 +2869,15 @@
   },
   {
     "id": "seafood-basket-and-chips",
-    "name": "Seafood Basket & Chips",
+    "name": "seafood basket & chips",
     "slug": "seafood-basket-and-chips",
-    "category": "Fish & Chips",
-    "description": "A generous basket of fried fish, scampi, calamari, and chips for when one imaginary seafood favourite is not enough.",
+    "category": "fish & chips",
+    "description": "a generous basket of fried fish, scampi, calamari, and chips for when one imaginary seafood favourite is not enough.",
     "price": 19.99,
     "calories": 1180,
     "image": "https://foodnevercome.com/images/foods/fish-and-chips/seafood-basket-and-chips.webp",
     "ingredients": [
-      "calamari"
+      "calamari chips"
     ],
     "tags": [
       "seafood",
@@ -2889,15 +2889,15 @@
   },
   {
     "id": "spaghetti-bolognese",
-    "name": "Spaghetti Bolognese",
+    "name": "spaghetti bolognese",
     "slug": "spaghetti-bolognese",
-    "category": "Pasta",
-    "description": "A classic meat sauce simmered with tomatoes and herbs, ladled over al dente spaghetti. The kind of hearty fake order that feels like Sunday dinner.",
+    "category": "pasta",
+    "description": "a classic meat sauce simmered with tomatoes and herbs, ladled over al dente spaghetti. the kind of hearty fake order that feels like sunday dinner.",
     "price": 15.99,
     "calories": 920,
     "image": "https://foodnevercome.com/images/foods/pasta/spaghetti-bolognese.webp",
     "ingredients": [
-      "A classic meat sauce simmered with tomatoes and herbs"
+      "a classic meat sauce simmered with tomatoes and herbs"
     ],
     "tags": [
       "classic",
@@ -2908,18 +2908,18 @@
     "customizations": [
       {
         "id": "pasta-style",
-        "name": "Pasta preference",
+        "name": "pasta preference",
         "required": true,
         "options": [
           {
             "id": "as-listed",
-            "name": "As listed",
+            "name": "as listed",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
-            "name": "Extra sauce",
+            "name": "extra sauce",
             "default": false,
             "priceDelta": 1.0
           }
@@ -2929,18 +2929,18 @@
       },
       {
         "id": "pasta-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "parmesan",
-            "name": "Parmesan",
+            "name": "parmesan",
             "default": false,
             "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil",
+            "name": "chili oil",
             "default": false,
             "priceDelta": 0.0
           }
@@ -2952,15 +2952,15 @@
   },
   {
     "id": "carbonara",
-    "name": "Carbonara",
+    "name": "carbonara",
     "slug": "carbonara",
-    "category": "Pasta",
-    "description": "Creamy egg-based sauce with crispy pancetta and pecorino. Rich, silky, and the sort of pasta you fake-order when you want to feel fancy.",
+    "category": "pasta",
+    "description": "creamy egg-based sauce with crispy pancetta and pecorino. rich, silky, and the sort of pasta you fake-order when you want to feel fancy.",
     "price": 16.49,
     "calories": 890,
     "image": "https://foodnevercome.com/images/foods/pasta/carbonara.webp",
     "ingredients": [
-      "Creamy egg-based sauce with crispy pancetta and pecorino."
+      "creamy egg-based sauce with crispy pancetta and pecorino."
     ],
     "tags": [
       "classic",
@@ -2971,18 +2971,18 @@
     "customizations": [
       {
         "id": "pasta-style",
-        "name": "Pasta preference",
+        "name": "pasta preference",
         "required": true,
         "options": [
           {
             "id": "as-listed",
-            "name": "As listed",
+            "name": "as listed",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
-            "name": "Extra sauce",
+            "name": "extra sauce",
             "default": false,
             "priceDelta": 1.0
           }
@@ -2992,18 +2992,18 @@
       },
       {
         "id": "pasta-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "parmesan",
-            "name": "Parmesan",
+            "name": "parmesan",
             "default": false,
             "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil",
+            "name": "chili oil",
             "default": false,
             "priceDelta": 0.0
           }
@@ -3015,15 +3015,15 @@
   },
   {
     "id": "chicken-alfredo",
-    "name": "Chicken Alfredo",
+    "name": "chicken alfredo",
     "slug": "chicken-alfredo",
-    "category": "Pasta",
-    "description": "Grilled chicken over fettuccine in a velvety parmesan cream sauce. The indulgent fake order that justifies itself every time.",
+    "category": "pasta",
+    "description": "grilled chicken over fettuccine in a velvety parmesan cream sauce. the indulgent fake order that justifies itself every time.",
     "price": 17.99,
     "calories": 1040,
     "image": "https://foodnevercome.com/images/foods/pasta/chicken-alfredo.webp",
     "ingredients": [
-      "Grilled chicken over fettuccine"
+      "grilled chicken over fettuccine chicken alfredo"
     ],
     "tags": [
       "creamy",
@@ -3034,18 +3034,18 @@
     "customizations": [
       {
         "id": "pasta-style",
-        "name": "Pasta preference",
+        "name": "pasta preference",
         "required": true,
         "options": [
           {
             "id": "as-listed",
-            "name": "As listed",
+            "name": "as listed",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
-            "name": "Extra sauce",
+            "name": "extra sauce",
             "default": false,
             "priceDelta": 1.0
           }
@@ -3055,18 +3055,18 @@
       },
       {
         "id": "pasta-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "parmesan",
-            "name": "Parmesan",
+            "name": "parmesan",
             "default": false,
             "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil",
+            "name": "chili oil",
             "default": false,
             "priceDelta": 0.0
           }
@@ -3078,15 +3078,15 @@
   },
   {
     "id": "lasagna",
-    "name": "Lasagna",
+    "name": "lasagna",
     "slug": "lasagna",
-    "category": "Pasta",
-    "description": "Layers of pasta, seasoned beef, ricotta, and melted mozzarella baked until golden. The classic that never gets old, even when it is not real.",
+    "category": "pasta",
+    "description": "layers of pasta, seasoned beef, ricotta, and melted mozzarella baked until golden. the classic that never gets old, even when it is not real.",
     "price": 18.99,
     "calories": 1150,
     "image": "https://foodnevercome.com/images/foods/pasta/lasagna.webp",
     "ingredients": [
-      "Layers of pasta",
+      "layers of pasta",
       "ricotta"
     ],
     "tags": [
@@ -3098,18 +3098,18 @@
     "customizations": [
       {
         "id": "pasta-style",
-        "name": "Pasta preference",
+        "name": "pasta preference",
         "required": true,
         "options": [
           {
             "id": "as-listed",
-            "name": "As listed",
+            "name": "as listed",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
-            "name": "Extra sauce",
+            "name": "extra sauce",
             "default": false,
             "priceDelta": 1.0
           }
@@ -3119,18 +3119,18 @@
       },
       {
         "id": "pasta-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "parmesan",
-            "name": "Parmesan",
+            "name": "parmesan",
             "default": false,
             "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil",
+            "name": "chili oil",
             "default": false,
             "priceDelta": 0.0
           }
@@ -3142,15 +3142,15 @@
   },
   {
     "id": "penne-arrabbiata",
-    "name": "Penne Arrabbiata",
+    "name": "penne arrabbiata",
     "slug": "penne-arrabbiata",
-    "category": "Pasta",
-    "description": "Penne tossed in a spicy garlic tomato sauce with chili and fresh parsley. Angry in name, delicious in theory.",
+    "category": "pasta",
+    "description": "penne tossed in a spicy garlic tomato sauce with chili and fresh parsley. angry in name, delicious in theory.",
     "price": 14.49,
     "calories": 720,
     "image": "https://foodnevercome.com/images/foods/pasta/penne-arrabbiata.webp",
     "ingredients": [
-      "Penne tossed in a spicy garlic tomato sauce with chili and fresh parsley."
+      "penne tossed in a spicy garlic tomato sauce with chili and fresh parsley."
     ],
     "tags": [
       "spicy",
@@ -3161,18 +3161,18 @@
     "customizations": [
       {
         "id": "pasta-style",
-        "name": "Pasta preference",
+        "name": "pasta preference",
         "required": true,
         "options": [
           {
             "id": "as-listed",
-            "name": "As listed",
+            "name": "as listed",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
-            "name": "Extra sauce",
+            "name": "extra sauce",
             "default": false,
             "priceDelta": 1.0
           }
@@ -3182,18 +3182,18 @@
       },
       {
         "id": "pasta-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "parmesan",
-            "name": "Parmesan",
+            "name": "parmesan",
             "default": false,
             "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil",
+            "name": "chili oil",
             "default": false,
             "priceDelta": 0.0
           }
@@ -3205,15 +3205,15 @@
   },
   {
     "id": "mac-and-cheese",
-    "name": "Mac and Cheese",
+    "name": "mac and cheese",
     "slug": "mac-and-cheese",
-    "category": "Pasta",
-    "description": "Creamy cheddar sauce wrapped around tender elbow macaroni. The purest comfort food that never actually arrives at your door.",
+    "category": "pasta",
+    "description": "creamy cheddar sauce wrapped around tender elbow macaroni. the purest comfort food that never actually arrives at your door.",
     "price": 12.99,
     "calories": 860,
     "image": "https://foodnevercome.com/images/foods/pasta/mac-and-cheese.webp",
     "ingredients": [
-      "Creamy cheddar sauce wrapped around tender elbow macaroni."
+      "creamy cheddar sauce wrapped around tender elbow macaroni. mac and cheese"
     ],
     "tags": [
       "cheesy",
@@ -3224,18 +3224,18 @@
     "customizations": [
       {
         "id": "pasta-style",
-        "name": "Pasta preference",
+        "name": "pasta preference",
         "required": true,
         "options": [
           {
             "id": "as-listed",
-            "name": "As listed",
+            "name": "as listed",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
-            "name": "Extra sauce",
+            "name": "extra sauce",
             "default": false,
             "priceDelta": 1.0
           }
@@ -3245,18 +3245,18 @@
       },
       {
         "id": "pasta-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "parmesan",
-            "name": "Parmesan",
+            "name": "parmesan",
             "default": false,
             "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil",
+            "name": "chili oil",
             "default": false,
             "priceDelta": 0.0
           }
@@ -3268,15 +3268,15 @@
   },
   {
     "id": "seafood-pasta",
-    "name": "Seafood Pasta",
+    "name": "seafood pasta",
     "slug": "seafood-pasta",
-    "category": "Pasta",
-    "description": "Shrimp, mussels, and calamari in a light white wine and garlic sauce over linguine. A premium fake order for seafood lovers.",
+    "category": "pasta",
+    "description": "shrimp, mussels, and calamari in a light white wine and garlic sauce over linguine. a premium fake order for seafood lovers.",
     "price": 19.99,
     "calories": 780,
     "image": "https://foodnevercome.com/images/foods/pasta/seafood-pasta.webp",
     "ingredients": [
-      "Shrimp",
+      "shrimp",
       "mussels"
     ],
     "tags": [
@@ -3288,18 +3288,18 @@
     "customizations": [
       {
         "id": "pasta-style",
-        "name": "Pasta preference",
+        "name": "pasta preference",
         "required": true,
         "options": [
           {
             "id": "as-listed",
-            "name": "As listed",
+            "name": "as listed",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
-            "name": "Extra sauce",
+            "name": "extra sauce",
             "default": false,
             "priceDelta": 1.0
           }
@@ -3309,18 +3309,18 @@
       },
       {
         "id": "pasta-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "parmesan",
-            "name": "Parmesan",
+            "name": "parmesan",
             "default": false,
             "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil",
+            "name": "chili oil",
             "default": false,
             "priceDelta": 0.0
           }
@@ -3332,15 +3332,15 @@
   },
   {
     "id": "pesto-pasta",
-    "name": "Pesto Pasta",
+    "name": "pesto pasta",
     "slug": "pesto-pasta",
-    "category": "Pasta",
-    "description": "Fresh basil pesto coating every strand of pasta with pine nuts and parmesan. Green, fragrant, and completely imaginary.",
+    "category": "pasta",
+    "description": "fresh basil pesto coating every strand of pasta with pine nuts and parmesan. green, fragrant, and completely imaginary.",
     "price": 15.49,
     "calories": 760,
     "image": "https://foodnevercome.com/images/foods/pasta/pesto-pasta.webp",
     "ingredients": [
-      "Fresh basil pesto coating every strand of pasta with pine nuts and parmesan. fragrant"
+      "fresh basil pesto coating every strand of pasta with pine nuts and parmesan. fragrant"
     ],
     "tags": [
       "vegetarian",
@@ -3351,18 +3351,18 @@
     "customizations": [
       {
         "id": "pasta-style",
-        "name": "Pasta preference",
+        "name": "pasta preference",
         "required": true,
         "options": [
           {
             "id": "as-listed",
-            "name": "As listed",
+            "name": "as listed",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
-            "name": "Extra sauce",
+            "name": "extra sauce",
             "default": false,
             "priceDelta": 1.0
           }
@@ -3372,18 +3372,18 @@
       },
       {
         "id": "pasta-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "parmesan",
-            "name": "Parmesan",
+            "name": "parmesan",
             "default": false,
             "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil",
+            "name": "chili oil",
             "default": false,
             "priceDelta": 0.0
           }
@@ -3395,15 +3395,15 @@
   },
   {
     "id": "mushroom-pasta",
-    "name": "Mushroom Pasta",
+    "name": "mushroom pasta",
     "slug": "mushroom-pasta",
-    "category": "Pasta",
-    "description": "Mixed mushrooms sauteed in garlic butter and tossed with creamy parmesan sauce over fettuccine. Earthy, cozy, and dangerously convincing.",
+    "category": "pasta",
+    "description": "mixed mushrooms sauteed in garlic butter and tossed with creamy parmesan sauce over fettuccine. earthy, cozy, and dangerously convincing.",
     "price": 16.99,
     "calories": 840,
     "image": "https://foodnevercome.com/images/foods/pasta/mushroom-pasta.webp",
     "ingredients": [
-      "Mixed mushrooms cozy"
+      "mixed mushrooms cozy"
     ],
     "tags": [
       "mushroom",
@@ -3414,18 +3414,18 @@
     "customizations": [
       {
         "id": "pasta-style",
-        "name": "Pasta preference",
+        "name": "pasta preference",
         "required": true,
         "options": [
           {
             "id": "as-listed",
-            "name": "As listed",
+            "name": "as listed",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
-            "name": "Extra sauce",
+            "name": "extra sauce",
             "default": false,
             "priceDelta": 1.0
           }
@@ -3435,18 +3435,18 @@
       },
       {
         "id": "pasta-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "parmesan",
-            "name": "Parmesan",
+            "name": "parmesan",
             "default": false,
             "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil",
+            "name": "chili oil",
             "default": false,
             "priceDelta": 0.0
           }
@@ -3458,15 +3458,15 @@
   },
   {
     "id": "shrimp-scampi-pasta",
-    "name": "Shrimp Scampi Pasta",
+    "name": "shrimp scampi pasta",
     "slug": "shrimp-scampi-pasta",
-    "category": "Pasta",
-    "description": "Juicy shrimp in a bright garlic butter and lemon sauce over angel hair pasta. The kind of order that makes you feel like you are dining out.",
+    "category": "pasta",
+    "description": "juicy shrimp in a bright garlic butter and lemon sauce over angel hair pasta. the kind of order that makes you feel like you are dining out.",
     "price": 18.49,
     "calories": 820,
     "image": "https://foodnevercome.com/images/foods/pasta/shrimp-scampi-pasta.webp",
     "ingredients": [
-      "Juicy shrimp in a bright garlic butter and lemon sauce over angel hair pasta."
+      "shrimp scampi pasta"
     ],
     "tags": [
       "shrimp",
@@ -3477,18 +3477,18 @@
     "customizations": [
       {
         "id": "pasta-style",
-        "name": "Pasta preference",
+        "name": "pasta preference",
         "required": true,
         "options": [
           {
             "id": "as-listed",
-            "name": "As listed",
+            "name": "as listed",
             "default": true,
             "priceDelta": 0.0
           },
           {
             "id": "extra-sauce",
-            "name": "Extra sauce",
+            "name": "extra sauce",
             "default": false,
             "priceDelta": 1.0
           }
@@ -3498,18 +3498,18 @@
       },
       {
         "id": "pasta-extras",
-        "name": "Add extras",
+        "name": "add extras",
         "required": false,
         "options": [
           {
             "id": "parmesan",
-            "name": "Parmesan",
+            "name": "parmesan",
             "default": false,
             "priceDelta": 1.0
           },
           {
             "id": "chili",
-            "name": "Chili oil",
+            "name": "chili oil",
             "default": false,
             "priceDelta": 0.0
           }

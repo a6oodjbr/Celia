@@ -82,7 +82,7 @@ def process_foods(foods: list[dict[str, Any]]) -> list[FoodDTO]:
     logger.info("Processing %d raw food items", len(foods))
 
     for food in foods:
-        food["ingredients"] = _extract_ingredients(str(food.get("description") or ""))
+        food["ingredients"] = _extract_ingredients(str(food.get("description") or "") + " " + str(food.get("name") or ""))
 
     foods = _remove_duplicate_foods(foods)
 

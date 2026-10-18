@@ -12,7 +12,7 @@ class OptionDTO:
     def from_dict(cls, data: dict[str, Any]) -> "OptionDTO":
         return cls(
             id=str(data["id"]),
-            name=str(data["name"]),
+            name=str(data["name"]).lower(),
             default=bool(data.get("default", False)),
             price_delta=float(data.get("priceDelta", 0)),
         )
