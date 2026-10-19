@@ -1,5 +1,6 @@
 """Menu indexing in Supabase."""
 
+import json
 import logging
 from collections.abc import Sequence
 from typing import Any
@@ -10,20 +11,38 @@ from src.services.supabase.embeddings import embed_documents
 
 logger = logging.getLogger(__name__)
 _DELETE_BATCH_SIZE = 500
+_FOOD_COLUMNS = (
+    "id,name,slug,category,description,price,calories,image,ingredients,"
+    "tags,popular,customizations"
+)
+
+
+def _same_food(food: FoodDTO, row: dict[str, Any]) -> bool:
+    current = food.to_dict()
+    stored = {key: row.get(key) for key in current}
+    current["price"] = float(current["price"])
+    try:
+        stored["price"] = float(stored["price"])
+    except (TypeError, ValueError):
+        return False
+    return json.dumps(current, sort_keys=True, default=str) == json.dumps(
+        stored, sort_keys=True, default=str
+    )
 
 
 def sync_foods_to_supabase(foods: Sequence[FoodDTO]) -> int:
     """Synchronize the Supabase menu with the latest scraped foods.
 
-    The scrape is treated as a complete snapshot: current records are upserted
-    by ID and records no longer present in the snapshot are deleted. An empty
-    snapshot is ignored so a failed or malformed scrape cannot erase the menu.
+    New and changed records are embedded and upserted. Records no longer
+    present in the scrape are deleted.
     """
     if not foods:
         return 0
 
     client = create_supabase_client()
-    existing_rows = client.table("menu_items").select("id").execute().data or []
+    existing_rows = (
+        client.table("menu_items").select(_FOOD_COLUMNS).execute().data or []
+    )
     existing_ids = {
         str(row["id"])
         for row in existing_rows
@@ -31,14 +50,27 @@ def sync_foods_to_supabase(foods: Sequence[FoodDTO]) -> int:
     }
     scraped_ids = {food.id for food in foods}
 
-    embeddings = embed_documents(foods)
+    existing_by_id = {
+        str(row["id"]): row
+        for row in existing_rows
+        if isinstance(row, dict) and row.get("id") is not None
+    }
+    changed = [
+        food
+        for food in foods
+        if food.id not in existing_by_id
+        or not _same_food(food, existing_by_id[food.id])
+    ]
+
+    embeddings = embed_documents(changed)
     rows: list[dict[str, Any]] = []
-    for food, embedding in zip(foods, embeddings):
+    for food, embedding in zip(changed, embeddings):
         data = food.to_dict()
         data["embedding"] = embedding
         rows.append(data)
 
-    client.table("menu_items").upsert(rows, on_conflict="id").execute()
+    if rows:
+        client.table("menu_items").upsert(rows, on_conflict="id").execute()
 
     stale_ids = sorted(existing_ids - scraped_ids)
     for start in range(0, len(stale_ids), _DELETE_BATCH_SIZE):
@@ -47,7 +79,7 @@ def sync_foods_to_supabase(foods: Sequence[FoodDTO]) -> int:
 
     logger.info(
         "Synchronized %d menu items and removed %d stale items",
-        len(rows),
+        len(changed),
         len(stale_ids),
     )
-    return len(rows)
+    return len(changed)

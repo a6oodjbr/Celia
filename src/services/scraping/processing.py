@@ -27,7 +27,7 @@ def _extract_ingredients(description: str) -> list[str]:
             ingredients.append(value)
             seen.add(key)
 
-    logger.debug("Extracted ingredients: %s", ingredients)
+    # logger.debug("Extracted ingredients: %s", ingredients)
     return ingredients
 
 

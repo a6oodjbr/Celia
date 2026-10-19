@@ -1,7 +1,10 @@
 """Supabase connection management."""
+from functools import lru_cache
 
 import requests
+from httpx import Client as HttpxClient
 from supabase import Client, create_client
+from supabase.lib.client_options import SyncClientOptions
 
 from src.config.settings import settings
 
@@ -10,15 +13,21 @@ def is_supabase_configured() -> bool:
     """Return whether the Supabase connection settings are available."""
     return settings.supabase_connection_configured
 
-
+@lru_cache(maxsize=1)
 def create_supabase_client() -> Client:
     """Create a configured Supabase client or raise a clear configuration error."""
     if not settings.supabase_connection_configured:
         raise RuntimeError(
             "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in .env."
         )
-    return create_client(settings.supabase_url, settings.supabase_service_role_key)
-
+    options = SyncClientOptions(
+        httpx_client=HttpxClient(timeout=120, verify=True)
+    )
+    return create_client(
+        settings.supabase_url,
+        settings.supabase_service_role_key,
+        options=options,
+    )
 
 def check_supabase_connection() -> None:
     """Check Supabase without reading or writing application data."""
