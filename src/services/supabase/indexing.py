@@ -6,11 +6,11 @@ from collections.abc import Sequence
 from typing import Any
 
 from src.dtos.food import FoodDTO
+from src.config.settings import settings
 from src.services.supabase.client import create_supabase_client
 from src.services.supabase.embeddings import embed_documents
 
 logger = logging.getLogger(__name__)
-_DELETE_BATCH_SIZE = 500
 _FOOD_COLUMNS = (
     "id,name,slug,category,description,price,calories,image,ingredients,"
     "tags,popular,customizations"
@@ -73,8 +73,8 @@ def sync_foods_to_supabase(foods: Sequence[FoodDTO]) -> int:
         client.table("menu_items").upsert(rows, on_conflict="id").execute()
 
     stale_ids = sorted(existing_ids - scraped_ids)
-    for start in range(0, len(stale_ids), _DELETE_BATCH_SIZE):
-        batch = stale_ids[start : start + _DELETE_BATCH_SIZE]
+    for start in range(0, len(stale_ids), settings.delete_batch_size):
+        batch = stale_ids[start : start + settings.delete_batch_size]
         client.table("menu_items").delete().in_("id", batch).execute()
 
     logger.info(

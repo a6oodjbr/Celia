@@ -2,12 +2,17 @@
 
 from src.services.supabase.client import create_supabase_client
 from src.services.supabase.embeddings import embed_query
+from src.config.settings import settings
 
 
 def search_menu_items(
-    query: str, *, limit: int = 10, threshold: float = 0.2
+    query: str, *, limit: int | None = None, threshold: float | None = None
 ) -> list[dict[str, object]]:
     """Find menu items semantically similar to a natural-language query."""
+    limit = settings.search_default_limit if limit is None else limit
+    threshold = (
+        settings.search_default_threshold if threshold is None else threshold
+    )
     if limit <= 0:
         raise ValueError("Search limit must be greater than zero.")
     if not 0 <= threshold <= 1:

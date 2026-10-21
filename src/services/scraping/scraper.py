@@ -6,6 +6,7 @@ from urllib.parse import urljoin
 import chompjs
 import requests
 
+from src.config.settings import settings
 from src.services.scraping.url_service import BASE_URL, get_foods_js_url
 
 
@@ -103,7 +104,7 @@ def scrape_foods(url: str = URL, base_url: str = BASE_URL) -> list[dict[str, Any
     logger.info("Starting menu scrape from %s", url)
 
     try:
-        response = requests.get(url, timeout=30)
+        response = requests.get(url, timeout=settings.request_timeout)
         response.raise_for_status()
         js = response.text
 

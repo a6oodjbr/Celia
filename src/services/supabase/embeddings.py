@@ -11,8 +11,6 @@ from sentence_transformers import SentenceTransformer
 from src.config.settings import settings
 from src.dtos.food import FoodDTO
 
-EMBEDDING_DIMENSIONS = 768
-
 
 def embedding_text(food: FoodDTO) -> str:
     """Build the searchable text represented by a menu item."""
@@ -88,8 +86,10 @@ def embed_query(query: str) -> list[float]:
 
 
 def _validate_dimensions(embeddings: Sequence[Sequence[float]]) -> None:
-    if any(len(embedding) != EMBEDDING_DIMENSIONS for embedding in embeddings):
+    if any(
+        len(embedding) != settings.embedding_dimensions for embedding in embeddings
+    ):
         raise RuntimeError(
             f"{settings.embedding_model} must return "
-            f"{EMBEDDING_DIMENSIONS}-dimensional embeddings."
+            f"{settings.embedding_dimensions}-dimensional embeddings."
         )

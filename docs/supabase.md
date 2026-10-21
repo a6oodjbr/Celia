@@ -7,17 +7,18 @@
 
 The scraper writes local exports to `data/menu.json` and `data/menu.csv`. When the
 required environment variables are present, it also embeds the processed menu items
-with `google/embeddinggemma-2` through Sentence Transformers and synchronizes them
+with the model configured by `EMBEDDING_MODEL` through Sentence Transformers and synchronizes them
 with `public.menu_items` by `id`: new items are inserted, existing items are
 updated, and items missing from the latest non-empty scrape are removed. Embeddings
-are 768-dimensional and use CUDA
+use the dimension configured by `EMBEDDING_DIMENSIONS` and use CUDA
 automatically when an NVIDIA GPU and CUDA-enabled PyTorch are available.
 
 Set `EMBEDDING_DEVICE=cuda` to require GPU execution, or leave it as `auto` to
 fall back to CPU when CUDA is unavailable. Set `EMBEDDING_BATCH_SIZE` to tune
 indexing throughput.
 
-If `public.menu_items` already exists with a different vector dimension, recreate
+`EMBEDDING_DIMENSIONS` must match the `vector(...)` dimensions in
+`src/infrastructure/database/menu.sql`. If `public.menu_items` already exists with a different vector dimension, recreate
 or migrate that table before running the new indexer. Existing vectors cannot be
 reused because they were produced by a different model.
 

@@ -21,7 +21,7 @@ def create_supabase_client() -> Client:
             "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in .env."
         )
     options = SyncClientOptions(
-        httpx_client=HttpxClient(timeout=120, verify=True)
+        httpx_client=HttpxClient(timeout=settings.supabase_http_timeout, verify=True)
     )
     return create_client(
         settings.supabase_url,
@@ -43,6 +43,6 @@ def check_supabase_connection() -> None:
             "Authorization": "Bearer "
             + settings.supabase_service_role_key,
         },
-        timeout=20,
+        timeout=settings.supabase_rest_timeout,
     )
     response.raise_for_status()
