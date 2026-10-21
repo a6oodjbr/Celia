@@ -111,7 +111,7 @@ def scrape_foods(url: str = URL, base_url: str = BASE_URL) -> list[dict[str, Any
         foods = _extract_foods(js)
         category_customizations = _extract_customizations(js)
 
-        logger.info("Extracted %d food records", len(foods))
+        logger.debug("Extracted %d food records", len(foods))
 
         for food in foods:
             if food.get("image"):
@@ -123,7 +123,7 @@ def scrape_foods(url: str = URL, base_url: str = BASE_URL) -> list[dict[str, Any
 
             food["customizations"] = customizations
 
-        logger.info("Scraping completed: %d raw food items", len(foods))
+        logger.info("Scraping completed with %d raw food items", len(foods))
         return foods
 
     except (requests.RequestException, ValueError, TypeError, RuntimeError, KeyError):

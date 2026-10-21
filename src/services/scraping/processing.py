@@ -50,13 +50,14 @@ def _remove_duplicate_foods(
             unique_foods[key] = food
 
     removed = len(foods) - len(unique_foods)
-    logger.info("Removed %d duplicate food items", removed)
+    if removed:
+        logger.warning("Removed %d duplicate food items", removed)
     return list(unique_foods.values())
 
 
 def process_foods(foods: list[dict[str, Any]]) -> list[FoodDTO]:
     """Extract ingredients, remove duplicates, and convert foods to DTOs."""
-    logger.info("Processing %d raw food items", len(foods))
+    logger.debug("Processing %d raw food items", len(foods))
 
     for food in foods:
         food["ingredients"] = _extract_ingredients(
@@ -66,5 +67,5 @@ def process_foods(foods: list[dict[str, Any]]) -> list[FoodDTO]:
     result = [
         FoodDTO.from_dict(food) for food in _remove_duplicate_foods(foods)
     ]
-    logger.info("Processing completed: %d food DTOs", len(result))
+    logger.debug("Processing completed: %d food DTOs", len(result))
     return result
