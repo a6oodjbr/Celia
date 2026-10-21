@@ -3,7 +3,7 @@
 1. Create a Supabase project.
 2. Run [`src/infrastructure/database/menu.sql`](../src/infrastructure/database/menu.sql) in the Supabase SQL Editor.
 3. Copy `.env.example` to `.env` and fill in the project URL and service-role key.
-4. Run `python main.py --once`.
+4. Run `python main.py`.
 
 The scraper writes local exports to `data/menu.json` and `data/menu.csv`. When the
 required environment variables are present, it also embeds the processed menu items
@@ -22,7 +22,7 @@ or migrate that table before running the new indexer. Existing vectors cannot be
 reused because they were produced by a different model.
 
 For an existing 384-dimensional installation, run this migration in Supabase
-SQL Editor, then run `python main.py --once` to recreate the embeddings:
+SQL Editor, then run `python main.py` to recreate the embeddings:
 
 ```sql
 drop function if exists public.match_menu_items(extensions.vector(384), double precision, integer);
