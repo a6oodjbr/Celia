@@ -14,6 +14,7 @@ class FoodDTO:
     calories: int = 0
     image: str = ""
     ingredients: list[str] = field(default_factory=list)
+    calories_estimation_method: str = "provided"
     price: float = 0.0
     tags: list[str] = field(default_factory=list)
     popular: bool = False
@@ -35,6 +36,7 @@ class FoodDTO:
                 for ingredient in data.get("ingredients", [])
                 if isinstance(ingredient, str)
             ],
+            calories_estimation_method=str(data.get("calories_estimation_method", "provided")),
             tags=[str(tag).lower() for tag in data.get("tags", []) if isinstance(tag, str)],
             popular=bool(data.get("popular", False)),
             customizations=[
@@ -55,6 +57,7 @@ class FoodDTO:
             "calories": self.calories,
             "image": self.image,
             "ingredients": self.ingredients,
+            "calories_estimation_method": self.calories_estimation_method,
             "tags": self.tags,
             "popular": self.popular,
             "customizations": [
