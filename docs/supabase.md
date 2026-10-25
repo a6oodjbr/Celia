@@ -13,9 +13,15 @@ updated, and items missing from the latest non-empty scrape are removed. Embeddi
 use the dimension configured by `EMBEDDING_DIMENSIONS` and use CUDA
 automatically when an NVIDIA GPU and CUDA-enabled PyTorch are available.
 
-Important pipeline logs are also written to `public.pipeline_logs`, grouped by the
-local run folder name in `run_id`. Database log writes are best-effort; local
-`scraping.log` and `errors.log` files remain available if Supabase is unavailable.
+Each pipeline execution writes one high-level summary row to
+`public.pipeline_runs`. It includes the run folder identifier, start and completion
+dates, terminal status, scraped/processed/rejected/synchronized item counts,
+category count, and an error message when the run fails. Rejected items are
+scraped records removed during processing, such as duplicate records. Database
+summary writes are best-effort;
+local `scraping.log` and `errors.log` files remain available if Supabase is
+unavailable. Existing per-message rows in `public.pipeline_logs` are not used by
+new runs and can be retained or removed separately.
 
 Set `EMBEDDING_DEVICE=cuda` to require GPU execution, or leave it as `auto` to
 fall back to CPU when CUDA is unavailable. Set `EMBEDDING_BATCH_SIZE` to tune

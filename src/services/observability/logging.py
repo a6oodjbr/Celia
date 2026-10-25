@@ -1,9 +1,8 @@
-"""Application logging configuration."""
+"""Application logging configuration and pipeline run persistence."""
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
 
 class _MaxLevelFilter(logging.Filter):
@@ -26,44 +25,47 @@ class _ApplicationLogFilter(logging.Filter):
         return record.name.startswith(self._APPLICATION_PREFIXES)
 
 
-class _SupabaseLogHandler(logging.Handler):
-    """Persist important application logs without making logging fatal."""
+def save_pipeline_run(
+    *,
+    run_id: str,
+    started_at: datetime,
+    status: str,
+    scraped_items: int,
+    processed_items: int,
+    rejected_items: int,
+    synchronized_items: int,
+    category_count: int,
+    error: str | None = None,
+) -> None:
+    """Persist one high-level summary row for a completed pipeline run."""
+    try:
+        from src.services.supabase.client import (
+            create_supabase_client,
+            is_supabase_configured,
+        )
 
-    def __init__(self, run_id: str) -> None:
-        super().__init__(level=logging.INFO)
-        self.run_id = run_id
-        self._client: Any = None
-        self._disabled = False
-
-    def emit(self, record: logging.LogRecord) -> None:
-        if self._disabled:
+        if not is_supabase_configured():
             return
 
-        try:
-            from src.services.supabase.client import (
-                create_supabase_client,
-                is_supabase_configured,
-            )
-
-            if not is_supabase_configured():
-                return
-            if self._client is None:
-                self._client = create_supabase_client()
-
-            exception = self.format(record) if record.exc_info else None
-            self._client.table("pipeline_logs").insert(
-                {
-                    "run_id": self.run_id,
-                    "level": record.levelname,
-                    "logger": record.name,
-                    "message": record.getMessage(),
-                    "exception": exception,
-                }
-            ).execute()
-        except Exception:
-            # Logging must never take down the pipeline. Local handlers still
-            # receive the original record and preserve it on disk.
-            self._disabled = True
+        create_supabase_client().table("pipeline_runs").insert(
+            {
+                "run_id": run_id,
+                "started_at": started_at.astimezone(timezone.utc).isoformat(),
+                "completed_at": datetime.now(timezone.utc).isoformat(),
+                "status": status,
+                "scraped_items": scraped_items,
+                "processed_items": processed_items,
+                "rejected_items": rejected_items,
+                "synchronized_items": synchronized_items,
+                "category_count": category_count,
+                "error": error,
+            }
+        ).execute()
+    except Exception:
+        # A reporting failure must not hide the pipeline's original result.
+        logging.getLogger(__name__).exception(
+            "Failed to persist pipeline run summary for %s", run_id
+        )
 
 
 def configure_scraping_logging(logs_path: str | Path = "logs") -> Path:
@@ -83,14 +85,10 @@ def configure_scraping_logging(logs_path: str | Path = "logs") -> Path:
     error_handler.addFilter(_ApplicationLogFilter())
     error_handler.setFormatter(formatter)
 
-    database_handler = _SupabaseLogHandler(run_folder.name)
-    database_handler.addFilter(_ApplicationLogFilter())
-
     root_logger = logging.getLogger()
     root_logger.setLevel(logging.INFO)
     root_logger.handlers.clear()
     root_logger.addHandler(file_handler)
     root_logger.addHandler(error_handler)
-    root_logger.addHandler(database_handler)
     logging.getLogger(__name__).info("Logging initialized; run folder: %s", run_folder)
     return run_folder
