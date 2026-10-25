@@ -56,61 +56,27 @@ def _remove_duplicate_foods(
         logger.warning("Removed %d duplicate food items", removed)
     return list(unique_foods.values())
 
+def _has_valid_price(food: dict[str, Any]) -> bool:
+    price = food.get("price")
+    return (
+        isinstance(price, (int, float))
+        and not isinstance(price, bool)
+        and price >= 0
+    )
+
 def _handle_missing_prices(foods: list[dict[str, Any]]) -> None:
-    """Fill missing prices using category median or overall median."""
+    """Fill missing prices using an ingredient inverted index."""
 
-    category_prices = {}
-
-    # Collect prices by category
     for food in foods:
-        category = food.get("category")
-        price = food.get("price")
-
-        if category and price is not None:
-            category_prices.setdefault(category, []).append(price)
-
-    # Calculate overall median
-    all_prices = [price for prices in category_prices.values() for price in prices]
-
-    if not all_prices:
-        return
-
-    overall_median = statistics.median(all_prices)
-
-    # Fill missing prices
-    for food in foods:
-        if food.get("price") is None:
-            category = food.get("category")
-            prices = category_prices.get(category)
-
-            median = statistics.median(prices) if prices else overall_median
-            food["price"] = median
-
-            logger.info(f"Set '{food.get('name')}' price to {median:.2f}")
-
-
-def _has_valid_calories(food: dict[str, Any]) -> bool:
-        calories = food.get("calories")
-        return (
-            isinstance(calories, (int, float))
-            and not isinstance(calories, bool)
-            and calories >= 0
-        )
-
-def _handle_missing_calories(foods: list[dict[str, Any]]) -> None:
-    """Fill missing calories using an ingredient inverted index."""
-
-    # Add the default method to every food
-    for food in foods:
-        food.setdefault("calories_estimation_method", "provided")
-
-    # Keep only foods with originally valid calorie values
-    known_foods = [food for food in foods if _has_valid_calories(food)]
+        food.setdefault("price_estimation_method", "provided")
+    # Keep only foods with originally valid price values
+    known_foods = [food for food in foods if _has_valid_price(food)]
 
     if not known_foods:
-        logger.warning("No known calorie values available. Cannot estimate missing calories.")
+        logger.warning("No known price values available. Cannot estimate missing prices.")
+        return
 
-    # Build the index using only foods with known calories.
+    # Build the index using only foods with known prices.
     # Estimated values will never be used as candidates.
     ingredient_index: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
@@ -120,12 +86,14 @@ def _handle_missing_calories(foods: list[dict[str, Any]]) -> None:
                 key = ingredient.strip().lower()
                 ingredient_index[key].append(food)
 
-    # Calculate the overall median as the final fallback
-    overall_median = statistics.median(food["calories"] for food in known_foods)
 
-    # Fill missing or invalid calories
+    # Calculate the overall average as the final fallback
+    overall_avg = statistics.mean(food["price"] for food in known_foods)
+
+
+    # Fill missing or invalid prices
     for food in foods:
-        if _has_valid_calories(food):
+        if _has_valid_price(food):
             continue
 
         candidates = {}
@@ -166,17 +134,17 @@ def _handle_missing_calories(foods: list[dict[str, Any]]) -> None:
                 pool = category_foods
                 method = "same category"
             else:
-                food["calories"] = round(overall_median)
-                food["calories_estimation_method"] = "overall median"
+                food["price"] = round(overall_avg)
+                food["price_estimation_method"] = "overall average"
                 continue
 
-        food["calories"] = round(statistics.median(other["calories"] for other in pool))
-        food["calories_estimation_method"] = method
+        food["price"] = round(statistics.median(other["price"] for other in pool))
+        food["price_estimation_method"] = method
 
         logger.info(
-            "%s: %d calories (%s)",
+            "%s: %d price (%s)",
             food.get("name"),
-            food["calories"],
+            food["price"],
             method,
         )
 
@@ -191,7 +159,6 @@ def process_foods(foods: list[dict[str, Any]]) -> list[FoodDTO]:
         )
 
     _handle_missing_prices(foods)
-    _handle_missing_calories(foods)
 
     result = [
         FoodDTO.from_dict(food) for food in _remove_duplicate_foods(foods)

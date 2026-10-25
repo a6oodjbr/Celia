@@ -9,7 +9,7 @@ create table if not exists public.menu_items (
     description text not null default '',
     price numeric(10, 2) not null default 0,
     calories integer not null default 0,
-    calories_estimation_method text not null default 'provided',
+    price_estimation_method text not null default 'provided',
     image text not null default '',
     ingredients jsonb not null default '[]'::jsonb,
     tags jsonb not null default '[]'::jsonb,
@@ -18,10 +18,6 @@ create table if not exists public.menu_items (
     embedding extensions.vector(768) not null,
     updated_at timestamptz not null default now()
 );
-
--- Keep existing installations compatible with the latest food payload.
-alter table public.menu_items
-    add column if not exists calories_estimation_method text not null default 'provided';
 
 create index if not exists menu_items_embedding_idx
 on public.menu_items using hnsw (embedding vector_cosine_ops);
@@ -40,10 +36,6 @@ create table if not exists public.pipeline_runs (
     error text
 );
 
-alter table public.pipeline_runs
-    add column if not exists rejected_items integer not null default 0
-    check (rejected_items >= 0);
-
 -- The pipeline uses the service-role key from a trusted server process.
 -- Keep these grants explicit in case default Supabase grants were revoked.
 grant usage on schema public to service_role;
@@ -54,8 +46,6 @@ grant usage, select on all sequences in schema public to service_role;
 create index if not exists pipeline_runs_completed_at_idx
 on public.pipeline_runs (completed_at desc);
 
-drop function if exists public.match_menu_items(extensions.vector(768), double precision, integer);
-
 create or replace function public.match_menu_items(
     query_embedding extensions.vector(768),
     match_threshold float default 0.2,
@@ -63,7 +53,7 @@ create or replace function public.match_menu_items(
 )
 returns table (
     id text, name text, slug text, category text, description text,
-    price numeric, calories integer, calories_estimation_method text,
+    price numeric, calories integer, price_estimation_method text,
     image text, ingredients jsonb,
     tags jsonb, popular boolean, customizations jsonb, similarity float
 )
@@ -71,7 +61,7 @@ language sql stable
 as $$
     select menu_items.id, menu_items.name, menu_items.slug, menu_items.category,
         menu_items.description, menu_items.price, menu_items.calories,
-        menu_items.calories_estimation_method,
+        menu_items.price_estimation_method,
         menu_items.image, menu_items.ingredients, menu_items.tags,
         menu_items.popular, menu_items.customizations,
         1 - (menu_items.embedding <=> query_embedding) as similarity

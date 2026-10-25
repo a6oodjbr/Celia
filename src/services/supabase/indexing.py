@@ -12,8 +12,8 @@ from src.services.supabase.embeddings import embed_documents
 
 logger = logging.getLogger(__name__)
 _FOOD_COLUMNS = (
-    "id,name,slug,category,description,price,calories,image,ingredients,"
-    "calories_estimation_method,tags,popular,customizations"
+    "id,name,slug,category,description,price,calories,price_estimation_method,"
+    "image,ingredients,tags,popular,customizations"
 )
 
 
