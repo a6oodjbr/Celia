@@ -27,6 +27,18 @@ Set `EMBEDDING_DEVICE=cuda` to require GPU execution, or leave it as `auto` to
 fall back to CPU when CUDA is unavailable. Set `EMBEDDING_BATCH_SIZE` to tune
 indexing throughput.
 
+The retrieval service exposes three search methods:
+
+- `search_menu_items` performs semantic vector search.
+- `search_menu_items_exact` performs PostgreSQL full-text search across each
+  item's name, category, description, ingredients, and tags.
+- `search_menu_items_hybrid` combines both rankings. It accepts
+  `semantic_weight` and `exact_weight`, defaulting to `0.7` and `0.3`, so
+  callers can tune the balance while retaining the semantic threshold.
+
+Run `src/infrastructure/database/menu.sql` again after upgrading to create the
+exact-search index and RPC functions. The script is safe to rerun.
+
 `EMBEDDING_DIMENSIONS` must match the `vector(...)` dimensions in
 `src/infrastructure/database/menu.sql`. If `public.menu_items` already exists with a different vector dimension, recreate
 or migrate that table before running the new indexer. Existing vectors cannot be

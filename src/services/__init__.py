@@ -8,6 +8,8 @@ from src.services.supabase import (
     check_supabase_connection,
     is_supabase_configured,
     search_menu_items,
+    search_menu_items_exact,
+    search_menu_items_hybrid,
     sync_foods_to_supabase,
 )
 
@@ -21,5 +23,7 @@ __all__ = [
     "is_supabase_configured",
     "check_supabase_connection",
     "search_menu_items",
+    "search_menu_items_exact",
+    "search_menu_items_hybrid",
     "sync_foods_to_supabase",
 ]
