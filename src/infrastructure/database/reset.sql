@@ -9,15 +9,9 @@ drop function if exists public.match_menu_items(
     double precision,
     integer
 );
-drop function if exists public.search_menu_items_exact(text, integer);
-drop function if exists public.hybrid_search_menu_items(
-    extensions.vector(768),
-    text,
-    double precision,
-    integer,
-    double precision,
-    double precision
+drop function if exists public.match_menu_items(
+    extensions.vector(768), double precision, integer, text, numeric, numeric,
+    integer, integer, boolean, text, text[]
 );
-
 drop table if exists public.menu_items;
 drop table if exists public.pipeline_runs;

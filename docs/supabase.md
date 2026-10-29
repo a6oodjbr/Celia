@@ -27,17 +27,20 @@ Set `EMBEDDING_DEVICE=cuda` to require GPU execution, or leave it as `auto` to
 fall back to CPU when CUDA is unavailable. Set `EMBEDDING_BATCH_SIZE` to tune
 indexing throughput.
 
-The retrieval service exposes three search methods:
+The retrieval service exposes one function, `retrieve_menu(query, filters)`.
+It performs semantic vector search and metadata filtering in the same Supabase
+query. Supported filters are `category`, `min_price`, `max_price`,
+`min_calories`, `max_calories`, `popular`, `price_estimation_method`, and
+`tags`.
 
-- `search_menu_items` performs semantic vector search.
-- `search_menu_items_exact` performs PostgreSQL full-text search across each
-  item's name, category, description, ingredients, and tags.
-- `search_menu_items_hybrid` combines both rankings. It accepts
-  `semantic_weight` and `exact_weight`, defaulting to `0.7` and `0.3`, so
-  callers can tune the balance while retaining the semantic threshold.
+When no item matches both the semantic query and the filters, the function
+retries semantic search without filters. Its response includes `results`,
+`matched_query`, `matched_filters`, `fallback_used`, and `status`, so callers
+can distinguish a full match, a query-only fallback, and no semantic match.
 
-Run `src/infrastructure/database/menu.sql` again after upgrading to create the
-exact-search index and RPC functions. The script is safe to rerun.
+Run `src/infrastructure/database/menu.sql` again after upgrading. The script
+removes the old keyword, fuzzy, and hybrid search functions and keeps only the
+filtered semantic RPC.
 
 `EMBEDDING_DIMENSIONS` must match the `vector(...)` dimensions in
 `src/infrastructure/database/menu.sql`. If `public.menu_items` already exists with a different vector dimension, recreate

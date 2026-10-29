@@ -1,92 +1,135 @@
-"""Menu retrieval methods backed by Supabase RPC functions."""
+"""Semantic menu retrieval backed by Supabase."""
 
+from typing import TypedDict
+
+from src.config.settings import settings
 from src.services.supabase.client import create_supabase_client
 from src.services.supabase.embeddings import embed_query
-from src.config.settings import settings
 
 
-def _validate_limit(limit: int) -> int:
-    if limit <= 0:
-        raise ValueError("Search limit must be greater than zero.")
-    return limit
+class MenuRetrievalResult(TypedDict):
+    results: list[dict[str, object]]
+    matched_query: bool
+    matched_filters: bool
+    fallback_used: bool
+    status: str
+
+
+_FILTER_KEYS = {
+    "category",
+    "min_price",
+    "max_price",
+    "min_calories",
+    "max_calories",
+    "popular",
+    "price_estimation_method",
+    "tags",
+}
 
 
 def _validate_query(query: str) -> str:
-    if not query.strip():
+    if not isinstance(query, str) or not query.strip():
         raise ValueError("The search query must not be empty.")
     return query.strip()
 
 
-def search_menu_items(
-    query: str, *, limit: int | None = None, threshold: float | None = None
-) -> list[dict[str, object]]:
-    """Find menu items semantically similar to a natural-language query."""
-    limit = settings.search_default_limit if limit is None else limit
-    threshold = (
-        settings.search_default_threshold if threshold is None else threshold
-    )
-    _validate_query(query)
-    _validate_limit(limit)
+def _validate_filters(filters: dict[str, object]) -> dict[str, object]:
+    if not isinstance(filters, dict):
+        raise TypeError("Filters must be a dictionary.")
+
+    unknown_keys = set(filters) - _FILTER_KEYS
+    if unknown_keys:
+        raise ValueError(f"Unsupported menu filters: {', '.join(sorted(unknown_keys))}.")
+
+    min_price = filters.get("min_price")
+    max_price = filters.get("max_price")
+    min_calories = filters.get("min_calories")
+    max_calories = filters.get("max_calories")
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise ValueError("Minimum price must not exceed maximum price.")
+    if (
+        min_calories is not None
+        and max_calories is not None
+        and min_calories > max_calories
+    ):
+        raise ValueError("Minimum calories must not exceed maximum calories.")
+    if min_price is not None and min_price < 0:
+        raise ValueError("Minimum price must not be negative.")
+    if min_calories is not None and min_calories < 0:
+        raise ValueError("Minimum calories must not be negative.")
+
+    tags = filters.get("tags")
+    if tags is not None and (
+        not isinstance(tags, list)
+        or not all(isinstance(tag, str) and tag.strip() for tag in tags)
+    ):
+        raise ValueError("The tags filter must be a list of non-empty strings.")
+
+    return {
+        "filter_category": (
+            filters["category"].strip() if filters.get("category") else None
+        ),
+        "filter_min_price": min_price,
+        "filter_max_price": max_price,
+        "filter_min_calories": min_calories,
+        "filter_max_calories": max_calories,
+        "filter_popular": filters.get("popular"),
+        "filter_price_estimation_method": (
+            filters["price_estimation_method"].strip()
+            if filters.get("price_estimation_method")
+            else None
+        ),
+        "filter_tags": [tag.strip() for tag in tags] if tags else None,
+    }
+
+
+def retrieve_menu(query: str, filters: dict[str, object]) -> MenuRetrievalResult:
+    """Retrieve menu items semantically, applying metadata filters and fallback."""
+    query = _validate_query(query)
+    normalized_filters = _validate_filters(filters)
+    match_count = settings.search_default_limit
+    if match_count <= 0:
+        raise ValueError("Search limit must be greater than zero.")
+    threshold = settings.search_default_threshold
     if not 0 <= threshold <= 1:
         raise ValueError("Search threshold must be between zero and one.")
 
-    result = create_supabase_client().rpc(
-        "match_menu_items",
-        {
-            "query_embedding": embed_query(query),
-            "match_threshold": threshold,
-            "match_count": limit,
-        },
-    ).execute()
-    return result.data or []
+    rpc = create_supabase_client().rpc
+    common_params = {
+        "query_embedding": embed_query(query),
+        "match_threshold": threshold,
+        "match_count": match_count,
+        **normalized_filters,
+    }
+    filtered_results = rpc("match_menu_items", common_params).execute().data or []
+    has_filters = any(value is not None for value in normalized_filters.values())
+    if filtered_results or not has_filters:
+        return {
+            "results": filtered_results,
+            "matched_query": bool(filtered_results),
+            "matched_filters": bool(filtered_results) if has_filters else True,
+            "fallback_used": False,
+            "status": (
+                "matched_query_and_filters"
+                if filtered_results
+                else "no_semantic_match"
+            ),
+        }
 
-
-def search_menu_items_exact(
-    query: str, *, limit: int | None = None
-) -> list[dict[str, object]]:
-    """Find menu items matching the query using PostgreSQL full-text search."""
-    limit = settings.search_default_limit if limit is None else limit
-    _validate_query(query)
-    _validate_limit(limit)
-
-    result = create_supabase_client().rpc(
-        "search_menu_items_exact",
-        {"search_query": query.strip(), "match_count": limit},
-    ).execute()
-    return result.data or []
-
-
-def search_menu_items_hybrid(
-    query: str,
-    *,
-    limit: int | None = None,
-    threshold: float | None = None,
-    semantic_weight: float = 0.7,
-    exact_weight: float = 0.3,
-) -> list[dict[str, object]]:
-    """Rank menu items using both semantic similarity and exact text matches."""
-    limit = settings.search_default_limit if limit is None else limit
-    threshold = (
-        settings.search_default_threshold if threshold is None else threshold
-    )
-    _validate_query(query)
-    _validate_limit(limit)
-    if not 0 <= threshold <= 1:
-        raise ValueError("Search threshold must be between zero and one.")
-    if semantic_weight < 0 or exact_weight < 0:
-        raise ValueError("Search weights must not be negative.")
-    if semantic_weight + exact_weight <= 0:
-        raise ValueError("At least one search weight must be greater than zero.")
-
-    result = create_supabase_client().rpc(
-        "hybrid_search_menu_items",
-        {
-            "query_embedding": embed_query(query),
-            "search_query": query.strip(),
-            "match_threshold": threshold,
-            "match_count": limit,
-            "semantic_weight": semantic_weight,
-            "exact_weight": exact_weight,
-        },
-    ).execute()
-    return result.data or []
+    fallback_params = {
+        "query_embedding": common_params["query_embedding"],
+        "match_threshold": threshold,
+        "match_count": match_count,
+    }
+    fallback_results = rpc("match_menu_items", fallback_params).execute().data or []
+    return {
+        "results": fallback_results,
+        "matched_query": bool(fallback_results),
+        "matched_filters": False,
+        "fallback_used": True,
+        "status": (
+            "matched_query_filters_not_matched"
+            if fallback_results
+            else "no_semantic_match"
+        ),
+    }

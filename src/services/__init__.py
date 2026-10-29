@@ -7,9 +7,7 @@ from src.services.storage import save_to_csv, save_to_json
 from src.services.supabase import (
     check_supabase_connection,
     is_supabase_configured,
-    search_menu_items,
-    search_menu_items_exact,
-    search_menu_items_hybrid,
+    retrieve_menu,
     sync_foods_to_supabase,
 )
 
@@ -22,8 +20,6 @@ __all__ = [
     "scrape_foods",
     "is_supabase_configured",
     "check_supabase_connection",
-    "search_menu_items",
-    "search_menu_items_exact",
-    "search_menu_items_hybrid",
+    "retrieve_menu",
     "sync_foods_to_supabase",
 ]
