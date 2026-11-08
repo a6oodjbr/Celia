@@ -27,9 +27,10 @@ Set `EMBEDDING_DEVICE=cuda` to require GPU execution, or leave it as `auto` to
 fall back to CPU when CUDA is unavailable. Set `EMBEDDING_BATCH_SIZE` to tune
 indexing throughput.
 
-The retrieval service exposes one function, `retrieve_menu(query, filters)`.
+The retrieval service exposes one function, `retrieve_menu(query, filters, k=None)`.
 It performs semantic vector search and metadata filtering in the same Supabase
-query. Supported filters are `category`, `min_price`, `max_price`,
+query. `k` controls the maximum number of retrieved menu items; when omitted,
+the `SEARCH_DEFAULT_LIMIT` setting is used. Supported filters are `category`, `min_price`, `max_price`,
 `min_calories`, `max_calories`, `popular`, `price_estimation_method`, and
 `tags`.
 

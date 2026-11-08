@@ -83,11 +83,17 @@ def _validate_filters(filters: dict[str, object]) -> dict[str, object]:
     }
 
 
-def retrieve_menu(query: str, filters: dict[str, object]) -> MenuRetrievalResult:
-    """Retrieve menu items semantically, applying metadata filters and fallback."""
+def retrieve_menu(
+    query: str,
+    filters: dict[str, object],
+    k: int | None = None,
+) -> MenuRetrievalResult:
+    """Retrieve up to ``k`` menu items, applying metadata filters and fallback."""
     query = _validate_query(query)
     normalized_filters = _validate_filters(filters)
-    match_count = settings.search_default_limit
+    match_count = settings.search_default_limit if k is None else k
+    if isinstance(match_count, bool) or not isinstance(match_count, int):
+        raise TypeError("Search limit must be an integer.")
     if match_count <= 0:
         raise ValueError("Search limit must be greater than zero.")
     threshold = settings.search_default_threshold
