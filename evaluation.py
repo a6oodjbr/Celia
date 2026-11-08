@@ -31,7 +31,7 @@ def print_metrics(
     print(f"{'overall':<14} " + " ".join(f"{value:13.4f}" for value in overall.values()))
     for test_type, metrics in details["by_type"].items():
         print(f"{test_type:<14} " + " ".join(f"{value:13.4f}" for value in metrics.values()))
-    print(f"Queries with missing expected items: {len(details['missing_items'])}")
+    print(f"Queries with missing expected items: {details['missing_query_count']}")
 
 
 def main() -> None:

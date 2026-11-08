@@ -34,17 +34,17 @@ def _average_precision_at_k(
 
 
 def _ndcg_at_k(
-    retrieved: list[str], relevance: dict[str, int], k: int
+    retrieved: list[str], relevant_ids: set[str], k: int
 ) -> float:
-    """Calculate graded NDCG@k without treating missing items as retrieved."""
-    if not retrieved or not relevance:
+    """Calculate binary NDCG@k without treating missing items as retrieved."""
+    if not retrieved or not relevant_ids:
         return 0.0
 
     def discounted_gain(gains: list[int]) -> float:
         return sum(gain / log2(rank + 2) for rank, gain in enumerate(gains))
 
-    actual_gains = [relevance.get(item_id, 0) for item_id in retrieved[:k]]
-    ideal_gains = sorted(relevance.values(), reverse=True)[:k]
+    actual_gains = [int(item_id in relevant_ids) for item_id in retrieved[:k]]
+    ideal_gains = [1] * min(len(relevant_ids), k)
     ideal_dcg = discounted_gain(ideal_gains)
     return discounted_gain(actual_gains) / ideal_dcg if ideal_dcg else 0.0
 
@@ -54,10 +54,7 @@ def calculate_query_metrics(
 ) -> dict[str, float]:
     """Calculate one query's ranking metrics."""
     k = int(query["k"])
-    relevance = {
-        item["id"]: int(item.get("relevance", 1)) for item in query["relevant"]
-    }
-    relevant_ids = set(relevance)
+    relevant_ids = {item["id"] for item in query["relevant"]}
     top_k = list(dict.fromkeys(retrieved))[:k]
 
     if not top_k:
@@ -80,7 +77,7 @@ def calculate_query_metrics(
     )
 
     return {
-        "NDCG@k": _ndcg_at_k(top_k, relevance, k),
+        "NDCG@k": _ndcg_at_k(top_k, relevant_ids, k),
         "MAP@k": _average_precision_at_k(top_k, relevant_ids, k),
         "MRR": _mrr(top_k, relevant_ids),
         "Precision@k": precision_at_k,
@@ -93,8 +90,7 @@ def evaluate_dataset(dataset: dict[str, Any]) -> tuple[dict[str, float], dict[st
     """Evaluate one loaded benchmark dataset using ``retrieve_menu``."""
     metric_values: list[dict[str, float]] = []
     by_type: dict[str, list[dict[str, float]]] = defaultdict(list)
-    missing_items: list[str] = []
-    query_results: list[dict[str, Any]] = []
+    missing_query_count = 0
 
     for query in dataset["queries"]:
         response = retrieve_menu(
@@ -113,22 +109,8 @@ def evaluate_dataset(dataset: dict[str, Any]) -> tuple[dict[str, float], dict[st
 
         expected_ids = {item["id"] for item in query["relevant"]}
         missing = expected_ids - set(retrieved)
-        unexpected = set(retrieved[: int(query["k"])]) - expected_ids
-        query_results.append(
-            {
-                "query_id": query["query_id"],
-                "retrieved": retrieved,
-                "missing": sorted(missing),
-                "unexpected": sorted(unexpected),
-                "metrics": metrics,
-                "status": response.get("status"),
-                "fallback_used": response.get("fallback_used", False),
-            }
-        )
         if missing:
-            missing_items.append(
-                f"{query['query_id']}: missing {', '.join(sorted(missing))}"
-            )
+            missing_query_count += 1
 
     metric_names = list(metric_values[0]) if metric_values else []
     overall = {
@@ -145,6 +127,5 @@ def evaluate_dataset(dataset: dict[str, Any]) -> tuple[dict[str, float], dict[st
     return overall, {
         "query_count": len(metric_values),
         "by_type": grouped,
-        "missing_items": missing_items,
-        "query_results": query_results,
+        "missing_query_count": missing_query_count,
     }
