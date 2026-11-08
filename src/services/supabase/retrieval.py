@@ -116,20 +116,22 @@ def retrieve_menu(query: str, filters: dict[str, object]) -> MenuRetrievalResult
             ),
         }
 
-    fallback_params = {
+    semantic_fallback_params = {
         "query_embedding": common_params["query_embedding"],
         "match_threshold": threshold,
         "match_count": match_count,
     }
-    fallback_results = rpc("match_menu_items", fallback_params).execute().data or []
+    semantic_fallback_results = (
+        rpc("match_menu_items", semantic_fallback_params).execute().data or []
+    )
     return {
-        "results": fallback_results,
-        "matched_query": bool(fallback_results),
+        "results": semantic_fallback_results,
+        "matched_query": bool(semantic_fallback_results),
         "matched_filters": False,
         "fallback_used": True,
         "status": (
-            "matched_query_filters_not_matched"
-            if fallback_results
+            "semantic_fallback"
+            if semantic_fallback_results
             else "no_semantic_match"
         ),
     }

@@ -23,7 +23,7 @@ class Settings:
     delete_batch_size: int = int(os.getenv("DELETE_BATCH_SIZE", "500"))
     search_default_limit: int = int(os.getenv("SEARCH_DEFAULT_LIMIT", "10"))
     search_default_threshold: float = float(
-        os.getenv("SEARCH_DEFAULT_THRESHOLD", "0.2")
+        os.getenv("SEARCH_DEFAULT_THRESHOLD", "0.6")
     )
 
     @property

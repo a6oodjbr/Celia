@@ -34,9 +34,9 @@ query. Supported filters are `category`, `min_price`, `max_price`,
 `tags`.
 
 When no item matches both the semantic query and the filters, the function
-retries semantic search without filters. Its response includes `results`,
+returns semantic-only results without filters. Its response includes `results`,
 `matched_query`, `matched_filters`, `fallback_used`, and `status`, so callers
-can distinguish a full match, a query-only fallback, and no semantic match.
+can distinguish a full match, a semantic-only fallback, and no fallback match.
 
 Run `src/infrastructure/database/menu.sql` again after upgrading. The script
 removes the old keyword, fuzzy, and hybrid search functions and keeps only the
