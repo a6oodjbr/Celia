@@ -1,10 +1,8 @@
 """File exports for generated menu data."""
 
-import csv
 import json
 import logging
 import os
-from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -39,26 +37,6 @@ def save_to_json(path: str | Path, data: Any) -> None:
             data, file, default=_serialize, ensure_ascii=False, indent=2
         ),
     )
-
-
-def save_to_csv(path: str | Path, data: Iterable[Mapping[str, Any]]) -> None:
-    """Save mappings to CSV without replacing an existing file until complete."""
-    rows = [_serialize(row) for row in data]
-    output_path = _prepare_output_path(path)
-
-    def write_csv(file: Any) -> None:
-        if not rows:
-            return
-        fields = list(dict.fromkeys(key for row in rows for key in row))
-        writer = csv.DictWriter(file, fieldnames=fields)
-        writer.writeheader()
-        for row in rows:
-            csv_row = dict(row)
-            if isinstance(csv_row.get("tags"), list):
-                csv_row["tags"] = ", ".join(csv_row["tags"])
-            writer.writerow(csv_row)
-
-    _atomic_replace(output_path, write_csv, encoding="utf-8-sig")
 
 
 def _serialize(value: Any) -> Any:

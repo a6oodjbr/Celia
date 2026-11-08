@@ -5,7 +5,7 @@
 3. Copy `.env.example` to `.env` and fill in the project URL and service-role key.
 4. Run `python main.py`.
 
-The scraper writes local exports to `data/menu.json` and `data/menu.csv`. When the
+The scraper writes the processed menu to `data/main/menu.json`. When the
 required environment variables are present, it also embeds the processed menu items
 with the model configured by `EMBEDDING_MODEL` through Sentence Transformers and synchronizes them
 with `public.menu_items` by `id`: new items are inserted, existing items are

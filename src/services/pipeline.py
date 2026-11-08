@@ -3,16 +3,19 @@
 import logging
 from collections import Counter
 from datetime import datetime, timezone
+from pathlib import Path
 
 from src.dtos.food import FoodDTO
 from src.services.observability import configure_scraping_logging, save_pipeline_run
 from src.services.scraping import process_foods, scrape_foods
+from src.services.storage import save_to_json
 from src.services.supabase import (
     is_supabase_configured,
     sync_foods_to_supabase,
 )
 
 logger = logging.getLogger(__name__)
+MENU_OUTPUT_PATH = Path(__file__).resolve().parents[2] / "data" / "main" / "menu.json"
 
 
 def run_menu_pipeline() -> None:
@@ -36,6 +39,7 @@ def run_menu_pipeline() -> None:
         rejected_count = max(scraped_count - processed_count, 0)
         category_count = len(Counter(food.category for food in foods))
         _validate_foods(foods)
+        save_to_json(MENU_OUTPUT_PATH, foods)
 
         if not is_supabase_configured():
             logger.warning(
