@@ -56,6 +56,8 @@ def calculate_query_metrics(
     k = int(query["k"])
     relevant_ids = {item["id"] for item in query["relevant"]}
     top_k = list(dict.fromkeys(retrieved))[:k]
+    relevant_count = len(relevant_ids)
+    top_r = list(dict.fromkeys(retrieved))[:relevant_count]
 
     if not top_k:
         return {
@@ -65,14 +67,33 @@ def calculate_query_metrics(
             "Precision@k": 0.0,
             "Recall@k": 0.0,
             "F1@k": 0.0,
+            "Precision@R": 0.0,
+            "Recall@R": 0.0,
+            "F1@R": 0.0,
         }
 
     hits = sum(item_id in relevant_ids for item_id in top_k)
-    precision_at_k = hits / len(top_k) if top_k else 0.0
+    # Precision@k uses k as its denominator, including when the retriever
+    # returns fewer than k items. Using len(top_k) rewards incomplete result
+    # sets (for example, 3/3 returned items would incorrectly score 1.0 for
+    # P@10).
+    precision_at_k = hits / k if k > 0 else 0.0
     recall_at_k = hits / len(relevant_ids) if relevant_ids else 0.0
     f1_at_k = (
         2 * precision_at_k * recall_at_k / (precision_at_k + recall_at_k)
         if precision_at_k + recall_at_k
+        else 0.0
+    )
+
+    # R is the number of judged relevant items for this query. These are
+    # secondary diagnostics: unlike @k, the cutoff varies by query and is
+    # therefore not directly comparable across queries.
+    hits_at_r = sum(item_id in relevant_ids for item_id in top_r)
+    precision_at_r = hits_at_r / relevant_count if relevant_count else 0.0
+    recall_at_r = hits_at_r / relevant_count if relevant_count else 0.0
+    f1_at_r = (
+        2 * precision_at_r * recall_at_r / (precision_at_r + recall_at_r)
+        if precision_at_r + recall_at_r
         else 0.0
     )
 
@@ -83,6 +104,9 @@ def calculate_query_metrics(
         "Precision@k": precision_at_k,
         "Recall@k": recall_at_k,
         "F1@k": f1_at_k,
+        "Precision@R": precision_at_r,
+        "Recall@R": recall_at_r,
+        "F1@R": f1_at_r,
     }
 
 
@@ -97,10 +121,13 @@ def evaluate_dataset(dataset: dict[str, Any]) -> tuple[dict[str, float], dict[st
     query_details: list[dict[str, Any]] = []
 
     for query in dataset["queries"]:
+        relevant_count = len(query["relevant"])
         response = retrieve_menu(
             query=query["query"],
             filters=query.get("filters", {}),
-            k=int(query["k"]),
+            # Fetch enough candidates for the secondary @R diagnostic when
+            # a benchmark query has more judged relevant items than @k.
+            k=max(int(query["k"]), relevant_count),
         )
         retrieved = [
             str(item["id"])

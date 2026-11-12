@@ -11,14 +11,16 @@ from src.services.retrieval_evaluation import evaluate_dataset
 
 ROOT_DIR = Path(__file__).resolve().parent
 DATASET_PATHS = (
-    ROOT_DIR / "data/retrieval_evaluation/retrieval_benchmark_top5.json",
-    ROOT_DIR / "data/retrieval_evaluation/retrieval_benchmark_top10.json",
+    ROOT_DIR / "data/retrieval_evaluation/benchmarks/benchmark_top5.json",
+    ROOT_DIR / "data/retrieval_evaluation/benchmarks/benchmark_top10.json",
 )
-RESULTS_PATH = ROOT_DIR / "data/retrieval_evaluation/evaluation_results.json"
+RESULTS_DIR = ROOT_DIR / "data/retrieval_evaluation/results"
 
 
 def load_dataset(path: Path) -> dict[str, Any]:
-    with path.open(encoding="utf-8") as file:
+    # ``utf-8-sig`` accepts normal UTF-8 as well as files saved with a BOM
+    # by Windows/PowerShell editors.
+    with path.open(encoding="utf-8-sig") as file:
         return json.load(file)
 
 
@@ -35,23 +37,23 @@ def print_metrics(
 
 
 def main() -> None:
-    output: dict[str, Any] = {"datasets": {}}
     print("Retrieval evaluation using retrieve_menu")
 
     for dataset_path in DATASET_PATHS:
         dataset = load_dataset(dataset_path)
         overall, details = evaluate_dataset(dataset)
-        output["datasets"][dataset_path.name] = {
+        output: dict[str, Any] = {
+            "benchmark": dataset_path.name,
             "description": dataset.get("description"),
             "metrics": overall,
             "details": details,
         }
         print_metrics(dataset_path.name, overall, details)
-
-    with RESULTS_PATH.open("w", encoding="utf-8") as file:
-        json.dump(output, file, indent=2)
-        file.write("\n")
-    print(f"\nSaved evaluation results to {RESULTS_PATH}")
+        result_path = RESULTS_DIR / f"evaluation_results_{dataset_path.stem}.json"
+        with result_path.open("w", encoding="utf-8") as file:
+            json.dump(output, file, indent=2)
+            file.write("\n")
+        print(f"Saved results to {result_path}")
 
 
 if __name__ == "__main__":
