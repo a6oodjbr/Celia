@@ -34,10 +34,13 @@ the `SEARCH_DEFAULT_LIMIT` setting is used. Supported filters are `category`, `m
 `min_calories`, `max_calories`, `popular`, `price_estimation_method`, and
 `tags`.
 
-When no item matches both the semantic query and the filters, the function
-returns semantic-only results without filters. Its response includes `results`,
-`matched_query`, `matched_filters`, `fallback_used`, and `status`, so callers
-can distinguish a full match, a semantic-only fallback, and no fallback match.
+When no item matches both the semantic query and the filters, the function may
+return semantic-only alternatives without filters. Its response includes
+`results`, `matched_query`, `matched_filters`, `filter_compliant`,
+`fallback_used`, and `status`, so callers can distinguish compliant results
+from explicitly labelled alternatives. Applications must not present a
+fallback as satisfying the requested filters; `filter_compliant` is false for
+price-interval and semantic fallbacks.
 
 Run `src/infrastructure/database/menu.sql` again after upgrading. The script
 removes the old keyword, fuzzy, and hybrid search functions and keeps only the

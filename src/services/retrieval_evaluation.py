@@ -91,6 +91,10 @@ def evaluate_dataset(dataset: dict[str, Any]) -> tuple[dict[str, float], dict[st
     metric_values: list[dict[str, float]] = []
     by_type: dict[str, list[dict[str, float]]] = defaultdict(list)
     missing_query_count = 0
+    fallback_query_count = 0
+    fallback_success_count = 0
+    filter_compliant_query_count = 0
+    query_details: list[dict[str, Any]] = []
 
     for query in dataset["queries"]:
         response = retrieve_menu(
@@ -103,14 +107,34 @@ def evaluate_dataset(dataset: dict[str, Any]) -> tuple[dict[str, float], dict[st
             for item in response.get("results", [])
             if item.get("id") is not None
         ]
+        expected_ids = {item["id"] for item in query["relevant"]}
         metrics = calculate_query_metrics(query, retrieved)
         metric_values.append(metrics)
         by_type[query.get("test_type", "unknown")].append(metrics)
+        query_details.append(
+            {
+                "query_id": query.get("query_id"),
+                "test_type": query.get("test_type", "unknown"),
+                "retrieved": retrieved,
+                "missing_relevant": sorted(expected_ids - set(retrieved)),
+                "status": response.get("status"),
+                "fallback_used": bool(response.get("fallback_used")),
+                "filter_compliant": bool(
+                    response.get("filter_compliant", not query.get("filters"))
+                ),
+                "metrics": metrics,
+            }
+        )
 
-        expected_ids = {item["id"] for item in query["relevant"]}
         missing = expected_ids - set(retrieved)
         if missing:
             missing_query_count += 1
+        if response.get("fallback_used"):
+            fallback_query_count += 1
+            if expected_ids & set(retrieved):
+                fallback_success_count += 1
+        if response.get("filter_compliant", not query.get("filters")):
+            filter_compliant_query_count += 1
 
     metric_names = list(metric_values[0]) if metric_values else []
     overall = {
@@ -128,4 +152,16 @@ def evaluate_dataset(dataset: dict[str, Any]) -> tuple[dict[str, float], dict[st
         "query_count": len(metric_values),
         "by_type": grouped,
         "missing_query_count": missing_query_count,
+        "fallback_query_count": fallback_query_count,
+        "fallback_success_rate": (
+            fallback_success_count / fallback_query_count
+            if fallback_query_count
+            else 0.0
+        ),
+        "filter_compliance_rate": (
+            filter_compliant_query_count / len(metric_values)
+            if metric_values
+            else 0.0
+        ),
+        "queries": query_details,
     }
