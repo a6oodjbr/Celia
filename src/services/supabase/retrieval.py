@@ -173,8 +173,18 @@ def _query_terms(query: str) -> tuple[set[str], set[str]]:
         if token not in _NEGATION_WORDS:
             continue
         for following in query_tokens[index + 1 : index + 4]:
-            if following not in _STOP_WORDS and following not in _NEGATION_WORDS:
-                negated.add(_normalize_token(following))
+            if following in {"and", "or", "but"}:
+                continue
+            if following in _STOP_WORDS or following in _NEGATION_WORDS:
+                continue
+            negated.add(_normalize_token(following))
+            # Treat "black coffee" as one exclusion concept: exclude black
+            # items, not every item whose metadata happens to mention coffee.
+            next_index = query_tokens.index(following, index + 1) + 1
+            if next_index >= len(query_tokens) or query_tokens[next_index] not in {
+                "and", "or", "but"
+            }:
+                break
     positive = tokens - _STOP_WORDS - _NEGATION_WORDS - negated
     return positive, negated
 
