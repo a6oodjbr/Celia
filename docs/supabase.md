@@ -27,20 +27,23 @@ Set `EMBEDDING_DEVICE=cuda` to require GPU execution, or leave it as `auto` to
 fall back to CPU when CUDA is unavailable. Set `EMBEDDING_BATCH_SIZE` to tune
 indexing throughput.
 
-The retrieval service exposes one function, `retrieve_menu(query, filters, k=None)`.
+The retrieval service exposes `retrieve_menu(query, filters, k=None)`.
 It performs semantic vector search and metadata filtering in the same Supabase
 query. `k` controls the maximum number of retrieved menu items; when omitted,
 the `SEARCH_DEFAULT_LIMIT` setting is used. Supported filters are `category`, `min_price`, `max_price`,
 `min_calories`, `max_calories`, `popular`, `price_estimation_method`, and
 `tags`.
 
-When no item matches both the semantic query and the filters, the function may
-return semantic-only alternatives without filters. Its response includes
+When no item matches both the semantic query and the filters, the function does
+not silently return filter-violating recommendations. An exact `price` filter
+may use a symmetric one-dollar interval relaxation; this is explicitly labelled
+as a non-compliant fallback. Other constrained searches return an empty result
+when no compliant item is available. Its response includes
 `results`, `matched_query`, `matched_filters`, `filter_compliant`,
 `fallback_used`, and `status`, so callers can distinguish compliant results
 from explicitly labelled alternatives. Applications must not present a
 fallback as satisfying the requested filters; `filter_compliant` is false for
-price-interval and semantic fallbacks.
+the price-interval fallback.
 
 Run `src/infrastructure/database/menu.sql` again after upgrading. The script
 removes the old keyword, fuzzy, and hybrid search functions and keeps only the
@@ -69,3 +72,14 @@ alter table public.menu_items alter column embedding set not null;
 ```
 
 Keep the service-role key server-side; never expose or commit it.
+
+The optional `diagnostics=True` argument records the initial candidate IDs,
+the final reranked IDs, and the selected reranker without changing the normal
+response shape. `candidate_count` can be supplied for offline candidate-pool
+experiments; production defaults remain overfetching based on `k`. Use
+`python evaluation.py` for the positive-query macro metrics and
+`python evaluation.py --candidate-experiment` for candidate counts 20, 30, 50,
+75, and 100. The enhanced reranker is the production default after improving
+the untouched Top-5 and Top-10 benchmark metrics; the baseline remains
+available for comparison. Top-5 and Top-10 are evaluated using their actual
+benchmark cutoffs; negative queries are reported separately.

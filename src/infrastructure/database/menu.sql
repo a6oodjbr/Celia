@@ -107,7 +107,16 @@ as $$
         and (
             filter_tags is null
             or cardinality(filter_tags) = 0
-            or menu_items.tags ?| filter_tags
+            -- OR semantics: one matching tag is enough. Compare lower-case
+            -- values so filters are consistent with normalized menu tags.
+            or exists (
+                select 1
+                from jsonb_array_elements_text(menu_items.tags) as item_tag(tag)
+                where lower(item_tag.tag) = any (
+                    select lower(requested_tag)
+                    from unnest(filter_tags) as requested_tag
+                )
+            )
         )
     order by menu_items.embedding <=> query_embedding
     limit match_count;

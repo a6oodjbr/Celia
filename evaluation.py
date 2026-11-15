@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 import json
+import argparse
 from pathlib import Path
 from typing import Any
 
-from src.services.retrieval_evaluation import evaluate_dataset
+from src.services.retrieval_evaluation import evaluate_candidate_counts, evaluate_dataset
 
 
 ROOT_DIR = Path(__file__).resolve().parent
-DATASET_PATHS = (
-    ROOT_DIR / "data/retrieval_evaluation/benchmarks/benchmark_top5.json",
-    ROOT_DIR / "data/retrieval_evaluation/benchmarks/benchmark_top10.json",
-)
+BENCHMARKS_DIR = ROOT_DIR / "data/retrieval_evaluation/benchmarks"
 RESULTS_DIR = ROOT_DIR / "data/retrieval_evaluation/results"
 
 
@@ -37,9 +35,22 @@ def print_metrics(
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--candidate-experiment",
+        action="store_true",
+        help="Evaluate candidate pools of 20, 30, 50, 75, and 100.",
+    )
+    args = parser.parse_args()
     print("Retrieval evaluation using retrieve_menu")
 
-    for dataset_path in DATASET_PATHS:
+    # Pick up newly added benchmark files automatically, so the same
+    # evaluation command can be reused as the benchmark set grows.
+    dataset_paths = sorted(BENCHMARKS_DIR.glob("benchmark_*.json"))
+    if not dataset_paths:
+        raise FileNotFoundError(f"No benchmark files found in {BENCHMARKS_DIR}")
+
+    for dataset_path in dataset_paths:
         dataset = load_dataset(dataset_path)
         overall, details = evaluate_dataset(dataset)
         output: dict[str, Any] = {
@@ -54,6 +65,15 @@ def main() -> None:
             json.dump(output, file, indent=2)
             file.write("\n")
         print(f"Saved results to {result_path}")
+        if args.candidate_experiment:
+            experiment = evaluate_candidate_counts(dataset)
+            experiment_path = RESULTS_DIR / (
+                f"evaluation_results_{dataset_path.stem}_candidates.json"
+            )
+            with experiment_path.open("w", encoding="utf-8") as file:
+                json.dump(experiment, file, indent=2)
+                file.write("\n")
+            print(f"Saved candidate experiment to {experiment_path}")
 
 
 if __name__ == "__main__":

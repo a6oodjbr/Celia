@@ -25,6 +25,39 @@ class Settings:
     search_default_threshold: float = float(
         os.getenv("SEARCH_DEFAULT_THRESHOLD", "0.6")
     )
+    rerank_name_exact_weight: float = float(
+        os.getenv("RERANK_NAME_EXACT_WEIGHT", "0.22")
+    )
+    rerank_name_coverage_weight: float = float(
+        os.getenv("RERANK_NAME_COVERAGE_WEIGHT", "0.035")
+    )
+    rerank_metadata_coverage_weight: float = float(
+        os.getenv("RERANK_METADATA_COVERAGE_WEIGHT", "0.045")
+    )
+    rerank_ingredient_weight: float = float(
+        os.getenv("RERANK_INGREDIENT_WEIGHT", "0.025")
+    )
+    rerank_tag_weight: float = float(
+        os.getenv("RERANK_TAG_WEIGHT", "0.02")
+    )
+    rerank_category_weight: float = float(
+        os.getenv("RERANK_CATEGORY_WEIGHT", "0.015")
+    )
+    rerank_description_weight: float = float(
+        os.getenv("RERANK_DESCRIPTION_WEIGHT", "0.01")
+    )
+    rerank_negation_penalty: float = float(
+        os.getenv("RERANK_NEGATION_PENALTY", "0.12")
+    )
+    rerank_constraint_match_weight: float = float(
+        os.getenv("RERANK_CONSTRAINT_MATCH_WEIGHT", "0.08")
+    )
+    rerank_constraint_mismatch_penalty: float = float(
+        os.getenv("RERANK_CONSTRAINT_MISMATCH_PENALTY", "0.08")
+    )
+    rerank_popular_weight: float = float(
+        os.getenv("RERANK_POPULAR_WEIGHT", "0.12")
+    )
 
     @property
     def supabase_connection_configured(self) -> bool:
