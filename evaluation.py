@@ -49,6 +49,7 @@ def main() -> None:
     dataset_paths = sorted(BENCHMARKS_DIR.glob("benchmark_*.json"))
     if not dataset_paths:
         raise FileNotFoundError(f"No benchmark files found in {BENCHMARKS_DIR}")
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
     for dataset_path in dataset_paths:
         dataset = load_dataset(dataset_path)
