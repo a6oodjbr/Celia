@@ -5,6 +5,11 @@
 3. Copy `.env.example` to `.env` and fill in the project URL and service-role key.
 4. Run `python main.py`.
 
+`src/infrastructure/database/reset.sql` is an optional destructive teardown
+script. It removes only the menu table, pipeline-run table, and matching RPC
+created by this project; it does not remove the shared `vector` extension or
+unrelated Supabase objects.
+
 The scraper writes the processed menu to `data/main/menu.json`. When the
 required environment variables are present, it also embeds the processed menu items
 with the model configured by `EMBEDDING_MODEL` through Sentence Transformers and synchronizes them

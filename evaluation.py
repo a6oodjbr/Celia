@@ -7,7 +7,7 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from src.services.retrieval_evaluation import evaluate_candidate_counts, evaluate_dataset
+from src.services.evaluation import evaluate_candidate_counts, evaluate_dataset
 
 
 ROOT_DIR = Path(__file__).resolve().parent

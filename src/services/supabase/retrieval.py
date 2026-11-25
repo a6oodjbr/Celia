@@ -1,21 +1,11 @@
 """Semantic menu retrieval backed by Supabase."""
 
 import re
-from typing import TypedDict
 
 from src.config.settings import settings
+from src.dtos.retrieval import MenuRetrievalResult
 from src.services.supabase.client import create_supabase_client
 from src.services.supabase.embeddings import embed_query
-
-
-class MenuRetrievalResult(TypedDict):
-    results: list[dict[str, object]]
-    matched_query: bool
-    matched_filters: bool
-    filter_compliant: bool
-    fallback_used: bool
-    status: str
-    diagnostics: dict[str, object]
 
 
 _FILTER_KEYS = {
