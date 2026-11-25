@@ -23,8 +23,8 @@ _EXACT_PRICE_RELAXATION_THRESHOLD = 1.0
 # Vector similarity is useful for recall, but the final ordering also uses
 # lexical evidence.  Fetch a wider pool so a relevant item with a slightly
 # weaker embedding is still available to the reranker.
-_SEARCH_OVERFETCH_MULTIPLIER = 6
-_SEARCH_OVERFETCH_LIMIT = 100
+_SEARCH_OVERFETCH_MULTIPLIER = 3
+_SEARCH_OVERFETCH_LIMIT = 20
 _TOKEN_PATTERN = re.compile(r"[a-z0-9]+")
 _NEGATION_WORDS = {"no", "not", "nothing", "without", "excluding", "exclude"}
 _STOP_WORDS = {
