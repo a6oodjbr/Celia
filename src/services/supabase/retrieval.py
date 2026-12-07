@@ -33,7 +33,6 @@ _STOP_WORDS = {
     "item", "items", "dish", "dishes", "meal", "meals", "food", "option",
     "options",
 }
-_NUMBER_PATTERN = re.compile(r"\b\d+(?:\.\d+)?\b")
 
 
 def _validate_query(query: str) -> str:
@@ -179,29 +178,6 @@ def _query_terms(query: str) -> tuple[set[str], set[str]]:
     return positive, negated
 
 
-def _query_constraints(query: str) -> dict[str, float | bool]:
-    """Extract explicit numeric and popularity intent for reranking only."""
-    lowered = query.lower()
-    numbers = [float(value) for value in _NUMBER_PATTERN.findall(lowered)]
-    constraints: dict[str, float | bool] = {}
-    if "popular" in lowered:
-        constraints["popular"] = True
-    if numbers:
-        if any(phrase in lowered for phrase in ("under", "no more than", "up to")):
-            if "calor" in lowered:
-                constraints["max_calories"] = numbers[-1]
-            elif any(word in lowered for word in ("$", "dollar", "price", "cost")):
-                constraints["max_price"] = numbers[-1]
-        elif "between" in lowered and len(numbers) >= 2:
-            if "calor" in lowered:
-                constraints["min_calories"] = numbers[-2]
-                constraints["max_calories"] = numbers[-1]
-            elif any(word in lowered for word in ("$", "dollar", "price", "cost")):
-                constraints["min_price"] = numbers[-2]
-                constraints["max_price"] = numbers[-1]
-    return constraints
-
-
 def _field_tokens(item: dict[str, object], field: str) -> set[str]:
     value = item.get(field, "")
     if isinstance(value, list):
@@ -235,7 +211,6 @@ def _rerank_results(
 ) -> list[dict[str, object]]:
     """Blend vector similarity with weighted, negation-aware lexical matches."""
     query_tokens, negated_tokens = _query_terms(query)
-    constraints = _query_constraints(query)
     results = [item for item in results if not _excluded_by_query(item, negated_tokens)]
     if not query_tokens:
         return results[:match_count]
@@ -267,33 +242,6 @@ def _rerank_results(
         description_match = len(query_tokens & description_tokens) / denominator
         negated_overlap = len(negated_tokens & (name_tokens | ingredient_tokens | tag_tokens))
         similarity = float(item.get("similarity", 0) or 0)
-        constraint_score = 0.0
-        if "popular" in constraints:
-            constraint_score += (
-                settings.rerank_popular_weight
-                if bool(item.get("popular"))
-                else -settings.rerank_popular_weight
-            )
-        for field, minimum_key, maximum_key in (
-            ("price", "min_price", "max_price"),
-            ("calories", "min_calories", "max_calories"),
-        ):
-            minimum = constraints.get(minimum_key)
-            maximum = constraints.get(maximum_key)
-            if minimum is None and maximum is None:
-                continue
-            value = item.get(field)
-            if not isinstance(value, (int, float)):
-                continue
-            matches = (
-                (minimum is None or value >= minimum)
-                and (maximum is None or value <= maximum)
-            )
-            constraint_score += (
-                settings.rerank_constraint_match_weight
-                if matches
-                else -settings.rerank_constraint_mismatch_penalty
-            )
         blended = (
             similarity
             + exact_name * settings.rerank_name_exact_weight
@@ -304,7 +252,6 @@ def _rerank_results(
             + category_match * settings.rerank_category_weight
             + description_match * settings.rerank_description_weight
             - negated_overlap * settings.rerank_negation_penalty
-            + constraint_score
         )
         return blended, similarity, str(item.get("id", ""))
 
