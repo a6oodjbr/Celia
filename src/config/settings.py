@@ -49,16 +49,6 @@ class Settings:
     rerank_negation_penalty: float = float(
         os.getenv("RERANK_NEGATION_PENALTY", "0.12")
     )
-    rerank_constraint_match_weight: float = float(
-        os.getenv("RERANK_CONSTRAINT_MATCH_WEIGHT", "0.08")
-    )
-    rerank_constraint_mismatch_penalty: float = float(
-        os.getenv("RERANK_CONSTRAINT_MISMATCH_PENALTY", "0.08")
-    )
-    rerank_popular_weight: float = float(
-        os.getenv("RERANK_POPULAR_WEIGHT", "0.12")
-    )
-
     @property
     def supabase_connection_configured(self) -> bool:
         return all((self.supabase_url, self.supabase_service_role_key))
