@@ -9,6 +9,7 @@ create table if not exists public.menu_items (
     description text not null default '',
     price numeric(10, 2) not null default 0,
     calories integer not null default 0,
+    calories_estimation_method text not null default 'provided',
     price_estimation_method text not null default 'provided',
     image text not null default '',
     ingredients jsonb not null default '[]'::jsonb,
@@ -18,6 +19,9 @@ create table if not exists public.menu_items (
     embedding extensions.vector(768) not null,
     updated_at timestamptz not null default now()
 );
+
+alter table public.menu_items
+add column if not exists calories_estimation_method text not null default 'provided';
 
 create index if not exists menu_items_embedding_idx
 on public.menu_items using hnsw (embedding vector_cosine_ops);
@@ -30,6 +34,8 @@ create index if not exists menu_items_price_idx
 on public.menu_items (price);
 create index if not exists menu_items_calories_idx
 on public.menu_items (calories);
+create index if not exists menu_items_calories_method_lower_idx
+on public.menu_items (lower(calories_estimation_method));
 create index if not exists menu_items_popular_idx
 on public.menu_items (popular) where popular;
 create index if not exists menu_items_price_method_lower_idx
@@ -75,11 +81,13 @@ create or replace function public.match_menu_items(
     filter_max_calories integer default null,
     filter_popular boolean default null,
     filter_price_estimation_method text default null,
+    filter_calories_estimation_method text default null,
     filter_tags text[] default null
 )
 returns table (
     id text, name text, slug text, category text, description text,
-    price numeric, calories integer, price_estimation_method text,
+    price numeric, calories integer, calories_estimation_method text,
+    price_estimation_method text,
     image text, ingredients jsonb,
     tags jsonb, popular boolean, customizations jsonb, similarity float
 )
@@ -87,6 +95,7 @@ language sql stable
 as $$
     select menu_items.id, menu_items.name, menu_items.slug, menu_items.category,
         menu_items.description, menu_items.price, menu_items.calories,
+        menu_items.calories_estimation_method,
         menu_items.price_estimation_method,
         menu_items.image, menu_items.ingredients, menu_items.tags,
         menu_items.popular, menu_items.customizations,
@@ -103,6 +112,11 @@ as $$
             filter_price_estimation_method is null
             or lower(menu_items.price_estimation_method)
                 = lower(filter_price_estimation_method)
+        )
+        and (
+            filter_calories_estimation_method is null
+            or lower(menu_items.calories_estimation_method)
+                = lower(filter_calories_estimation_method)
         )
         and (
             filter_tags is null
@@ -124,6 +138,42 @@ $$;
 
 grant execute on function public.match_menu_items(
     extensions.vector(768), double precision, integer, text, numeric, numeric,
-    integer, integer, boolean, text, text[]
+    integer, integer, boolean, text, text, text[]
 )
     to service_role;
+
+drop function if exists public.update_menu_item_calories(text, integer, text);
+create or replace function public.update_menu_item_calories(
+    food_item_id text,
+    new_calories integer,
+    estimation_method text default 'estimated'
+)
+returns boolean
+language plpgsql
+security invoker
+as $$
+begin
+    if food_item_id is null or btrim(food_item_id) = '' then
+        raise exception 'food_item_id must be a non-empty string';
+    end if;
+    if new_calories is null or new_calories < 0 then
+        raise exception 'new_calories must be a non-negative integer';
+    end if;
+    if estimation_method is null
+        or lower(btrim(estimation_method)) not in ('provided', 'estimated') then
+        raise exception 'estimation_method must be provided or estimated';
+    end if;
+
+    update public.menu_items
+    set
+        calories = new_calories,
+        calories_estimation_method = lower(btrim(estimation_method)),
+        updated_at = now()
+    where id = food_item_id;
+
+    return found;
+end;
+$$;
+
+grant execute on function public.update_menu_item_calories(text, integer, text)
+to service_role;

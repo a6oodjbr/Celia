@@ -11,7 +11,8 @@ drop function if exists public.match_menu_items(
 );
 drop function if exists public.match_menu_items(
     extensions.vector(768), double precision, integer, text, numeric, numeric,
-    integer, integer, boolean, text, text[]
+    integer, integer, boolean, text, text, text[]
 );
+drop function if exists public.update_menu_item_calories(text, integer, text);
 drop table if exists public.menu_items;
 drop table if exists public.pipeline_runs;

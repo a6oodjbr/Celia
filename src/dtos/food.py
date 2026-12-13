@@ -12,6 +12,7 @@ class FoodDTO:
     category: str = ""
     description: str = ""
     calories: int = 0
+    calories_estimation_method: str = "provided"
     image: str = ""
     ingredients: list[str] = field(default_factory=list)
     price: float = 0.0
@@ -29,6 +30,9 @@ class FoodDTO:
             category=str(data["category"]).lower(),
             description=str(data["description"]).lower(),
             calories=int(data.get("calories", 0)),
+            calories_estimation_method=str(
+                data.get("calories_estimation_method", "provided")
+            ),
             price=float(data.get("price", 0)),
             price_estimation_method=str(data.get("price_estimation_method", "provided")),
             image=str(data.get("image", "")),
@@ -54,6 +58,7 @@ class FoodDTO:
             "category": self.category,
             "description": self.description,
             "calories": self.calories,
+            "calories_estimation_method": self.calories_estimation_method,
             "price": self.price,
             "price_estimation_method": self.price_estimation_method,
             "image": self.image,

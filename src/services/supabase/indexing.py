@@ -12,7 +12,8 @@ from src.services.supabase.embeddings import embed_documents
 
 logger = logging.getLogger(__name__)
 _FOOD_COLUMNS = (
-    "id,name,slug,category,description,price,calories,price_estimation_method,"
+    "id,name,slug,category,description,price,calories,"
+    "calories_estimation_method,price_estimation_method,"
     "image,ingredients,tags,popular,customizations"
 )
 
@@ -83,3 +84,36 @@ def sync_foods_to_supabase(foods: Sequence[FoodDTO]) -> int:
         len(stale_ids),
     )
     return len(changed)
+
+
+def update_menu_item_calories(
+    food_item_id: str,
+    calories: int,
+    estimation_method: str = "estimated",
+) -> bool:
+    """Update only calories and their estimation method for a menu item."""
+    if not isinstance(food_item_id, str) or not food_item_id.strip():
+        raise ValueError("food_item_id must be a non-empty string.")
+    if isinstance(calories, bool) or not isinstance(calories, int):
+        raise TypeError("calories must be an integer.")
+    if calories < 0:
+        raise ValueError("calories must not be negative.")
+    if estimation_method not in {"provided", "estimated"}:
+        raise ValueError("estimation_method must be 'provided' or 'estimated'.")
+
+    response = (
+        create_supabase_client()
+        .rpc(
+            "update_menu_item_calories",
+            {
+                "food_item_id": food_item_id,
+                "new_calories": calories,
+                "estimation_method": estimation_method,
+            },
+        )
+        .execute()
+    )
+    data = response.data
+    if isinstance(data, list):
+        return bool(data and data[0])
+    return bool(data)

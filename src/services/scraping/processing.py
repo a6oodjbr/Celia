@@ -154,6 +154,7 @@ def process_foods(foods: list[dict[str, Any]]) -> list[FoodDTO]:
     logger.debug("Processing %d raw food items", len(foods))
 
     for food in foods:
+        food.setdefault("calories_estimation_method", "provided")
         food["ingredients"] = _extract_ingredients(
             f"{food.get('description') or ''} {food.get('name') or ''}"
         )
