@@ -5,7 +5,7 @@ import logging
 import math
 import re
 from collections import OrderedDict
-from typing import Callable
+from typing import Callable, Literal, TypedDict
 
 import groq
 from groq import Groq
@@ -23,6 +23,18 @@ from src.services.chat.prompts import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+class OrderItem(TypedDict):
+    name: str
+    quantity: int
+    customizations: list[str]
+
+
+class OrderState(TypedDict):
+    status: Literal["draft", "submitted"]
+    items: list[OrderItem]
+
 
 # One bounded retry for transient API failures / malformed JSON.
 _MAX_ATTEMPTS = 2
@@ -53,13 +65,6 @@ _RELAXATION_ORDER = (
     ("category",),
 )
 
-# Flip to True once order placement is implemented.
-ORDERING_ENABLED = False
-_ORDER_NOTE = (
-    "Placing orders is not available in this chat yet. Acknowledge the guest's "
-    "choice warmly, confirm the item name, and tell them honestly that you "
-    "cannot place the order here yet."
-)
 _NO_LOOKUP_NOTE = "No menu lookup was needed for this message. State no menu facts."
 _RELAXED_NOTE = (
     "No item matched every requested filter, so the search was widened "
@@ -128,6 +133,23 @@ def _plan_response_schema() -> dict[str, object]:
         "type": "object",
         "properties": {
             "intent": {"type": "string", "enum": list(INTENTS)},
+            "order_action": {"type": "string", "enum": ["none", "update", "submit"]},
+            "order_items": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string"},
+                        "quantity": {"type": "integer", "minimum": 1},
+                        "customizations": {
+                            "type": "array",
+                            "items": {"type": "string"},
+                        },
+                    },
+                    "required": ["name", "quantity", "customizations"],
+                    "additionalProperties": False,
+                },
+            },
             "referenced_items": {"type": "array", "items": {"type": "string"}},
             "formulated_query": {"type": "string"},
             "metadata_filters": {
@@ -140,6 +162,8 @@ def _plan_response_schema() -> dict[str, object]:
         },
         "required": [
             "intent",
+            "order_action",
+            "order_items",
             "referenced_items",
             "formulated_query",
             "metadata_filters",
@@ -236,6 +260,41 @@ def _clean_filters(raw: object) -> dict[str, object]:
     return clean
 
 
+def _clean_order_items(raw: object) -> list[OrderItem] | None:
+    if not isinstance(raw, list):
+        return None
+    clean: list[OrderItem] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            return None
+        name = item.get("name")
+        quantity = item.get("quantity")
+        customizations = item.get("customizations")
+        if (
+            not isinstance(name, str)
+            or not name.strip()
+            or isinstance(quantity, bool)
+            or not isinstance(quantity, int)
+            or quantity <= 0
+            or not isinstance(customizations, list)
+            or any(
+                not isinstance(value, str) or not value.strip()
+                for value in customizations
+            )
+        ):
+            return None
+        clean.append(
+            {
+                "name": name.strip(),
+                "quantity": quantity,
+                "customizations": [
+                    value.strip() for value in customizations
+                ],
+            }
+        )
+    return clean
+
+
 def _relaxation_steps(filters: dict[str, object]):
     """Yield (looser_filters, dropped_keys), loosest-last."""
     current = dict(filters)
@@ -265,6 +324,7 @@ class Chatbot:
             client = Groq(api_key=self.api_key)
         self.client = client
         self.history = ChatHistory()
+        self.order: OrderState = {"status": "draft", "items": []}
         self.last_intent: str | None = None
         self.last_formulated_query: str | None = None
         self.last_retrieved_count = 0
@@ -462,8 +522,25 @@ class Chatbot:
         else:
             k = min(k, _MAX_K)
 
+        order_action = result.get("order_action", "none")
+        if not isinstance(order_action, str) or order_action not in {
+            "none",
+            "update",
+            "submit",
+        }:
+            order_action = "none"
+        order_items = _clean_order_items(result.get("order_items"))
+        if order_action in {"update", "submit"} and order_items is None:
+            order_action = "none"
+        if intent != "order":
+            order_action = "none"
+        if order_action == "none":
+            order_items = []
+
         return {
             "intent": intent,
+            "order_action": order_action,
+            "order_items": order_items or [],
             "referenced_items": referenced_items,
             "formulated_query": formulated_query,
             "metadata_filters": filters,
@@ -515,6 +592,9 @@ class Chatbot:
                     "role": "user",
                     "content": FORMULATE_QUERY_USER_PROMPT.format(
                         conversation_history=self._format_history(),
+                        current_order=json.dumps(
+                            self.order, ensure_ascii=False
+                        ),
                         user_query=query,
                     ),
                 },
@@ -579,8 +659,6 @@ class Chatbot:
         intent = str(plan["intent"])
         referenced = list(plan["referenced_items"])
         notes: list[str] = []
-        if intent == "order" and not ORDERING_ENABLED:
-            notes.append(_ORDER_NOTE)
 
         if intent == "chitchat":
             self.last_retrieval_skipped = True
@@ -649,6 +727,25 @@ class Chatbot:
 
         return tuple(name for _, name in sorted(enumerate(unique), key=position))
 
+    @staticmethod
+    def _order_confirmation(items: list[OrderItem], query: str) -> str:
+        summary = "; ".join(
+            f"{item['quantity']} × {item['name']}"
+            + (
+                f" ({', '.join(item['customizations'])})"
+                if item["customizations"]
+                else ""
+            )
+            for item in items
+        )
+        arabic_characters = sum("؀" <= character <= "ۿ" for character in query)
+        latin_characters = sum(
+            character.isascii() and character.isalpha() for character in query
+        )
+        if arabic_characters > latin_characters:
+            return f"تم تأكيد طلبك: {summary}."
+        return f"Your order is confirmed: {summary}."
+
     def chat(self, query: str) -> str:
         """Plan the turn, retrieve only if needed, and generate the answer."""
         if not isinstance(query, str) or not query.strip():
@@ -670,7 +767,34 @@ class Chatbot:
         self.last_formulated_query = str(plan["formulated_query"])
         logger.debug("Plan: %s", plan)
 
+        order_action_value = plan.get("order_action")
+        order_action = (
+            order_action_value if isinstance(order_action_value, str) else "none"
+        )
+        order_items = _clean_order_items(plan.get("order_items")) or []
+        if order_action == "update":
+            self.order = {"status": "draft", "items": order_items}
+        elif order_action == "submit":
+            if order_items:
+                self.order["items"] = order_items
+            current_items = list(self.order["items"])
+            if current_items:
+                self.order["status"] = "submitted"
+                self.last_retrieval_skipped = True
+                answer = self._order_confirmation(current_items, query)
+                self.history.add(
+                    query,
+                    answer,
+                    formulated_query=self.last_formulated_query,
+                )
+                return answer
+
         documents, context_note = self._gather_documents(plan)
+        if order_action == "submit":
+            context_note = (
+                "There is no active order to submit. Ask the guest what they "
+                "would like to order; do not claim an order was placed."
+            )
         self.last_retrieved_count = len(documents)
         logger.debug(
             "Intent=%s retrieval_skipped=%s docs=%d note=%s",
@@ -754,6 +878,7 @@ class Chatbot:
                     intent=intent,
                     formulated_query=formulated_query_text,
                     context_note=context_note or "None",
+                    current_order=json.dumps(self.order, ensure_ascii=False),
                     retrieved_documents=retrieved_documents_text,
                 ),
             },
