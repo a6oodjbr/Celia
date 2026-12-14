@@ -12,6 +12,16 @@ load_dotenv()
 class Settings:
     groq_api_key: str = os.getenv("GROQ_API_KEY", "")
     groq_model: str = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+    groq_reasoning_effort: str = os.getenv("GROQ_REASONING_EFFORT", "").strip().lower()
+    groq_top_p: float = float(os.getenv("GROQ_TOP_P", "1.0"))
+    groq_query_max_tokens: int = int(os.getenv("GROQ_QUERY_MAX_TOKENS", "2000"))
+    groq_query_temperature: float = float(
+        os.getenv("GROQ_QUERY_TEMPERATURE", "0.1")
+    )
+    groq_answer_max_tokens: int = int(os.getenv("GROQ_ANSWER_MAX_TOKENS", "2500"))
+    groq_answer_temperature: float = float(
+        os.getenv("GROQ_ANSWER_TEMPERATURE", "0.3")
+    )
     supabase_url: str = os.getenv("SUPABASE_URL", "")
     supabase_service_role_key: str = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
     scraper_base_url: str = os.getenv("SCRAPER_BASE_URL", "")

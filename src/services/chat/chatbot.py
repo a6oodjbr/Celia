@@ -4,15 +4,13 @@ import json
 import logging
 import math
 import re
-from collections import deque
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
 from typing import Callable
 
 import groq
 from groq import Groq
 
 from src.config.settings import settings
+from src.dtos.chat_history import ChatHistory, ChatHistoryEntry
 from src.services.supabase.indexing import update_menu_item_calories
 from src.services.supabase.retrieval import retrieve_menu
 from src.services.chat.prompts import (
@@ -24,6 +22,8 @@ from src.services.chat.prompts import (
 )
 
 logger = logging.getLogger(__name__)
+__all__ = ["Chatbot", "ChatHistory", "ChatHistoryEntry"]
+
 # Retrying a deterministic schema validation error only doubles latency.  The
 # answer call still has a single bounded retry for transient API failures.
 _MAX_JSON_ATTEMPTS = 2
@@ -140,41 +140,12 @@ def _is_retryable_api_error(error: groq.APIError) -> bool:
     )
 
 
-@dataclass(frozen=True)
-class ChatHistoryEntry:
-    """One completed user query and chatbot answer."""
-
-    user_query: str
-    answer: str
-    created_at: datetime
-    menu_items: tuple[str, ...] = ()
-    formulated_query: str | None = None
-
-
-@dataclass
-class ChatHistory:
-    """Recent completed chats used for follow-up context."""
-
-    entries: deque[ChatHistoryEntry] = field(
-        default_factory=lambda: deque(maxlen=6)
-    )
-
-    def add(
-        self,
-        user_query: str,
-        answer: str,
-        menu_items: tuple[str, ...] = (),
-        formulated_query: str | None = None,
-    ) -> None:
-        self.entries.append(
-            ChatHistoryEntry(
-                user_query=user_query,
-                answer=answer,
-                created_at=datetime.now(timezone.utc),
-                menu_items=menu_items,
-                formulated_query=formulated_query,
-            )
-        )
+def _is_json_validation_error(error: groq.APIError) -> bool:
+    """Return whether Groq rejected a generated strict-schema response."""
+    body = getattr(error, "body", None)
+    details = body.get("error") if isinstance(body, dict) else None
+    code = details.get("code") if isinstance(details, dict) else None
+    return getattr(error, "status_code", None) == 400 and code == "json_validate_failed"
 
 
 class Chatbot:
@@ -232,9 +203,11 @@ class Chatbot:
                     "model": self.model,
                     "messages": request_messages,
                     "temperature": temperature,
-                    "top_p": 1.0,
+                    "top_p": settings.groq_top_p,
                     "max_tokens": max_tokens,
                 }
+                if settings.groq_reasoning_effort:
+                    request_kwargs["reasoning_effort"] = settings.groq_reasoning_effort
                 if response_format is not None:
                     request_kwargs["response_format"] = response_format
                 completion = self.client.chat.completions.create(
@@ -249,19 +222,21 @@ class Chatbot:
                 return validator(_parse_json_object(response_text, purpose))
             except groq.APIError as exc:
                 last_error = exc
+                if (
+                    _is_json_validation_error(exc)
+                    and isinstance(response_format, dict)
+                    and response_format.get("type") == "json_schema"
+                ):
+                    # Some Groq generations do not satisfy the strict schema
+                    # even though they contain a usable JSON object. Retry in
+                    # JSON-object mode before falling back to the raw query.
+                    response_format = {"type": "json_object"}
+                    continue
                 if not _is_retryable_api_error(exc):
-                    self._log_json_failure(purpose, attempt, exc)
                     raise
                 self._log_json_failure(purpose, attempt, exc)
             except RuntimeError as exc:
                 last_error = exc
-                logger.warning(
-                    "Groq %s attempt %d/%d returned an unusable response (%s).",
-                    purpose,
-                    attempt,
-                    _MAX_JSON_ATTEMPTS,
-                    type(exc).__name__,
-                )
 
             if attempt < _MAX_JSON_ATTEMPTS:
                 request_messages.append(
@@ -287,7 +262,7 @@ class Chatbot:
         details = body.get("error") if isinstance(body, dict) else None
         code = details.get("code") if isinstance(details, dict) else None
         message = details.get("message") if isinstance(details, dict) else None
-        logger.warning(
+        logger.debug(
             "Groq %s attempt %d/%d failed (%s, status=%s, code=%s, message=%s).",
             purpose,
             attempt,
@@ -369,15 +344,15 @@ class Chatbot:
         ):
             raise RuntimeError("The tags filter must be an array of non-empty strings.")
 
+        result["formulated_query"] = formulated_query.strip()
+        result["metadata_filters"] = {
+            key: value for key, value in filters.items() if value is not None
+        }
         k = result["k"]
         if k is not None and (
             isinstance(k, bool) or not isinstance(k, int) or k <= 0
         ):
             raise RuntimeError("The result count must be a positive integer or null.")
-        result["formulated_query"] = formulated_query.strip()
-        result["metadata_filters"] = {
-            key: value for key, value in filters.items() if value is not None
-        }
         return result
 
     @staticmethod
@@ -428,8 +403,8 @@ class Chatbot:
             character.isascii() and character.isalpha() for character in query
         )
         if arabic_characters > latin_characters:
-            return "عذرًا، لم أتمكن من إعداد إجابة موثوقة الآن. يرجى المحاولة مرة أخرى."
-        return "Sorry, I couldn't prepare a reliable answer just now. Please try again."
+            return "عذرًا، أواجه مشكلة بسيطة في التحقق من القائمة الآن. هل يمكنك المحاولة مرة أخرى بعد قليل؟"
+        return "I’m sorry, I’m having a little trouble checking the menu right now. Could you please ask me again in a moment?"
 
     def _format_history(self) -> str:
         if not self.history.entries:
@@ -475,9 +450,8 @@ class Chatbot:
             purpose="query formulation",
             response_schema=_query_response_schema(),
             validator=self._validate_query_result,
-            max_tokens=400,
-            temperature=0.1,
-            text_json=True,
+            max_tokens=settings.groq_query_max_tokens,
+            temperature=settings.groq_query_temperature,
         )
 
     def chat(self, query: str) -> str:
@@ -490,11 +464,7 @@ class Chatbot:
             # Every intent, follow-up, preference, and reference is resolved by
             # the AI planner from the conversation history.
             formulated_query = self.formulate_query(query)
-        except (groq.APIError, RuntimeError) as exc:
-            logger.warning(
-                "Query formulation failed (%s); continuing with an unfiltered query.",
-                type(exc).__name__,
-            )
+        except (groq.APIError, RuntimeError):
             formulated_query = self._formulation_fallback(query)
         self.last_formulated_query = str(formulated_query["formulated_query"])
         retrieved = retrieve_menu(
@@ -635,7 +605,6 @@ class Chatbot:
             purpose="answer generation",
             response_schema=_answer_response_schema(),
             validator=self._validate_answer_result,
-            max_tokens=800,
-            temperature=0.3,
-            text_json=True,
+            max_tokens=settings.groq_answer_max_tokens,
+            temperature=settings.groq_answer_temperature,
         )

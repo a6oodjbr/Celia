@@ -5,13 +5,15 @@ from src.services.supabase.embeddings import warm_up_model
 
 
 if __name__ == "__main__":
-    print("Loading menu search model...")
+    print("Loading the menu... one moment, please.")
     warm_up_model()
     chatbot = Chatbot()
-    print("Ask Dine Agent (type 'exit' or 'quit' to stop).")
+    print("\nWelcome to Dine Agent! I’m here to help you choose something delicious.")
+    print("Tell me what you’re in the mood for, or ask me about any menu item.")
+    print("Type 'exit' or 'quit' whenever you’d like to leave.\n")
     while True:
         try:
-            query = input("> ")
+            query = input("You: ")
         except (EOFError, KeyboardInterrupt):
             print()
             break
@@ -22,6 +24,4 @@ if __name__ == "__main__":
             continue
 
         answer = chatbot.chat(query)
-        print(f"Formulated query: {chatbot.last_formulated_query}")
-        print(f"Retrieved documents: {chatbot.last_retrieved_count}")
-        print(f"\nAnswer: {answer}\n\n\n")
+        print(f"\nDine Agent: {answer}\n")
