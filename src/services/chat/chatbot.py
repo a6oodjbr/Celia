@@ -4,32 +4,77 @@ import json
 import logging
 import math
 import re
+from collections import OrderedDict
 from typing import Callable
 
 import groq
 from groq import Groq
 
 from src.config.settings import settings
-from src.dtos.chat_history import ChatHistory, ChatHistoryEntry
+from src.dtos.chat_history import ChatHistory
 from src.services.supabase.retrieval import retrieve_menu
 from src.services.chat.prompts import (
     FORMULATE_QUERY_SYSTEM_PROMPT,
     FORMULATE_QUERY_USER_PROMPT,
     GENERATE_ANSWER_SYSTEM_PROMPT,
     GENERATE_ANSWER_USER_PROMPT,
+    INTENTS,
     MENU_METADATA_SCHEMA,
 )
 
 logger = logging.getLogger(__name__)
-__all__ = ["Chatbot", "ChatHistory", "ChatHistoryEntry"]
 
-# Retrying a deterministic schema validation error only doubles latency.  The
-# answer call still has a single bounded retry for transient API failures.
-_MAX_JSON_ATTEMPTS = 2
+# One bounded retry for transient API failures / malformed JSON.
+_MAX_ATTEMPTS = 2
 _STRICT_JSON_MODELS = {"openai/gpt-oss-20b", "openai/gpt-oss-120b"}
 _METADATA_SCHEMA = json.loads(MENU_METADATA_SCHEMA)
 _SUPPORTED_CATEGORIES = set(_METADATA_SCHEMA["category"]["allowed_values"])
-_METADATA_FILTER_FIELDS = set(_METADATA_SCHEMA)
+_NUMERIC_FILTERS = (
+    "price",
+    "min_price",
+    "max_price",
+    "min_calories",
+    "max_calories",
+)
+
+_DEFAULT_INTENT = "recommend"
+# Intents that talk about specific, already-known items.
+_ITEM_INTENTS = {"item_details", "customization", "order"}
+
+_MAX_K = 20
+_HISTORY_TURNS = 4
+_DOC_CACHE_SIZE = 60
+
+# Filters the planner infers loosely. When a search returns nothing they are
+# dropped first (then category). Explicit price/calorie bounds are never
+# dropped: silently ignoring "under $15" would be worse than "no results".
+_RELAXATION_ORDER = (
+    ("tags", "popular"),
+    ("category",),
+)
+
+# Flip to True once order placement is implemented.
+ORDERING_ENABLED = False
+_ORDER_NOTE = (
+    "Placing orders is not available in this chat yet. Acknowledge the guest's "
+    "choice warmly, confirm the item name, and tell them honestly that you "
+    "cannot place the order here yet."
+)
+_NO_LOOKUP_NOTE = "No menu lookup was needed for this message. State no menu facts."
+_RELAXED_NOTE = (
+    "No item matched every requested filter, so the search was widened "
+    "(ignored: {dropped}). Present these as the closest matches, not exact ones."
+)
+_NO_RESULTS_NOTE = "The menu search returned nothing for this request."
+
+
+# --------------------------------------------------------------------------- #
+# JSON helpers
+# --------------------------------------------------------------------------- #
+def _reject_nonstandard_json_constant(value: str) -> None:
+    raise ValueError(f"{value} is not a valid JSON value.")
+
+
 def _parse_json_object(response_text: str, purpose: str) -> dict[str, object]:
     """Parse a JSON object returned by Groq, allowing a Markdown code fence."""
     content = response_text.strip()
@@ -41,9 +86,8 @@ def _parse_json_object(response_text: str, purpose: str) -> dict[str, object]:
     try:
         result = json.loads(content, parse_constant=_reject_nonstandard_json_constant)
     except (json.JSONDecodeError, ValueError) as exc:
-        # Text mode can occasionally add a short sentence before/after the
-        # object despite the prompt. Parse the JSON object itself, then apply
-        # the strict application validator below.
+        # The model occasionally wraps the object in a sentence. Parse the
+        # outermost {...} instead of failing the turn.
         start = content.find("{")
         end = content.rfind("}")
         if start < 0 or end <= start:
@@ -54,21 +98,19 @@ def _parse_json_object(response_text: str, purpose: str) -> dict[str, object]:
                 parse_constant=_reject_nonstandard_json_constant,
             )
         except (json.JSONDecodeError, ValueError) as nested_exc:
-            raise RuntimeError(f"Groq returned invalid JSON for {purpose}.") from nested_exc
+            raise RuntimeError(
+                f"Groq returned invalid JSON for {purpose}."
+            ) from nested_exc
     if not isinstance(result, dict):
         raise RuntimeError(f"Groq returned an invalid JSON object for {purpose}.")
     return result
-
-
-def _reject_nonstandard_json_constant(value: str) -> None:
-    raise ValueError(f"{value} is not a valid JSON value.")
 
 
 def _nullable_schema(schema: dict[str, object]) -> dict[str, object]:
     return {"anyOf": [schema, {"type": "null"}]}
 
 
-def _query_response_schema() -> dict[str, object]:
+def _plan_response_schema() -> dict[str, object]:
     metadata_properties: dict[str, object] = {
         "category": _nullable_schema(
             {"type": "string", "enum": sorted(_SUPPORTED_CATEGORIES)}
@@ -79,17 +121,14 @@ def _query_response_schema() -> dict[str, object]:
         "min_calories": _nullable_schema({"type": "number"}),
         "max_calories": _nullable_schema({"type": "number"}),
         "popular": _nullable_schema({"type": "boolean"}),
-        "price_estimation_method": _nullable_schema(
-            {"type": "string", "enum": ["provided"]}
-        ),
-        "calories_estimation_method": _nullable_schema(
-            {"type": "string", "enum": ["provided", "estimated"]}
-        ),
         "tags": _nullable_schema({"type": "array", "items": {"type": "string"}}),
     }
+    # Key order matters: the model decides the intent before anything else.
     return {
         "type": "object",
         "properties": {
+            "intent": {"type": "string", "enum": list(INTENTS)},
+            "referenced_items": {"type": "array", "items": {"type": "string"}},
             "formulated_query": {"type": "string"},
             "metadata_filters": {
                 "type": "object",
@@ -99,22 +138,20 @@ def _query_response_schema() -> dict[str, object]:
             },
             "k": _nullable_schema({"type": "integer"}),
         },
-        "required": ["formulated_query", "metadata_filters", "k"],
+        "required": [
+            "intent",
+            "referenced_items",
+            "formulated_query",
+            "metadata_filters",
+            "k",
+        ],
         "additionalProperties": False,
     }
 
 
-def _answer_response_schema() -> dict[str, object]:
-    return {
-        "type": "object",
-        "properties": {
-            "answer": {"type": "string"},
-        },
-        "required": ["answer"],
-        "additionalProperties": False,
-    }
-
-
+# --------------------------------------------------------------------------- #
+# API error helpers
+# --------------------------------------------------------------------------- #
 def _is_retryable_api_error(error: groq.APIError) -> bool:
     if isinstance(
         error,
@@ -127,16 +164,90 @@ def _is_retryable_api_error(error: groq.APIError) -> bool:
     )
 
 
-def _is_json_validation_error(error: groq.APIError) -> bool:
-    """Return whether Groq rejected a generated strict-schema response."""
+def _error_details(error: groq.APIError) -> dict[str, object]:
     body = getattr(error, "body", None)
     details = body.get("error") if isinstance(body, dict) else None
-    code = details.get("code") if isinstance(details, dict) else None
-    return getattr(error, "status_code", None) == 400 and code == "json_validate_failed"
+    return details if isinstance(details, dict) else {}
+
+
+def _is_json_validation_error(error: groq.APIError) -> bool:
+    """Return whether Groq rejected a generated strict-schema response."""
+    return (
+        getattr(error, "status_code", None) == 400
+        and _error_details(error).get("code") == "json_validate_failed"
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Plan normalisation (lenient: repair instead of raising)
+# --------------------------------------------------------------------------- #
+def _normalize_name(name: str) -> str:
+    return re.sub(r"[\W_]+", " ", name.casefold()).strip()
+
+
+def _is_number(value: object) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and value >= 0
+    )
+
+
+def _clean_filters(raw: object) -> dict[str, object]:
+    """Keep only valid filter values; drop anything malformed.
+
+    A single bad value used to fail the whole planning call (and burn a retry).
+    Dropping it only loosens the search, which the semantic query still covers.
+    """
+    if not isinstance(raw, dict):
+        return {}
+    clean: dict[str, object] = {}
+
+    category = raw.get("category")
+    if isinstance(category, str) and category.strip().lower() in _SUPPORTED_CATEGORIES:
+        clean["category"] = category.strip().lower()
+
+    for key in _NUMERIC_FILTERS:
+        if _is_number(raw.get(key)):
+            clean[key] = raw[key]
+
+    if isinstance(raw.get("popular"), bool):
+        clean["popular"] = raw["popular"]
+
+    tags = raw.get("tags")
+    if isinstance(tags, list):
+        cleaned_tags = list(
+            dict.fromkeys(
+                tag.strip().lower()
+                for tag in tags
+                if isinstance(tag, str) and tag.strip()
+            )
+        )
+        if cleaned_tags:
+            clean["tags"] = cleaned_tags
+
+    # An exact price cannot be combined with a range; keep the range.
+    if "price" in clean and ("min_price" in clean or "max_price" in clean):
+        del clean["price"]
+    for low, high in (("min_price", "max_price"), ("min_calories", "max_calories")):
+        if low in clean and high in clean and clean[low] > clean[high]:
+            clean[low], clean[high] = clean[high], clean[low]
+    return clean
+
+
+def _relaxation_steps(filters: dict[str, object]):
+    """Yield (looser_filters, dropped_keys), loosest-last."""
+    current = dict(filters)
+    for dropped in _RELAXATION_ORDER:
+        relaxed = {k: v for k, v in current.items() if k not in dropped}
+        if relaxed != current:
+            yield relaxed, [k for k in dropped if k in current]
+            current = relaxed
 
 
 class Chatbot:
-    """Chatbot that formulates retrieval queries and generates answers."""
+    """Waitress chatbot: plan the turn, retrieve only when needed, answer."""
 
     def __init__(
         self,
@@ -154,8 +265,101 @@ class Chatbot:
             client = Groq(api_key=self.api_key)
         self.client = client
         self.history = ChatHistory()
+        self.last_intent: str | None = None
         self.last_formulated_query: str | None = None
         self.last_retrieved_count = 0
+        self.last_retrieval_skipped = False
+        # Menu records seen so far, keyed by normalised item name. Follow-ups
+        # about an item the guest already saw are answered from here instead of
+        # hitting the database again.
+        self._doc_cache: OrderedDict[str, dict] = OrderedDict()
+
+    # ------------------------------------------------------------------ #
+    # Groq plumbing
+    # ------------------------------------------------------------------ #
+    def _complete(
+        self,
+        messages: list[dict[str, str]],
+        max_tokens: int,
+        temperature: float,
+        response_format: dict[str, object] | None,
+        reasoning_effort: str | None,
+    ) -> str:
+        request_kwargs: dict[str, object] = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": temperature,
+            "top_p": settings.groq_top_p,
+            "max_tokens": max_tokens,
+        }
+        effort = reasoning_effort or settings.groq_reasoning_effort
+        if effort:
+            request_kwargs["reasoning_effort"] = effort
+        if response_format is not None:
+            request_kwargs["response_format"] = response_format
+
+        completion = self.client.chat.completions.create(**request_kwargs)
+        if not completion.choices:
+            raise RuntimeError("Groq returned no chat choices.")
+        content = completion.choices[0].message.content
+        if content is None or not content.strip():
+            # With reasoning models this usually means the token budget was
+            # spent on reasoning (finish_reason == "length").
+            raise RuntimeError(
+                "Groq returned an empty response "
+                f"(finish_reason={completion.choices[0].finish_reason})."
+            )
+        return content
+
+    def _request_with_retry(
+        self,
+        messages: list[dict[str, str]],
+        purpose: str,
+        parse: Callable[[str], dict[str, object]],
+        max_tokens: int,
+        temperature: float,
+        response_format: dict[str, object] | None = None,
+        reasoning_effort: str | None = None,
+        retry_hint: str = "",
+    ) -> dict[str, object]:
+        request_messages = list(messages)
+        last_error: groq.APIError | RuntimeError | None = None
+        attempt = 0
+        while attempt < _MAX_ATTEMPTS:
+            attempt += 1
+            try:
+                text = self._complete(
+                    request_messages,
+                    max_tokens,
+                    temperature,
+                    response_format,
+                    reasoning_effort,
+                )
+                return parse(text)
+            except groq.APIError as exc:
+                last_error = exc
+                self._log_failure(purpose, attempt, exc)
+                if (
+                    _is_json_validation_error(exc)
+                    and isinstance(response_format, dict)
+                    and response_format.get("type") == "json_schema"
+                ):
+                    # Strict schema rejected a usable generation. Fall back to
+                    # plain JSON mode; this switch does not use up an attempt.
+                    response_format = {"type": "json_object"}
+                    attempt -= 1
+                    continue
+                if not _is_retryable_api_error(exc):
+                    raise
+            except RuntimeError as exc:
+                last_error = exc
+                logger.debug("Groq %s attempt %d failed: %s", purpose, attempt, exc)
+
+            if attempt < _MAX_ATTEMPTS and retry_hint:
+                request_messages.append({"role": "user", "content": retry_hint})
+
+        assert last_error is not None
+        raise last_error
 
     def _create_json_result(
         self,
@@ -166,8 +370,9 @@ class Chatbot:
         max_tokens: int,
         temperature: float,
         text_json: bool = False,
+        reasoning_effort: str | None = None,
     ) -> dict[str, object]:
-        """Request, parse, and validate a JSON response with one bounded retry."""
+        """Request, parse, and normalise a JSON response with one bounded retry."""
         if text_json:
             response_format = None
         elif self.model.lower() in _STRICT_JSON_MODELS:
@@ -182,205 +387,105 @@ class Chatbot:
         else:
             response_format = {"type": "json_object"}
 
-        request_messages = list(messages)
-        last_error: groq.APIError | RuntimeError | None = None
-        for attempt in range(1, _MAX_JSON_ATTEMPTS + 1):
-            try:
-                request_kwargs = {
-                    "model": self.model,
-                    "messages": request_messages,
-                    "temperature": temperature,
-                    "top_p": settings.groq_top_p,
-                    "max_tokens": max_tokens,
-                }
-                if settings.groq_reasoning_effort:
-                    request_kwargs["reasoning_effort"] = settings.groq_reasoning_effort
-                if response_format is not None:
-                    request_kwargs["response_format"] = response_format
-                completion = self.client.chat.completions.create(
-                    **request_kwargs,
-                )
-                if not completion.choices:
-                    raise RuntimeError("Groq returned no chat choices.")
-
-                response_text = completion.choices[0].message.content
-                if response_text is None:
-                    raise RuntimeError(f"Groq returned an empty response for {purpose}.")
-                return validator(_parse_json_object(response_text, purpose))
-            except groq.APIError as exc:
-                last_error = exc
-                if (
-                    _is_json_validation_error(exc)
-                    and isinstance(response_format, dict)
-                    and response_format.get("type") == "json_schema"
-                ):
-                    # Some Groq generations do not satisfy the strict schema
-                    # even though they contain a usable JSON object. Retry in
-                    # JSON-object mode before falling back to the raw query.
-                    response_format = {"type": "json_object"}
-                    continue
-                if not _is_retryable_api_error(exc):
-                    raise
-                self._log_json_failure(purpose, attempt, exc)
-            except RuntimeError as exc:
-                last_error = exc
-
-            if attempt < _MAX_JSON_ATTEMPTS:
-                request_messages.append(
-                    {
-                        "role": "user",
-                        "content": (
-                            "Your previous response was empty, malformed, or did not "
-                            "match the required JSON structure. Return a corrected "
-                            "response as only the required JSON object."
-                        ),
-                    }
-                )
-
-        if last_error is None:
-            raise RuntimeError(f"Groq failed to return JSON for {purpose}.")
-        raise last_error
-
-    @staticmethod
-    def _log_json_failure(
-        purpose: str, attempt: int, error: groq.APIError
-    ) -> None:
-        body = getattr(error, "body", None)
-        details = body.get("error") if isinstance(body, dict) else None
-        code = details.get("code") if isinstance(details, dict) else None
-        message = details.get("message") if isinstance(details, dict) else None
-        logger.debug(
-            "Groq %s attempt %d/%d failed (%s, status=%s, code=%s, message=%s).",
+        return self._request_with_retry(
+            messages,
             purpose,
-            attempt,
-            _MAX_JSON_ATTEMPTS,
-            type(error).__name__,
-            getattr(error, "status_code", None),
-            code,
-            message,
+            parse=lambda text: validator(_parse_json_object(text, purpose)),
+            max_tokens=max_tokens,
+            temperature=temperature,
+            response_format=response_format,
+            reasoning_effort=reasoning_effort,
+            retry_hint=(
+                "Your previous response was empty or was not a valid JSON object. "
+                "Return only the required JSON object."
+            ),
         )
 
     @staticmethod
-    def _validate_query_result(result: dict[str, object]) -> dict[str, object]:
-        expected = {"formulated_query", "metadata_filters", "k"}
-        if set(result) != expected:
-            raise RuntimeError("Groq returned an invalid query formulation structure.")
+    def _log_failure(purpose: str, attempt: int, error: groq.APIError) -> None:
+        details = _error_details(error)
+        logger.warning(
+            "Groq %s attempt %d/%d failed (%s, status=%s, code=%s, message=%s).",
+            purpose,
+            attempt,
+            _MAX_ATTEMPTS,
+            type(error).__name__,
+            getattr(error, "status_code", None),
+            details.get("code"),
+            details.get("message"),
+        )
 
-        formulated_query = result["formulated_query"]
-        if not isinstance(formulated_query, str) or not formulated_query.strip():
-            raise RuntimeError("The formulated query must be a non-empty string.")
-
-        filters = result["metadata_filters"]
-        if not isinstance(filters, dict):
-            raise RuntimeError("The metadata filters must be an object.")
-        if set(filters) - _METADATA_FILTER_FIELDS:
-            raise RuntimeError("Groq returned unsupported metadata filter fields.")
-
-        category = filters.get("category")
-        if category is not None and (
-            not isinstance(category, str) or category not in _SUPPORTED_CATEGORIES
-        ):
-            raise RuntimeError("Groq returned an unsupported menu category.")
-        for key in ("price_estimation_method", "calories_estimation_method"):
-            value = filters.get(key)
-            allowed_values = _METADATA_SCHEMA[key]["allowed_values"]
-            if value is not None and value not in allowed_values:
-                raise RuntimeError(f"Groq returned an unsupported {key} value.")
-        if "popular" in filters and filters["popular"] is not None and not isinstance(
-            filters["popular"], bool
-        ):
-            raise RuntimeError("The popular filter must be a boolean.")
-
-        for key in (
-            "price",
-            "min_price",
-            "max_price",
-            "min_calories",
-            "max_calories",
-        ):
-            value = filters.get(key)
-            if value is not None and (
-                isinstance(value, bool)
-                or not isinstance(value, (int, float))
-                or not math.isfinite(value)
-                or value < 0
-            ):
-                raise RuntimeError(f"The {key} filter must be a non-negative number.")
-        if filters.get("price") is not None and (
-            filters.get("min_price") is not None
-            or filters.get("max_price") is not None
-        ):
-            raise RuntimeError("The exact price cannot be combined with a price range.")
-        if (
-            filters.get("min_price") is not None
-            and filters.get("max_price") is not None
-            and filters["min_price"] > filters["max_price"]
-        ):
-            raise RuntimeError("The price range is invalid.")
-        if (
-            filters.get("min_calories") is not None
-            and filters.get("max_calories") is not None
-            and filters["min_calories"] > filters["max_calories"]
-        ):
-            raise RuntimeError("The calorie range is invalid.")
-
-        tags = filters.get("tags")
-        if tags is not None and (
-            not isinstance(tags, list)
-            or not all(isinstance(tag, str) and tag.strip() for tag in tags)
-        ):
-            raise RuntimeError("The tags filter must be an array of non-empty strings.")
-
-        result["formulated_query"] = formulated_query.strip()
-        result["metadata_filters"] = {
-            key: value for key, value in filters.items() if value is not None
-        }
-        k = result["k"]
-        if k is not None and (
-            isinstance(k, bool) or not isinstance(k, int) or k <= 0
-        ):
-            raise RuntimeError("The result count must be a positive integer or null.")
-        return result
-
+    # ------------------------------------------------------------------ #
+    # Planning
+    # ------------------------------------------------------------------ #
     @staticmethod
-    def _validate_answer_result(result: dict[str, object]) -> dict[str, object]:
-        if set(result) != {"answer"}:
-            raise RuntimeError("Groq returned an invalid answer structure.")
-        answer = result["answer"]
-        if not isinstance(answer, str) or not answer.strip():
-            raise RuntimeError("The generated answer must be a non-empty string.")
-        result["answer"] = answer.strip()
-        return result
+    def _normalize_plan(
+        result: dict[str, object], user_query: str
+    ) -> dict[str, object]:
+        """Turn whatever the model returned into a safe plan. Never raises."""
+        intent = result.get("intent")
+        intent = intent.strip().lower() if isinstance(intent, str) else ""
+        if intent not in INTENTS:
+            intent = _DEFAULT_INTENT
+
+        formulated_query = result.get("formulated_query")
+        if not isinstance(formulated_query, str) or not formulated_query.strip():
+            formulated_query = user_query
+        formulated_query = formulated_query.strip()
+
+        referenced = result.get("referenced_items")
+        referenced_items = (
+            list(
+                dict.fromkeys(
+                    name.strip()
+                    for name in referenced
+                    if isinstance(name, str) and name.strip()
+                )
+            )
+            if isinstance(referenced, list)
+            else []
+        )
+        if intent not in _ITEM_INTENTS:
+            referenced_items = []
+
+        filters = (
+            {}
+            if intent == "chitchat"
+            else _clean_filters(result.get("metadata_filters"))
+        )
+
+        k = result.get("k")
+        if isinstance(k, float) and k.is_integer():
+            k = int(k)
+        if isinstance(k, bool) or not isinstance(k, int) or k <= 0:
+            k = None
+        else:
+            k = min(k, _MAX_K)
+
+        return {
+            "intent": intent,
+            "referenced_items": referenced_items,
+            "formulated_query": formulated_query,
+            "metadata_filters": filters,
+            "k": k,
+        }
 
     @staticmethod
     def _formulation_fallback(query: str) -> dict[str, object]:
         """Use the unfiltered user text rather than fail the entire chat turn."""
         return {
+            "intent": _DEFAULT_INTENT,
+            "referenced_items": [],
             "formulated_query": query.strip(),
             "metadata_filters": {},
             "k": None,
         }
 
-    @staticmethod
-    def _answer_fallback(query: str) -> str:
-        arabic_characters = sum(
-            "\u0600" <= character <= "\u06ff" for character in query
-        )
-        latin_characters = sum(
-            character.isascii() and character.isalpha() for character in query
-        )
-        if arabic_characters > latin_characters:
-            return "عذرًا، أواجه مشكلة بسيطة في التحقق من القائمة الآن. هل يمكنك المحاولة مرة أخرى بعد قليل؟"
-        return "I’m sorry, I’m having a little trouble checking the menu right now. Could you please ask me again in a moment?"
-
     def _format_history(self) -> str:
         if not self.history.entries:
             return "No previous conversation."
-        # Keep the prompt bounded and provide the context needed for follow-up
-        # references without replaying the entire session.
-        chronological_entries = list(self.history.entries)[-3:]
         formatted_entries = []
-        for entry in chronological_entries:
+        for entry in list(self.history.entries)[-_HISTORY_TURNS:]:
             formatted_entries.append(
                 f"User: {entry.user_query}\nAssistant: {entry.answer}"
             )
@@ -394,12 +499,12 @@ class Chatbot:
                     for index, name in enumerate(entry.menu_items, start=1)
                 )
                 formatted_entries.append(
-                    f"Ranked menu items retrieved for that turn:\n{ranked_items}"
+                    f"Ranked menu items for that turn:\n{ranked_items}"
                 )
         return "\n".join(formatted_entries)
 
     def formulate_query(self, query: str) -> dict[str, object]:
-        """Turn a customer's question into a structured retrieval query."""
+        """Classify the guest's intent and build a structured retrieval plan."""
         if not isinstance(query, str) or not query.strip():
             raise ValueError("The user query must not be empty.")
 
@@ -415,73 +520,193 @@ class Chatbot:
                 },
             ],
             purpose="query formulation",
-            response_schema=_query_response_schema(),
-            validator=self._validate_query_result,
+            response_schema=_plan_response_schema(),
+            validator=lambda result: self._normalize_plan(result, query),
             max_tokens=settings.groq_query_max_tokens,
             temperature=settings.groq_query_temperature,
+            # Planning is a classification task; deep reasoning only adds latency.
+            reasoning_effort=getattr(settings, "groq_query_reasoning_effort", None)
+            or "low",
         )
 
+    # ------------------------------------------------------------------ #
+    # Retrieval
+    # ------------------------------------------------------------------ #
+    def _remember(self, documents: list[dict]) -> None:
+        for doc in documents:
+            name = doc.get("name") if isinstance(doc, dict) else None
+            if not isinstance(name, str) or not name.strip():
+                continue
+            key = _normalize_name(name)
+            self._doc_cache.pop(key, None)
+            self._doc_cache[key] = doc
+        while len(self._doc_cache) > _DOC_CACHE_SIZE:
+            self._doc_cache.popitem(last=False)
+
+    def _lookup_cached(self, names: list[str]) -> list[dict] | None:
+        """Return cached records for every name, or None if any is missing."""
+        found: dict[str, dict] = {}
+        for name in names:
+            key = _normalize_name(name)
+            doc = self._doc_cache.get(key)
+            if doc is None:
+                return None
+            found[key] = doc
+        return list(found.values())
+
+    @staticmethod
+    def _search_menu(
+        query: str, filters: dict[str, object], k: int | None
+    ) -> tuple[list[dict], list[str]]:
+        """Search, widening soft filters step by step if nothing matches."""
+        documents = list(retrieve_menu(query=query, filters=filters, k=k)["results"])
+        dropped_keys: list[str] = []
+        if not documents:
+            for relaxed, dropped in _relaxation_steps(filters):
+                dropped_keys.extend(dropped)
+                documents = list(
+                    retrieve_menu(query=query, filters=relaxed, k=k)["results"]
+                )
+                if documents:
+                    break
+            if not documents:
+                dropped_keys = []
+        return documents, dropped_keys
+
+    def _gather_documents(self, plan: dict[str, object]) -> tuple[list[dict], str]:
+        """Decide whether the database is needed and return (records, note)."""
+        self.last_retrieval_skipped = False
+        intent = str(plan["intent"])
+        referenced = list(plan["referenced_items"])
+        notes: list[str] = []
+        if intent == "order" and not ORDERING_ENABLED:
+            notes.append(_ORDER_NOTE)
+
+        if intent == "chitchat":
+            self.last_retrieval_skipped = True
+            return [], _NO_LOOKUP_NOTE
+
+        if referenced:
+            cached = self._lookup_cached(referenced)
+            if cached is not None:
+                self.last_retrieval_skipped = True
+                return cached, " ".join(notes) or "None"
+
+        # Named items are looked up by name; planner filters would only hurt.
+        filters = {} if referenced else dict(plan["metadata_filters"])
+        documents, dropped = self._search_menu(
+            str(plan["formulated_query"]), filters, plan["k"]
+        )
+        self._remember(documents)
+        if dropped:
+            notes.append(_RELAXED_NOTE.format(dropped=", ".join(dropped)))
+        if not documents:
+            notes.append(_NO_RESULTS_NOTE)
+        return documents, " ".join(notes) or "None"
+
+    # ------------------------------------------------------------------ #
+    # Answering
+    # ------------------------------------------------------------------ #
+    @staticmethod
+    def _answer_fallback(query: str) -> str:
+        arabic_characters = sum("؀" <= character <= "ۿ" for character in query)
+        latin_characters = sum(
+            character.isascii() and character.isalpha() for character in query
+        )
+        if arabic_characters > latin_characters:
+            return "عذرًا، أواجه مشكلة بسيطة في التحقق من القائمة الآن. هل يمكنك المحاولة مرة أخرى بعد قليل؟"
+        return "I’m sorry, I’m having a little trouble checking the menu right now. Could you please ask me again in a moment?"
+
+    @staticmethod
+    def _clean_answer(text: str) -> dict[str, object]:
+        """Accept plain text; tolerate a model that still wraps it in JSON."""
+        answer = text.strip()
+        if answer.startswith("{") and answer.endswith("}"):
+            try:
+                parsed = json.loads(answer)
+                if isinstance(parsed, dict) and isinstance(parsed.get("answer"), str):
+                    answer = parsed["answer"].strip()
+            except ValueError:
+                pass
+        if not answer:
+            raise RuntimeError("The generated answer must be a non-empty string.")
+        return {"answer": answer}
+
+    @staticmethod
+    def _order_by_answer(names: list[str], answer: str) -> tuple[str, ...]:
+        """Order item names by where they appear in the answer.
+
+        Retrieval order is not the order shown to the guest; later requests such
+        as "tell me about the first 2" must follow what the guest actually saw.
+        """
+        unique = list(dict.fromkeys(names))
+        answer_lower = answer.casefold()
+
+        def position(entry: tuple[int, str]) -> int:
+            index, name = entry
+            found = answer_lower.find(name.casefold())
+            return found if found >= 0 else len(answer_lower) + index
+
+        return tuple(name for _, name in sorted(enumerate(unique), key=position))
+
     def chat(self, query: str) -> str:
-        """Formulate a query, retrieve menu items, and generate an answer."""
+        """Plan the turn, retrieve only if needed, and generate the answer."""
         if not isinstance(query, str) or not query.strip():
             raise ValueError("The user query must not be empty.")
+        self.last_intent = None
         self.last_formulated_query = None
         self.last_retrieved_count = 0
+
         try:
-            # Every intent, follow-up, preference, and reference is resolved by
-            # the AI planner from the conversation history.
-            formulated_query = self.formulate_query(query)
-        except (groq.APIError, RuntimeError):
-            formulated_query = self._formulation_fallback(query)
-        self.last_formulated_query = str(formulated_query["formulated_query"])
-        retrieved = retrieve_menu(
-            query=self.last_formulated_query,
-            filters=formulated_query["metadata_filters"],
-            k=formulated_query["k"],
+            plan = self.formulate_query(query)
+        except (groq.APIError, RuntimeError) as exc:
+            logger.warning(
+                "Query planning failed (%s: %s); searching with the raw message.",
+                type(exc).__name__,
+                exc,
+            )
+            plan = self._formulation_fallback(query)
+        self.last_intent = str(plan["intent"])
+        self.last_formulated_query = str(plan["formulated_query"])
+        logger.debug("Plan: %s", plan)
+
+        documents, context_note = self._gather_documents(plan)
+        self.last_retrieved_count = len(documents)
+        logger.debug(
+            "Intent=%s retrieval_skipped=%s docs=%d note=%s",
+            self.last_intent,
+            self.last_retrieval_skipped,
+            len(documents),
+            context_note,
         )
-        retrieved_documents = retrieved["results"]
-        self.last_retrieved_count = len(retrieved_documents)
+
         try:
             answer_result = self.generate_answer(
                 query=query,
-                formulated_query=formulated_query,
-                retrieved_documents=retrieved_documents,
+                formulated_query=plan,
+                retrieved_documents=documents,
+                context_note=context_note,
             )
         except (groq.APIError, RuntimeError) as exc:
             logger.warning(
-                "Answer generation failed (%s); returning a retry message.",
+                "Answer generation failed (%s: %s); returning a retry message.",
                 type(exc).__name__,
+                exc,
             )
-            answer_result = {
-                "answer": self._answer_fallback(query),
-            }
+            answer_result = {"answer": self._answer_fallback(query)}
 
-        answer = answer_result["answer"]
-        retrieved_menu_items = tuple(
-            str(food["name"]).strip()
-            for food in retrieved_documents
-            if isinstance(food, dict)
-            and isinstance(food.get("name"), str)
-            and food["name"].strip()
-        )
-        # The vector result order is not necessarily the order shown in the
-        # answer. Preserve the answer's numbered/recommended order for later
-        # requests such as "tell me about the first 2".
-        answer_lower = answer.lower()
-        menu_items = tuple(
-            sorted(
-                retrieved_menu_items,
-                key=lambda name: (
-                    answer_lower.find(name.lower())
-                    if name.lower() in answer_lower
-                    else len(answer_lower) + retrieved_menu_items.index(name)
-                ),
-            )
-        )
+        answer = str(answer_result["answer"])
+        item_names = [
+            doc["name"].strip()
+            for doc in documents
+            if isinstance(doc, dict)
+            and isinstance(doc.get("name"), str)
+            and doc["name"].strip()
+        ]
         self.history.add(
             query,
             answer,
-            menu_items,
+            self._order_by_answer(item_names, answer),
             formulated_query=self.last_formulated_query,
         )
         return answer
@@ -491,47 +716,55 @@ class Chatbot:
         query: str,
         formulated_query: dict[str, object] | str,
         retrieved_documents: object,
+        context_note: str = "None",
     ) -> dict[str, object]:
-        """Generate a grounded, structured answer from retrieval results."""
+        """Generate a grounded plain-text answer from the plan and records.
+
+        Returns {"answer": str}. The reply is requested as plain text (not JSON):
+        a one-field JSON wrapper only added failure modes (escaping, truncation).
+        """
         if not isinstance(query, str) or not query.strip():
             raise ValueError("The user query must not be empty.")
         if retrieved_documents is None:
             raise ValueError("The retrieved documents must not be None.")
 
         if isinstance(formulated_query, str):
+            intent = _DEFAULT_INTENT
             formulated_query_text = formulated_query
         else:
+            intent = str(formulated_query.get("intent", _DEFAULT_INTENT))
             formulated_query_text = json.dumps(
-                formulated_query,
-                ensure_ascii=False,
-                sort_keys=True,
+                formulated_query, ensure_ascii=False, sort_keys=True
             )
 
         if isinstance(retrieved_documents, str):
             retrieved_documents_text = retrieved_documents
         else:
             retrieved_documents_text = json.dumps(
-                retrieved_documents,
-                ensure_ascii=False,
-                default=str,
+                retrieved_documents, ensure_ascii=False, default=str
             )
 
-        return self._create_json_result(
-            messages=[
-                {"role": "system", "content": GENERATE_ANSWER_SYSTEM_PROMPT},
-                {
-                    "role": "user",
-                    "content": GENERATE_ANSWER_USER_PROMPT.format(
-                        conversation_history=self._format_history(),
-                        user_query=query,
-                        formulated_query=formulated_query_text,
-                        retrieved_documents=retrieved_documents_text,
-                    ),
-                },
-            ],
-            purpose="answer generation",
-            response_schema=_answer_response_schema(),
-            validator=self._validate_answer_result,
+        messages = [
+            {"role": "system", "content": GENERATE_ANSWER_SYSTEM_PROMPT},
+            {
+                "role": "user",
+                "content": GENERATE_ANSWER_USER_PROMPT.format(
+                    conversation_history=self._format_history(),
+                    user_query=query,
+                    intent=intent,
+                    formulated_query=formulated_query_text,
+                    context_note=context_note or "None",
+                    retrieved_documents=retrieved_documents_text,
+                ),
+            },
+        ]
+        return self._request_with_retry(
+            messages,
+            "answer generation",
+            parse=self._clean_answer,
             max_tokens=settings.groq_answer_max_tokens,
             temperature=settings.groq_answer_temperature,
+            response_format=None,
+            reasoning_effort=getattr(settings, "groq_answer_reasoning_effort", None)
+            or settings.groq_reasoning_effort,
         )

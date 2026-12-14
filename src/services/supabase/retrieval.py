@@ -16,8 +16,6 @@ _FILTER_KEYS = {
     "min_calories",
     "max_calories",
     "popular",
-    "price_estimation_method",
-    "calories_estimation_method",
     "tags",
 }
 _EXACT_PRICE_RELAXATION_THRESHOLD = 1.0
@@ -53,25 +51,11 @@ def _validate_filters(
         raise ValueError(f"Unsupported menu filters: {', '.join(sorted(unknown_keys))}.")
 
     category = filters.get("category")
-    price_method = filters.get("price_estimation_method")
     popular = filters.get("popular")
-    calories_method = filters.get("calories_estimation_method")
     if category is not None and (not isinstance(category, str) or not category.strip()):
         raise TypeError("The category filter must be a non-empty string or None.")
-    if price_method is not None and (
-        not isinstance(price_method, str) or not price_method.strip()
-    ):
-        raise TypeError(
-            "The price_estimation_method filter must be a non-empty string or None."
-        )
     if popular is not None and not isinstance(popular, bool):
         raise TypeError("The popular filter must be a boolean or None.")
-    if calories_method is not None and (
-        not isinstance(calories_method, str) or not calories_method.strip()
-    ):
-        raise TypeError(
-            "The calories_estimation_method filter must be a non-empty string or None."
-        )
 
     min_price = filters.get("min_price")
     max_price = filters.get("max_price")
@@ -128,13 +112,6 @@ def _validate_filters(
         "filter_min_calories": min_calories,
         "filter_max_calories": max_calories,
         "filter_popular": popular,
-        "filter_calories_estimation_method": (
-            calories_method.strip().lower() if calories_method else None
-        ),
-        "filter_price_estimation_method": (
-            price_method.strip().lower() if price_method
-            else None
-        ),
         "filter_tags": (
             list(dict.fromkeys(tag.strip().lower() for tag in tags)) if tags else None
         ),

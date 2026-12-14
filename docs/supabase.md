@@ -35,9 +35,9 @@ indexing throughput.
 The retrieval service exposes `retrieve_menu(query, filters, k=None)`.
 It performs semantic vector search and metadata filtering in the same Supabase
 query. `k` controls the maximum number of retrieved menu items; when omitted,
-the `SEARCH_DEFAULT_LIMIT` setting is used. Supported filters are `category`, `min_price`, `max_price`,
-`min_calories`, `max_calories`, `popular`, `price_estimation_method`, and
-`tags`.
+the `SEARCH_DEFAULT_LIMIT` setting is used. Supported filters are `category`,
+`price`, `min_price`, `max_price`, `min_calories`, `max_calories`, `popular`,
+and `tags`.
 
 When no item matches both the semantic query and the filters, the function does
 not silently return filter-violating recommendations. An exact `price` filter
@@ -51,8 +51,7 @@ fallback as satisfying the requested filters; `filter_compliant` is false for
 the price-interval fallback.
 
 Run `src/infrastructure/database/menu.sql` again after upgrading. The script
-removes the old keyword, fuzzy, and hybrid search functions and keeps only the
-filtered semantic RPC.
+removes legacy RPC overloads and keeps only the filtered semantic RPC.
 
 `EMBEDDING_DIMENSIONS` must match the `vector(...)` dimensions in
 `src/infrastructure/database/menu.sql`. If `public.menu_items` already exists with a different vector dimension, recreate

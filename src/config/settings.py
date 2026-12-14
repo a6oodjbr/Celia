@@ -7,12 +7,35 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+_GROQ_REASONING_EFFORTS = (
+    "none",
+    "default",
+    "minimal",
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max",
+)
+
+
+def _load_groq_reasoning_effort() -> str:
+    effort = os.getenv("GROQ_REASONING_EFFORT", "").strip().lower()
+    if effort == "small":
+        effort = "low"
+    if effort and effort not in _GROQ_REASONING_EFFORTS:
+        supported = ", ".join(_GROQ_REASONING_EFFORTS)
+        raise ValueError(
+            f"GROQ_REASONING_EFFORT must be one of: {supported}."
+        )
+    return effort
+
 
 @dataclass(frozen=True)
 class Settings:
     groq_api_key: str = os.getenv("GROQ_API_KEY", "")
     groq_model: str = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
-    groq_reasoning_effort: str = os.getenv("GROQ_REASONING_EFFORT", "").strip().lower()
+    groq_reasoning_effort: str = _load_groq_reasoning_effort()
     groq_top_p: float = float(os.getenv("GROQ_TOP_P", "1.0"))
     groq_query_max_tokens: int = int(os.getenv("GROQ_QUERY_MAX_TOKENS", "2000"))
     groq_query_temperature: float = float(
