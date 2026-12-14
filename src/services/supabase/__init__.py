@@ -7,7 +7,6 @@ from src.services.supabase.client import (
 )
 from src.services.supabase.indexing import (
     sync_foods_to_supabase,
-    update_menu_item_calories,
 )
 from src.services.supabase.retrieval import retrieve_menu
 
@@ -17,5 +16,4 @@ __all__ = [
     "is_supabase_configured",
     "retrieve_menu",
     "sync_foods_to_supabase",
-    "update_menu_item_calories",
 ]

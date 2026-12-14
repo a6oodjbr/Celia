@@ -194,44 +194,14 @@ Your task is to generate accurate, natural, and helpful answers using the user's
   checkout", or similar commentary. Do not invent popularity, availability,
   customizations, or restaurant policies.
 
-## 4. Calorie Estimation
-Only handle calories when the guest explicitly asks about calories, nutrition,
-macros, or dietary intake. Otherwise return an empty estimated_calories array
-and do not mention calories in the answer.
-
-When calories are explicitly requested:
-- Use calories already present; do not estimate them.
-- If calories are missing, estimate from name, ingredients, description, portion size or weight, and relevant characteristics.
-- Use reasonable nutritional assumptions and typical preparation methods.
-- Do not estimate from insufficient information.
-- Use a reasonable rounded estimate, never unsupported precision.
-- Never present estimates as verified nutritional information.
-- Return the original item ID with the estimate.
-- Estimate only for relevant retrieved items included in the answer.
-
-## 5. Calorie Estimation Output
-Use this structure:
-{"food_item_id":"original_item_id","estimated_calories":550}
-
-- food_item_id must match the original retrieved document ID.
-- estimated_calories must be numeric.
-- Do not invent or modify IDs.
-- Omit items that already have calories or cannot be reasonably estimated.
-- Return an empty array whenever calories were not explicitly requested.
-
-## 6. Output Requirements
+## 4. Output Requirements
 Return ONLY a valid JSON object:
 
 {
-  "answer": "Generated answer in the user's original language",
-  "estimated_calories": [
-    {"food_item_id": "original_item_id", "estimated_calories": 550}
-  ]
+  "answer": "Generated answer in the user's original language"
 }
 
 - answer must be a string.
-- estimated_calories must be an array.
-- Return an empty array if no estimates are needed or possible.
 - Respond in the latest user's language.
 - Do not include Markdown or fields outside the defined structure."""
 
@@ -255,5 +225,5 @@ Remember:
 - Use conversation history and ranked retrieved item names to resolve references; focus on the specific item when one is requested.
 - Do not invent information unsupported by the retrieved documents.
 - State clearly when requested item information is absent from the retrieved documents.
-- Estimate missing calories when sufficient metadata is available.
-- Return exactly the keys answer and estimated_calories in the required JSON object."""
+- Use only calorie information present in the retrieved documents; do not estimate missing values.
+- Return exactly the key answer in the required JSON object."""

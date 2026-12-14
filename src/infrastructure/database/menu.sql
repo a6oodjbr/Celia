@@ -142,38 +142,3 @@ grant execute on function public.match_menu_items(
 )
     to service_role;
 
-drop function if exists public.update_menu_item_calories(text, integer, text);
-create or replace function public.update_menu_item_calories(
-    food_item_id text,
-    new_calories integer,
-    estimation_method text default 'estimated'
-)
-returns boolean
-language plpgsql
-security invoker
-as $$
-begin
-    if food_item_id is null or btrim(food_item_id) = '' then
-        raise exception 'food_item_id must be a non-empty string';
-    end if;
-    if new_calories is null or new_calories < 0 then
-        raise exception 'new_calories must be a non-negative integer';
-    end if;
-    if estimation_method is null
-        or lower(btrim(estimation_method)) not in ('provided', 'estimated') then
-        raise exception 'estimation_method must be provided or estimated';
-    end if;
-
-    update public.menu_items
-    set
-        calories = new_calories,
-        calories_estimation_method = lower(btrim(estimation_method)),
-        updated_at = now()
-    where id = food_item_id;
-
-    return found;
-end;
-$$;
-
-grant execute on function public.update_menu_item_calories(text, integer, text)
-to service_role;

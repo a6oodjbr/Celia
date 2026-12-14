@@ -11,7 +11,6 @@ from groq import Groq
 
 from src.config.settings import settings
 from src.dtos.chat_history import ChatHistory, ChatHistoryEntry
-from src.services.supabase.indexing import update_menu_item_calories
 from src.services.supabase.retrieval import retrieve_menu
 from src.services.chat.prompts import (
     FORMULATE_QUERY_SYSTEM_PROMPT,
@@ -110,20 +109,8 @@ def _answer_response_schema() -> dict[str, object]:
         "type": "object",
         "properties": {
             "answer": {"type": "string"},
-            "estimated_calories": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "food_item_id": {"type": "string"},
-                        "estimated_calories": {"type": "number"},
-                    },
-                    "required": ["food_item_id", "estimated_calories"],
-                    "additionalProperties": False,
-                },
-            },
         },
-        "required": ["answer", "estimated_calories"],
+        "required": ["answer"],
         "additionalProperties": False,
     }
 
@@ -357,31 +344,11 @@ class Chatbot:
 
     @staticmethod
     def _validate_answer_result(result: dict[str, object]) -> dict[str, object]:
-        if set(result) != {"answer", "estimated_calories"}:
+        if set(result) != {"answer"}:
             raise RuntimeError("Groq returned an invalid answer structure.")
         answer = result["answer"]
         if not isinstance(answer, str) or not answer.strip():
             raise RuntimeError("The generated answer must be a non-empty string.")
-        estimates = result["estimated_calories"]
-        if not isinstance(estimates, list):
-            raise RuntimeError("Estimated calories must be an array.")
-
-        for estimate in estimates:
-            if not isinstance(estimate, dict):
-                raise RuntimeError("Each calorie estimate must be an object.")
-            if set(estimate) != {"food_item_id", "estimated_calories"}:
-                raise RuntimeError("Groq returned an invalid calorie estimate.")
-            food_item_id = estimate["food_item_id"]
-            if not isinstance(food_item_id, str) or not food_item_id.strip():
-                raise RuntimeError("The food item ID must be a non-empty string.")
-            calorie_value = estimate["estimated_calories"]
-            if (
-                isinstance(calorie_value, bool)
-                or not isinstance(calorie_value, (int, float))
-                or not math.isfinite(calorie_value)
-                or calorie_value < 0
-            ):
-                raise RuntimeError("The estimated calories must be non-negative.")
         result["answer"] = answer.strip()
         return result
 
@@ -455,7 +422,7 @@ class Chatbot:
         )
 
     def chat(self, query: str) -> str:
-        """Formulate, retrieve, answer, and persist calorie estimates for a query."""
+        """Formulate a query, retrieve menu items, and generate an answer."""
         if not isinstance(query, str) or not query.strip():
             raise ValueError("The user query must not be empty.")
         self.last_formulated_query = None
@@ -487,47 +454,7 @@ class Chatbot:
             )
             answer_result = {
                 "answer": self._answer_fallback(query),
-                "estimated_calories": [],
             }
-
-        foods_by_id = {
-            str(food["id"]): food
-            for food in retrieved_documents
-            if food.get("id") is not None
-        }
-        updated_ids: set[str] = set()
-        for estimate in answer_result["estimated_calories"]:
-            food_id = estimate["food_item_id"]
-            food = foods_by_id.get(food_id)
-            if food is None or food_id in updated_ids:
-                continue
-
-            existing_calories = food.get("calories")
-            if isinstance(existing_calories, (int, float)) and not isinstance(
-                existing_calories, bool
-            ) and existing_calories > 0:
-                continue
-
-            estimated_calories = estimate["estimated_calories"]
-            if (
-                isinstance(estimated_calories, bool)
-                or not isinstance(estimated_calories, (int, float))
-                or not math.isfinite(estimated_calories)
-                or estimated_calories < 0
-            ):
-                raise RuntimeError(
-                    f"Invalid calorie estimate for menu item {food_id}."
-                )
-            updated = update_menu_item_calories(
-                food_item_id=food_id,
-                calories=round(estimated_calories),
-                estimation_method="estimated",
-            )
-            if not updated:
-                raise RuntimeError(
-                    f"Could not update calories for menu item {food_id}."
-                )
-            updated_ids.add(food_id)
 
         answer = answer_result["answer"]
         retrieved_menu_items = tuple(
