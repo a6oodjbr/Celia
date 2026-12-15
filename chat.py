@@ -5,6 +5,16 @@ from src.services.supabase.embeddings import warm_up_model
 
 
 def main() -> None:
+    allergy_answer = input(
+        "Before we begin, do you have any food allergies? "
+        "Enter them separated by commas, or type 'none': "
+    ).strip()
+    allergies = (
+        []
+        if not allergy_answer or allergy_answer.casefold() in {"none", "no", "nope"}
+        else [allergy.strip() for allergy in allergy_answer.split(",")]
+    )
+
     user_id = input("User ID: ").strip()
     if not user_id:
         raise SystemExit("A user ID is required to submit an order.")
@@ -12,6 +22,7 @@ def main() -> None:
     print("Loading the menu... one moment, please.")
     warm_up_model()
     chatbot = Chatbot(user_id=user_id)
+    chatbot.set_allergies(allergies)
 
     print("\nWelcome to Dine Agent!")
     print("Ask about the menu or tell me what you would like to order.")

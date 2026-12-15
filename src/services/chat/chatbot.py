@@ -392,6 +392,18 @@ class Chatbot:
         # hitting the database again.
         self._doc_cache: OrderedDict[str, dict] = OrderedDict()
 
+    def set_allergies(self, allergies: list[str]) -> None:
+        """Set the guest's allergy profile before starting a conversation."""
+        cleaned = list(
+            dict.fromkeys(
+                allergy.strip().casefold()
+                for allergy in allergies
+                if isinstance(allergy, str) and allergy.strip()
+            )
+        )
+        self.user_profile["allergies"] = cleaned
+        self.user_profile["allergies_confirmed"] = True
+
     # ------------------------------------------------------------------ #
     # Groq plumbing
     # ------------------------------------------------------------------ #
