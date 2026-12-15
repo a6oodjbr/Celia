@@ -10,6 +10,7 @@ from src.services.supabase.indexing import (
 )
 from src.services.supabase.retrieval import retrieve_menu
 from src.services.supabase.orders import save_order
+from src.services.supabase.conversations import save_conversation
 
 __all__ = [
     "check_supabase_connection",

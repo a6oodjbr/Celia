@@ -20,7 +20,7 @@ class ChatbotSessions:
         key = (user_id.strip(), session_id.strip())
         with self._lock:
             if key not in self._bots:
-                self._bots[key] = Chatbot(user_id=key[0])
+                self._bots[key] = Chatbot(user_id=key[0], session_id=key[1])
             return self._bots[key]
 
 

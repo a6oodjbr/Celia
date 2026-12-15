@@ -14,6 +14,7 @@ from src.config.settings import settings
 from src.dtos.chat_history import ChatHistory
 from src.services.supabase.retrieval import retrieve_menu
 from src.services.supabase.orders import save_order
+from src.services.supabase.conversations import save_conversation
 from src.services.chat.prompts import (
     FORMULATE_QUERY_SYSTEM_PROMPT,
     FORMULATE_QUERY_USER_PROMPT,
@@ -364,6 +365,8 @@ class Chatbot:
         client: Groq | None = None,
         user_id: str | None = None,
         order_saver: Callable[[str, list[OrderItem]], str] | None = None,
+        session_id: str = "default",
+        conversation_saver: Callable[[str, str, str, list[str]], str] | None = None,
     ) -> None:
         self.api_key = api_key if api_key is not None else settings.groq_api_key
         self.model = model if model is not None else settings.groq_model
@@ -375,7 +378,11 @@ class Chatbot:
             client = Groq(api_key=self.api_key)
         self.client = client
         self.user_id = user_id.strip() if isinstance(user_id, str) else None
+        self.session_id = session_id.strip() or "default"
         self.order_saver = order_saver or save_order
+        self.conversation_saver = conversation_saver or save_conversation
+        self.conversation_id: str | None = None
+        self.conversation_summary = ""
         self.user_profile: dict[str, object] = {
             "allergies": [],
             "allergies_confirmed": False,
@@ -403,6 +410,44 @@ class Chatbot:
         )
         self.user_profile["allergies"] = cleaned
         self.user_profile["allergies_confirmed"] = True
+
+    def _build_conversation_summary(self) -> str:
+        """Build a compact summary from completed turns and the current order."""
+        topics = [
+            entry.formulated_query or entry.user_query
+            for entry in self.history.entries
+            if entry.formulated_query or entry.user_query
+        ]
+        summary_parts: list[str] = []
+        allergies = self._allergy_terms()
+        if allergies:
+            summary_parts.append("Allergies: " + ", ".join(allergies) + ".")
+        elif self.user_profile.get("allergies_confirmed"):
+            summary_parts.append("Allergies: none reported.")
+        if topics:
+            summary_parts.append("Topics: " + "; ".join(topics[-5:]) + ".")
+        if self.order["items"]:
+            order_summary = "; ".join(
+                f"{item['quantity']} x {item['name']}"
+                for item in self.order["items"]
+            )
+            summary_parts.append(f"Current order: {order_summary}.")
+        return " ".join(summary_parts)[:2000] or "Conversation started."
+
+    def persist_conversation(self) -> None:
+        """Persist the current summary without interrupting the chat response."""
+        if not self.user_id or not self.history.entries:
+            return
+        self.conversation_summary = self._build_conversation_summary()
+        try:
+            self.conversation_id = self.conversation_saver(
+                self.user_id,
+                self.session_id,
+                self.conversation_summary,
+                self._allergy_terms(),
+            )
+        except Exception as exc:
+            logger.warning("Conversation summary persistence failed: %s", exc)
 
     # ------------------------------------------------------------------ #
     # Groq plumbing
@@ -1028,6 +1073,7 @@ class Chatbot:
                     answer,
                     formulated_query=self.last_formulated_query,
                 )
+                self.persist_conversation()
                 return answer
 
         documents, context_note = self._gather_documents(plan)
@@ -1074,6 +1120,7 @@ class Chatbot:
             self._order_by_answer(item_names, answer),
             formulated_query=self.last_formulated_query,
         )
+        self.persist_conversation()
         return answer
 
     def generate_answer(

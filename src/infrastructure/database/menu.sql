@@ -82,9 +82,65 @@ create table if not exists public.order_items (
 create index if not exists orders_user_id_idx
 on public.orders (user_id, submitted_at desc);
 
+create table if not exists public.conversations (
+    id uuid primary key default gen_random_uuid(),
+    user_id text not null,
+    session_id text not null,
+    summary text not null,
+    allergies jsonb not null default '[]'::jsonb,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    unique (user_id, session_id)
+);
+
+create index if not exists conversations_user_id_idx
+on public.conversations (user_id, updated_at desc);
+
 grant select, insert on table public.orders to service_role;
 grant select, insert on table public.order_items to service_role;
+grant select, insert, update on table public.conversations to service_role;
 grant usage, select on sequence public.order_items_id_seq to service_role;
+
+create or replace function public.upsert_conversation(
+    p_user_id text,
+    p_session_id text,
+    p_summary text,
+    p_allergies jsonb
+)
+returns table (id uuid)
+language plpgsql
+security invoker
+as $$
+begin
+    if nullif(trim(p_user_id), '') is null then
+        raise exception 'user_id is required';
+    end if;
+    if nullif(trim(p_session_id), '') is null then
+        raise exception 'session_id is required';
+    end if;
+    if nullif(trim(p_summary), '') is null then
+        raise exception 'summary is required';
+    end if;
+
+    insert into public.conversations (user_id, session_id, summary, allergies)
+    values (
+        trim(p_user_id),
+        trim(p_session_id),
+        trim(p_summary),
+        coalesce(p_allergies, '[]'::jsonb)
+    )
+    on conflict (user_id, session_id) do update
+    set summary = excluded.summary,
+        allergies = excluded.allergies,
+        updated_at = now()
+    returning conversations.id into id;
+
+    return next;
+end;
+$$;
+
+grant execute on function public.upsert_conversation(text, text, text, jsonb)
+to service_role;
 
 create or replace function public.create_order(p_user_id text, p_items jsonb)
 returns table (id uuid)

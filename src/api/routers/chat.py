@@ -20,6 +20,8 @@ class ChatResponse(BaseModel):
     order_status: str
     order_items: list[dict[str, object]]
     order_id: str | None = None
+    conversation_id: str | None = None
+    conversation_summary: str
 
 
 @router.post("", response_model=ChatResponse)
@@ -41,4 +43,6 @@ def chat(request: ChatRequest) -> ChatResponse:
         order_status=chatbot.order["status"],
         order_items=[dict(item) for item in chatbot.order["items"]],
         order_id=chatbot.order_id,
+        conversation_id=chatbot.conversation_id,
+        conversation_summary=chatbot.conversation_summary,
     )

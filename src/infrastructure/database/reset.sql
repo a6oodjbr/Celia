@@ -19,7 +19,9 @@ drop function if exists public.match_menu_items(
 );
 drop function if exists public.update_menu_item_calories(text, integer, text);
 drop function if exists public.create_order(text, jsonb);
+drop function if exists public.upsert_conversation(text, text, text, jsonb);
 drop table if exists public.order_items;
 drop table if exists public.orders;
+drop table if exists public.conversations;
 drop table if exists public.menu_items;
 drop table if exists public.pipeline_runs;

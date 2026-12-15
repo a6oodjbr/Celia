@@ -9,7 +9,9 @@ The CLI asks for a user ID. When the guest explicitly submits a non-empty
 order, the app saves the user ID and item snapshots (name, quantity, and
 customizations) to `public.orders` and `public.order_items` before confirming
 the order. Run `menu.sql` again on an existing project to create these tables
-and the atomic `create_order` function.
+and the atomic `create_order` function. Each chat session also upserts a
+summary to `public.conversations` after every completed message, including the
+guest's allergy profile. The session is identified by `(user_id, session_id)`.
 
 `src/infrastructure/database/reset.sql` is an optional destructive teardown
 script. It removes the menu, pipeline-run, and order tables plus project RPCs;
