@@ -1,7 +1,7 @@
 # Supabase menu vector store
 
 1. Create a Supabase project.
-2. Run [`src/infrastructure/database/menu.sql`](../src/infrastructure/database/menu.sql) in the Supabase SQL Editor.
+2. Run [`database/menu.sql`](../../database/menu.sql) in the Supabase SQL Editor.
 3. Copy `.env.example` to `.env` and fill in the project URL and service-role key.
 4. Run `python main.py`.
 
@@ -13,7 +13,7 @@ and the atomic `create_order` function. Each chat session also upserts a
 summary to `public.conversations` after every completed message, including the
 guest's allergy profile. The session is identified by `(user_id, session_id)`.
 
-`src/infrastructure/database/reset.sql` is an optional destructive teardown
+`database/reset.sql` is an optional destructive teardown
 script. It removes the menu, pipeline-run, and order tables plus project RPCs;
 it does not remove the shared extensions or unrelated Supabase objects.
 
@@ -57,11 +57,11 @@ from explicitly labelled alternatives. Applications must not present a
 fallback as satisfying the requested filters; `filter_compliant` is false for
 the price-interval fallback.
 
-Run `src/infrastructure/database/menu.sql` again after upgrading. The script
+Run `database/menu.sql` again after upgrading. The script
 removes legacy RPC overloads and keeps only the filtered semantic RPC.
 
 `EMBEDDING_DIMENSIONS` must match the `vector(...)` dimensions in
-`src/infrastructure/database/menu.sql`. If `public.menu_items` already exists with a different vector dimension, recreate
+`database/menu.sql`. If `public.menu_items` already exists with a different vector dimension, recreate
 or migrate that table before running the new indexer. Existing vectors cannot be
 reused because they were produced by a different model.
 

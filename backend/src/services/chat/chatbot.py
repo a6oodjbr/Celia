@@ -1,4 +1,4 @@
-"""Groq-backed chatbot for Dine Agent."""
+"""Groq-backed chatbot for Celia."""
 
 import json
 import logging
