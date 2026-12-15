@@ -183,6 +183,14 @@ def _plan_response_schema() -> dict[str, object]:
                 "additionalProperties": False,
             },
             "k": _nullable_schema({"type": "integer"}),
+            "allergy_status": {
+                "type": "string",
+                "enum": ["unknown", "has_allergies", "no_allergies"],
+            },
+            "allergies": {
+                "type": "array",
+                "items": {"type": "string"},
+            },
         },
         "required": [
             "intent",
@@ -192,6 +200,8 @@ def _plan_response_schema() -> dict[str, object]:
             "formulated_query",
             "metadata_filters",
             "k",
+            "allergy_status",
+            "allergies",
         ],
         "additionalProperties": False,
     }
@@ -366,6 +376,10 @@ class Chatbot:
         self.client = client
         self.user_id = user_id.strip() if isinstance(user_id, str) else None
         self.order_saver = order_saver or save_order
+        self.user_profile: dict[str, object] = {
+            "allergies": [],
+            "allergies_confirmed": False,
+        }
         self.order_id: str | None = None
         self.history = ChatHistory()
         self.order: OrderState = {"status": "draft", "items": []}
@@ -583,6 +597,24 @@ class Chatbot:
         if order_action == "none":
             order_changes = []
 
+        allergy_status = result.get("allergy_status")
+        if allergy_status not in {"unknown", "has_allergies", "no_allergies"}:
+            allergy_status = "unknown"
+        raw_allergies = result.get("allergies")
+        allergies = (
+            list(
+                dict.fromkeys(
+                    allergy.strip().casefold()
+                    for allergy in raw_allergies
+                    if isinstance(allergy, str) and allergy.strip()
+                )
+            )
+            if isinstance(raw_allergies, list)
+            else []
+        )
+        if allergy_status == "no_allergies":
+            allergies = []
+
         return {
             "intent": intent,
             "order_action": order_action,
@@ -591,6 +623,8 @@ class Chatbot:
             "formulated_query": formulated_query,
             "metadata_filters": filters,
             "k": k,
+            "allergy_status": allergy_status,
+            "allergies": allergies,
         }
 
     @staticmethod
@@ -602,7 +636,40 @@ class Chatbot:
             "formulated_query": query.strip(),
             "metadata_filters": {},
             "k": None,
+            "allergy_status": "unknown",
+            "allergies": [],
         }
+
+    def _update_allergies(self, plan: dict[str, object]) -> None:
+        status = plan.get("allergy_status")
+        if status == "has_allergies":
+            allergies = list(plan.get("allergies", []))
+            self.user_profile["allergies"] = allergies
+            self.user_profile["allergies_confirmed"] = bool(allergies)
+        elif status == "no_allergies":
+            self.user_profile["allergies"] = []
+            self.user_profile["allergies_confirmed"] = True
+
+    def _allergy_terms(self) -> list[str]:
+        allergies = self.user_profile.get("allergies", [])
+        return [allergy for allergy in allergies if isinstance(allergy, str)]
+
+    def _filter_allergy_documents(self, documents: list[dict]) -> list[dict]:
+        """Remove recommendation records whose menu text names an allergy."""
+        terms = self._allergy_terms()
+        if not terms:
+            return documents
+
+        safe_documents: list[dict] = []
+        for document in documents:
+            searchable_text = json.dumps(document, ensure_ascii=False).casefold()
+            contains_allergen = any(
+                re.search(rf"\b{re.escape(term)}(?:s)?\b", searchable_text)
+                for term in terms
+            )
+            if not contains_allergen:
+                safe_documents.append(document)
+        return safe_documents
 
     def _format_history(self) -> str:
         if not self.history.entries:
@@ -640,6 +707,9 @@ class Chatbot:
                         conversation_history=self._format_history(),
                         current_order=json.dumps(
                             self.order, ensure_ascii=False
+                        ),
+                        user_profile=json.dumps(
+                            self.user_profile, ensure_ascii=False
                         ),
                         user_query=query,
                     ),
@@ -710,6 +780,17 @@ class Chatbot:
             self.last_retrieval_skipped = True
             return [], _NO_LOOKUP_NOTE
 
+        if (
+            intent == "recommend"
+            and not self.user_profile.get("allergies_confirmed", False)
+        ):
+            self.last_retrieval_skipped = True
+            return (
+                [],
+                "The guest's allergy profile is unknown. Ask whether they have "
+                "any food allergies before recommending menu items.",
+            )
+
         if referenced:
             cached = self._lookup_cached(referenced)
             if cached is not None:
@@ -718,9 +799,17 @@ class Chatbot:
 
         # Named items are looked up by name; planner filters would only hurt.
         filters = {} if referenced else dict(plan["metadata_filters"])
-        documents, dropped = self._search_menu(
-            str(plan["formulated_query"]), filters, plan["k"]
-        )
+        search_query = str(plan["formulated_query"])
+        if intent == "recommend" and self._allergy_terms():
+            search_query += " excluding " + ", ".join(self._allergy_terms())
+        documents, dropped = self._search_menu(search_query, filters, plan["k"])
+        if intent == "recommend":
+            before_allergy_filter = len(documents)
+            documents = self._filter_allergy_documents(documents)
+            if before_allergy_filter and not documents:
+                notes.append(
+                    "No recommended item matched the guest's allergy restrictions."
+                )
         self._remember(documents)
         if dropped:
             notes.append(_RELAXED_NOTE.format(dropped=", ".join(dropped)))
@@ -890,6 +979,7 @@ class Chatbot:
             plan = self._formulation_fallback(query)
         self.last_intent = str(plan["intent"])
         self.last_formulated_query = str(plan["formulated_query"])
+        self._update_allergies(plan)
         logger.debug("Plan: %s", plan)
 
         order_action_value = plan.get("order_action")
@@ -1018,6 +1108,9 @@ class Chatbot:
                     formulated_query=formulated_query_text,
                     context_note=context_note or "None",
                     current_order=json.dumps(self.order, ensure_ascii=False),
+                    user_profile=json.dumps(
+                        self.user_profile, ensure_ascii=False
+                    ),
                     retrieved_documents=retrieved_documents_text,
                 ),
             },

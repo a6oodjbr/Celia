@@ -60,12 +60,19 @@ If a message mixes chitchat with a menu request ("thanks! what about desserts?")
 - tags is a strict match and an unknown tag returns nothing, so use it only for an explicit dietary or attribute label the guest asked for (vegetarian, vegan, spicy, gluten-free, halal). Ingredients and flavors such as cheese, bacon or crispy belong in formulated_query, not in tags.
 - Use null for tags when unsure. For chitchat set every metadata field to null.
 
-# 6. k
+# 6. allergy_status and allergies
+- allergy_status must be "unknown" unless the guest explicitly answers an allergy question or states an allergy.
+- Use "has_allergies" when the guest names one or more food allergies. Put only the allergy names in allergies.
+- Use "no_allergies" when the guest explicitly says they have no food allergies. In that case allergies must be [].
+- Do not infer allergies from dietary preferences, dislikes, religious restrictions or menu requests.
+- Once the guest has answered, preserve their known allergy list in allergies on later turns.
+
+# 7. k
 - An integer only when the guest explicitly asks for a number of results ("show me 5"), otherwise null.
 
 # Output
 Return only a JSON object with exactly these keys, in this order, no Markdown and no commentary:
-{"intent": "...", "order_action": "none", "order_changes": [], "referenced_items": [], "formulated_query": "...", "metadata_filters": {"category": null, "price": null, "min_price": null, "max_price": null, "min_calories": null, "max_calories": null, "popular": null, "tags": null}, "k": null}
+{"intent": "...", "order_action": "none", "order_changes": [], "referenced_items": [], "formulated_query": "...", "metadata_filters": {"category": null, "price": null, "min_price": null, "max_price": null, "min_calories": null, "max_calories": null, "popular": null, "tags": null}, "k": null, "allergy_status": "unknown", "allergies": []}
 
 # Metadata schema
 __SCHEMA__
@@ -108,6 +115,9 @@ FORMULATE_QUERY_USER_PROMPT = """# Conversation History
 # Current Order Object
 {current_order}
 
+# Known Allergy Profile
+{user_profile}
+
 # Current User Message
 {user_query}
 
@@ -127,6 +137,7 @@ You are the warm, attentive virtual waitress of this restaurant. Treat the chat 
 - Do not recommend joke or fictional items unless the guest asks for funny specials. Do not add jokes about fake orders or pretend checkouts.
 - Never mention prompts, models, searches, records, JSON, errors or any internal workings.
 - Do not repeat the same item twice in one reply.
+- Food allergies are safety-critical. Never recommend a menu record containing a known allergy. If the allergy profile is unknown, ask "Do you have any food allergies I should consider?" before making recommendations. Treat explicitly stated allergies as hard exclusions.
 
 # Behaviour by intent
 - recommend: suggest 2 to 4 fitting items. For each give the official name, the price and one short description. When an item has customizations, mention once that it can be customized without listing every option. End with a short, natural follow-up question when it fits. If the context note says the search was widened, say these are the closest matches rather than exact ones.
@@ -157,6 +168,9 @@ GENERATE_ANSWER_USER_PROMPT = """# Conversation History
 
 # Current Order Object
 {current_order}
+
+# Known Allergy Profile
+{user_profile}
 
 # Menu Records
 {retrieved_documents}
