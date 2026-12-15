@@ -5,10 +5,15 @@
 3. Copy `.env.example` to `.env` and fill in the project URL and service-role key.
 4. Run `python main.py`.
 
+The CLI asks for a user ID. When the guest explicitly submits a non-empty
+order, the app saves the user ID and item snapshots (name, quantity, and
+customizations) to `public.orders` and `public.order_items` before confirming
+the order. Run `menu.sql` again on an existing project to create these tables
+and the atomic `create_order` function.
+
 `src/infrastructure/database/reset.sql` is an optional destructive teardown
-script. It removes only the menu table, pipeline-run table, and matching RPC
-created by this project; it does not remove the shared `vector` extension or
-unrelated Supabase objects.
+script. It removes the menu, pipeline-run, and order tables plus project RPCs;
+it does not remove the shared extensions or unrelated Supabase objects.
 
 The scraper writes the processed menu to `data/main/menu.json`. When the
 required environment variables are present, it also embeds the processed menu items

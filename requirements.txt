@@ -6,3 +6,5 @@ python-dotenv>=1.0,<2
 groq>=0.31,<1
 sentence-transformers[image]>=6.1.0,<7
 pillow>=11.0,<13
+fastapi>=0.115,<1
+uvicorn[standard]>=0.32,<1

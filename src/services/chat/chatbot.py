@@ -13,6 +13,7 @@ from groq import Groq
 from src.config.settings import settings
 from src.dtos.chat_history import ChatHistory
 from src.services.supabase.retrieval import retrieve_menu
+from src.services.supabase.orders import save_order
 from src.services.chat.prompts import (
     FORMULATE_QUERY_SYSTEM_PROMPT,
     FORMULATE_QUERY_USER_PROMPT,
@@ -28,6 +29,13 @@ logger = logging.getLogger(__name__)
 class OrderItem(TypedDict):
     name: str
     quantity: int
+    customizations: list[str]
+
+
+class OrderChange(TypedDict):
+    action: Literal["add", "set_quantity", "remove", "set_customizations"]
+    name: str
+    quantity: int | None
     customizations: list[str]
 
 
@@ -134,19 +142,35 @@ def _plan_response_schema() -> dict[str, object]:
         "properties": {
             "intent": {"type": "string", "enum": list(INTENTS)},
             "order_action": {"type": "string", "enum": ["none", "update", "submit"]},
-            "order_items": {
+            "order_changes": {
                 "type": "array",
                 "items": {
                     "type": "object",
                     "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "add",
+                                "set_quantity",
+                                "remove",
+                                "set_customizations",
+                            ],
+                        },
                         "name": {"type": "string"},
-                        "quantity": {"type": "integer", "minimum": 1},
+                        "quantity": _nullable_schema(
+                            {"type": "integer", "minimum": 1}
+                        ),
                         "customizations": {
                             "type": "array",
                             "items": {"type": "string"},
                         },
                     },
-                    "required": ["name", "quantity", "customizations"],
+                    "required": [
+                        "action",
+                        "name",
+                        "quantity",
+                        "customizations",
+                    ],
                     "additionalProperties": False,
                 },
             },
@@ -163,7 +187,7 @@ def _plan_response_schema() -> dict[str, object]:
         "required": [
             "intent",
             "order_action",
-            "order_items",
+            "order_changes",
             "referenced_items",
             "formulated_query",
             "metadata_filters",
@@ -260,22 +284,27 @@ def _clean_filters(raw: object) -> dict[str, object]:
     return clean
 
 
-def _clean_order_items(raw: object) -> list[OrderItem] | None:
+def _clean_order_changes(raw: object) -> list[OrderChange] | None:
     if not isinstance(raw, list):
         return None
-    clean: list[OrderItem] = []
-    for item in raw:
-        if not isinstance(item, dict):
+    clean: list[OrderChange] = []
+    for change in raw:
+        if not isinstance(change, dict):
             return None
-        name = item.get("name")
-        quantity = item.get("quantity")
-        customizations = item.get("customizations")
+        action = change.get("action")
+        name = change.get("name")
+        quantity = change.get("quantity")
+        customizations = change.get("customizations")
         if (
-            not isinstance(name, str)
+            not isinstance(action, str)
+            or action not in {
+                "add",
+                "set_quantity",
+                "remove",
+                "set_customizations",
+            }
+            or not isinstance(name, str)
             or not name.strip()
-            or isinstance(quantity, bool)
-            or not isinstance(quantity, int)
-            or quantity <= 0
             or not isinstance(customizations, list)
             or any(
                 not isinstance(value, str) or not value.strip()
@@ -283,8 +312,18 @@ def _clean_order_items(raw: object) -> list[OrderItem] | None:
             )
         ):
             return None
+        needs_quantity = action in {"add", "set_quantity"}
+        if needs_quantity and (
+            isinstance(quantity, bool)
+            or not isinstance(quantity, int)
+            or quantity <= 0
+        ):
+            return None
+        if not needs_quantity and quantity is not None:
+            return None
         clean.append(
             {
+                "action": action,
                 "name": name.strip(),
                 "quantity": quantity,
                 "customizations": [
@@ -313,6 +352,8 @@ class Chatbot:
         api_key: str | None = None,
         model: str | None = None,
         client: Groq | None = None,
+        user_id: str | None = None,
+        order_saver: Callable[[str, list[OrderItem]], str] | None = None,
     ) -> None:
         self.api_key = api_key if api_key is not None else settings.groq_api_key
         self.model = model if model is not None else settings.groq_model
@@ -323,6 +364,9 @@ class Chatbot:
                 )
             client = Groq(api_key=self.api_key)
         self.client = client
+        self.user_id = user_id.strip() if isinstance(user_id, str) else None
+        self.order_saver = order_saver or save_order
+        self.order_id: str | None = None
         self.history = ChatHistory()
         self.order: OrderState = {"status": "draft", "items": []}
         self.last_intent: str | None = None
@@ -529,18 +573,20 @@ class Chatbot:
             "submit",
         }:
             order_action = "none"
-        order_items = _clean_order_items(result.get("order_items"))
-        if order_action in {"update", "submit"} and order_items is None:
+        order_changes = _clean_order_changes(result.get("order_changes"))
+        if order_action == "update" and not order_changes:
+            order_action = "none"
+        if order_action == "submit" and order_changes is None:
             order_action = "none"
         if intent != "order":
             order_action = "none"
         if order_action == "none":
-            order_items = []
+            order_changes = []
 
         return {
             "intent": intent,
             "order_action": order_action,
-            "order_items": order_items or [],
+            "order_changes": order_changes or [],
             "referenced_items": referenced_items,
             "formulated_query": formulated_query,
             "metadata_filters": filters,
@@ -727,6 +773,85 @@ class Chatbot:
 
         return tuple(name for _, name in sorted(enumerate(unique), key=position))
 
+    def _apply_order_changes(self, changes: list[OrderChange]) -> None:
+        items = self.order["items"]
+        for change in changes:
+            name_key = _normalize_name(change["name"])
+            matching_indices = [
+                index
+                for index, item in enumerate(items)
+                if _normalize_name(item["name"]) == name_key
+            ]
+            action = change["action"]
+            if action == "add":
+                quantity = change["quantity"]
+                if quantity is None:
+                    continue
+                existing = next(
+                    (
+                        item
+                        for item in items
+                        if _normalize_name(item["name"]) == name_key
+                        and item["customizations"] == change["customizations"]
+                    ),
+                    None,
+                )
+                if existing is not None:
+                    existing["quantity"] += quantity
+                else:
+                    items.append(
+                        {
+                            "name": change["name"],
+                            "quantity": quantity,
+                            "customizations": list(change["customizations"]),
+                        }
+                    )
+            elif action == "set_quantity" and matching_indices:
+                quantity = change["quantity"]
+                if quantity is not None:
+                    items[matching_indices[-1]]["quantity"] = quantity
+            elif action == "remove":
+                items[:] = [
+                    item
+                    for item in items
+                    if _normalize_name(item["name"]) != name_key
+                ]
+            elif action == "set_customizations" and matching_indices:
+                items[matching_indices[-1]]["customizations"] = list(
+                    change["customizations"]
+                )
+
+    def _resolve_vague_order_reference(
+        self, query: str, changes: list[OrderChange]
+    ) -> list[OrderChange]:
+        if not re.search(r"\b(?:that one|the one|it)\b", query, re.IGNORECASE):
+            return changes
+        if not self.history.entries:
+            return changes
+        query_key = _normalize_name(query)
+        known_names = [
+            item["name"] for item in self.order["items"]
+        ] + [
+            name
+            for entry in self.history.entries
+            for name in entry.menu_items
+        ]
+        if any(
+            _normalize_name(name) in query_key
+            for name in known_names
+            if _normalize_name(name)
+        ):
+            return changes
+        recent_items = list(
+            dict.fromkeys(self.history.entries[-1].menu_items)
+        )
+        if len(recent_items) != 1:
+            return changes
+        return [
+            {**change, "name": recent_items[0]}
+            for change in changes
+        ]
+
     @staticmethod
     def _order_confirmation(items: list[OrderItem], query: str) -> str:
         summary = "; ".join(
@@ -771,14 +896,28 @@ class Chatbot:
         order_action = (
             order_action_value if isinstance(order_action_value, str) else "none"
         )
-        order_items = _clean_order_items(plan.get("order_items")) or []
+        order_changes = _clean_order_changes(plan.get("order_changes")) or []
+        order_changes = self._resolve_vague_order_reference(
+            query, order_changes
+        )
+        if order_changes:
+            plan = dict(plan)
+            plan["order_changes"] = order_changes
+            referenced_items = list(
+                dict.fromkeys(change["name"] for change in order_changes)
+            )
+            plan["referenced_items"] = referenced_items
+            plan["formulated_query"] = ", ".join(referenced_items)
+            self.last_formulated_query = str(plan["formulated_query"])
         if order_action == "update":
-            self.order = {"status": "draft", "items": order_items}
+            self._apply_order_changes(order_changes)
+            self.order["status"] = "draft"
         elif order_action == "submit":
-            if order_items:
-                self.order["items"] = order_items
+            self._apply_order_changes(order_changes)
             current_items = list(self.order["items"])
             if current_items:
+                if self.user_id:
+                    self.order_id = self.order_saver(self.user_id, current_items)
                 self.order["status"] = "submitted"
                 self.last_retrieval_skipped = True
                 answer = self._order_confirmation(current_items, query)

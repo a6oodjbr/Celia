@@ -9,6 +9,7 @@ from src.services.supabase.indexing import (
     sync_foods_to_supabase,
 )
 from src.services.supabase.retrieval import retrieve_menu
+from src.services.supabase.orders import save_order
 
 __all__ = [
     "check_supabase_connection",
@@ -16,4 +17,5 @@ __all__ = [
     "is_supabase_configured",
     "retrieve_menu",
     "sync_foods_to_supabase",
+    "save_order",
 ]

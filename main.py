@@ -1,13 +1,18 @@
-"""Run an interactive Dine Agent chat session."""
+"""Run the Dine Agent API, or the legacy interactive chat session."""
+
+from src.api.main import app
 
 from src.services.chat import Chatbot
 from src.services.supabase.embeddings import warm_up_model
 
 
 if __name__ == "__main__":
+    user_id = input("User ID: ").strip()
+    if not user_id:
+        raise SystemExit("A user ID is required to submit an order.")
     print("Loading the menu... one moment, please.")
     warm_up_model()
-    chatbot = Chatbot()
+    chatbot = Chatbot(user_id=user_id)
     print("\nWelcome to Dine Agent! I’m here to help you choose something delicious.")
     print("Tell me what you’re in the mood for, or ask me about any menu item.")
     print("Type 'exit' or 'quit' whenever you’d like to leave.\n")
