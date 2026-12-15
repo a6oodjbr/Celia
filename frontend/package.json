@@ -1,0 +1,33 @@
+{
+  "name": "figma-make-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:customer": "vite --mode customer --host 127.0.0.1 --port 5173",
+    "dev:admin": "vite --mode admin --host 127.0.0.1 --port 5174",
+    "build": "vite build",
+    "build:customer": "vite build --mode customer",
+    "build:admin": "vite build --mode admin",
+    "preview": "vite preview",
+    "preview:customer": "vite preview --mode customer --host 127.0.0.1 --port 5173",
+    "preview:admin": "vite preview --mode admin --host 127.0.0.1 --port 5174",
+    "format": "oxfmt"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "oxfmt": "^0.76.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.0",
+    "vite": "^8.1.7"
+  }
+}
