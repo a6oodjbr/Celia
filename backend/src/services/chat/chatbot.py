@@ -700,7 +700,13 @@ class Chatbot:
     def _update_allergies(self, plan: dict[str, object]) -> None:
         status = plan.get("allergy_status")
         if status == "has_allergies":
-            allergies = list(plan.get("allergies", []))
+            current = self._allergy_terms()
+            reported = [
+                allergy
+                for allergy in plan.get("allergies", [])
+                if isinstance(allergy, str) and allergy.strip()
+            ]
+            allergies = list(dict.fromkeys([*current, *reported]))
             self.user_profile["allergies"] = allergies
             self.user_profile["allergies_confirmed"] = bool(allergies)
         elif status == "no_allergies":

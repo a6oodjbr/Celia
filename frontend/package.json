@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:customer": "vite --mode customer --host 127.0.0.1 --port 5173",
-    "dev:admin": "vite --mode admin --host 127.0.0.1 --port 5174",
+    "dev:customer": "vite --mode customer --host 127.0.0.1 --port 5173 --bypass-lock",
+    "dev:admin": "vite --mode admin --host 127.0.0.1 --port 5174 --bypass-lock",
+    "dev:all": "node scripts/dev-both.mjs",
     "build": "vite build",
     "build:customer": "vite build --mode customer",
     "build:admin": "vite build --mode admin",

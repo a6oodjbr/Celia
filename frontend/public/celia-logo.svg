@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Celia">
+  <circle cx="50" cy="50" r="46" fill="#fbf7f2" stroke="#a8565d" stroke-width="3"/>
+  <path d="M67 29c-8-7-20-9-30-4-13 6-19 20-15 33 4 13 17 22 31 21 9 0 17-4 23-11" fill="none" stroke="#a8565d" stroke-width="7" stroke-linecap="round"/>
+  <path d="m69 15 2.5 7.5L79 25l-7.5 2.5L69 35l-2.5-7.5L59 25l7.5-2.5Z" fill="#a8565d"/>
+</svg>

@@ -7,8 +7,11 @@ type BackendMenuItem = {
   category?: string;
   description?: string;
   price?: number | string;
+  calories?: number | string;
   image?: string;
+  ingredients?: unknown;
   tags?: unknown;
+  customizations?: unknown;
   popular?: boolean;
 };
 
@@ -24,7 +27,7 @@ const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
 };
 
 export async function getMenu(): Promise<MenuItem[]> {
-  const rows = await request<BackendMenuItem[]>("/api/menu");
+  const rows = await request<BackendMenuItem[]>("/api/menu/items");
   return rows.map((item, index) => ({
     id: index + 1,
     name: item.name || "Menu item",
@@ -32,9 +35,13 @@ export async function getMenu(): Promise<MenuItem[]> {
     description: item.description || "",
     descriptionAr: item.description || "",
     price: Number(item.price || 0),
+    calories: Number(item.calories || 0),
     category: item.category || "Other",
     image: item.image || "/assets/celia-salmon.png",
+    ingredients: Array.isArray(item.ingredients) ? item.ingredients.map(String) : [],
     tags: Array.isArray(item.tags) ? item.tags.map(String) : [],
+    customizations: Array.isArray(item.customizations) ? item.customizations : [],
+    popular: Boolean(item.popular),
     available: true,
     rating: item.popular ? 4.9 : 4.5,
     time: "15 min",

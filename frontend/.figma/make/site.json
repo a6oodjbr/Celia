@@ -1,1 +1,8 @@
-{}
+{
+  "title": "Celia",
+  "description": "A smarter dining experience",
+  "language": "en",
+  "icons": {
+    "icon": "/celia-logo.svg"
+  }
+}

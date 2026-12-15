@@ -7,6 +7,8 @@ npm run dev:customer  # http://127.0.0.1:5173
 npm run dev:admin     # http://127.0.0.1:5174
 ```
 
+To start both isolated UIs with one command, run `npm run dev:all`.
+
 The customer and admin builds use separate Vite modes, so each port always
 opens its intended UI. Use `npm run build:customer` and `npm run build:admin`
 to create production builds for each UI.

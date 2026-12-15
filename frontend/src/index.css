@@ -99,6 +99,18 @@
   font-size: 26px;
   background: color-mix(in srgb, var(--surface) 85%, transparent);
 }
+.brand-logo {
+  width: 43px;
+  height: 43px;
+  flex: none;
+}
+.brand-mark {
+  border-color: transparent;
+  background: url("/celia-logo.svg") center / contain no-repeat;
+}
+.brand-mark > * {
+  display: none;
+}
 .brand-mark i {
   position: absolute;
   right: -2px;
@@ -480,6 +492,43 @@
 .food-meta span:first-child svg {
   color: #c39b4a;
   fill: #c39b4a;
+}
+.food-meta span {
+  text-transform: capitalize;
+}
+.popular-meta {
+  color: var(--rose-dark);
+  font-weight: 700;
+}
+.food-ingredients {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+  margin-top: 9px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.food-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 10px;
+}
+.food-tags span {
+  padding: 4px 7px;
+  border-radius: 10px;
+  color: var(--rose-dark);
+  background: var(--soft);
+  font-size: 8px;
+  font-weight: 700;
+}
+.customization-note {
+  display: block;
+  color: var(--rose-dark);
+  font-size: 9px;
+  margin-top: 9px;
 }
 .food-info h3 {
   font: 600 20px "Playfair Display";
@@ -2478,5 +2527,113 @@ td:first-child small {
   }
   .lily-button span {
     grid-row: auto;
+  }
+}
+
+/* Small-screen layout hardening */
+@media (max-width: 760px) {
+  .customer-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .customer-header .brand {
+    min-width: 0;
+  }
+  .customer-header .brand-name {
+    font-size: 22px;
+  }
+  .header-actions {
+    gap: 6px;
+  }
+  .customer-main {
+    width: min(100% - 24px, 620px);
+    padding-top: 30px;
+  }
+  .discover-row,
+  .page-toolbar {
+    flex-wrap: wrap;
+  }
+  .search-box,
+  .admin-search {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+  .section-heading {
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .food-info h3 {
+    font-size: 19px;
+  }
+  .food-info p {
+    min-height: 0;
+  }
+  .chat-popup {
+    max-width: calc(100vw - 20px);
+  }
+  .admin-main {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .admin-header {
+    min-width: 0;
+  }
+  .admin-header > div:first-child,
+  .admin-header h1 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .panel,
+  .orders-panel,
+  .customer-list {
+    overflow-x: auto;
+  }
+  .panel > table,
+  .orders-panel table,
+  .customer-list table {
+    min-width: 620px;
+  }
+  .order-drawer,
+  .edit-item-modal {
+    width: min(100% - 20px, 560px);
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 440px) {
+  .customer-header {
+    padding-inline: 12px;
+  }
+  .customer-header .brand-name {
+    font-size: 20px;
+  }
+  .customer-main {
+    width: calc(100% - 20px);
+  }
+  .welcome h1 {
+    font-size: clamp(35px, 12vw, 42px);
+  }
+  .food-img {
+    height: 205px;
+  }
+  .admin-shell {
+    grid-template-columns: 58px minmax(0, 1fr);
+  }
+  .admin-sidebar {
+    width: 58px;
+    padding-inline: 6px;
+  }
+  .admin-header {
+    height: 68px;
+    padding-inline: 12px;
+  }
+  .dashboard-content,
+  .page-content {
+    padding-inline: 10px;
+  }
+  .metric-grid article {
+    min-width: 0;
   }
 }
