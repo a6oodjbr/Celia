@@ -7,6 +7,7 @@ export type Order = {
   total: number;
   status: string;
   time: string;
+  orderItems: { name: string; quantity: number; customizations: string[] }[];
 };
 
 export type Customer = {

@@ -3,7 +3,7 @@ import { Icon } from "../../components/Icon";
 import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
 import type { MenuItem } from "../../types/menu";
-import { askLily as askLilyApi } from "../../services/api";
+import { askLily as askLilyApi, cancelOrder, getOrderHistory, getOrderWebSocketUrl, submitOrder, updateOrder, type CustomerOrder } from "../../services/api";
 
 type ChatRecommendation = {
   name: string;
@@ -243,6 +243,15 @@ export function CustomerApp({
   const [page, setPage] = useState(1);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [editingLineId, setEditingLineId] = useState<string | null>(null);
+  const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
+  const [orders, setOrders] = useState<CustomerOrder[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersTab, setOrdersTab] = useState<"current" | "previous">("current");
+  const [menuTab, setMenuTab] = useState<"menu" | "favorites">("menu");
+  const [favoriteIds, setFavoriteIds] = useState<number[]>(() => {
+    try { return JSON.parse(localStorage.getItem("celia-favorites") || "[]") as number[]; } catch { return []; }
+  });
+  const [orderNotification, setOrderNotification] = useState("");
   const [selectedQuantity, setSelectedQuantity] = useState(1);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
     {
@@ -255,6 +264,63 @@ export function CustomerApp({
   ]);
   const [typing, setTyping] = useState(false);
   const [customizationSelections, setCustomizationSelections] = useState<Record<string, string[]>>({});
+  const userId = `customer-table-${table}`;
+  const sessionId = `table-${table}`;
+  const refreshOrders = async (showLoading = true) => {
+    if (showLoading) setOrdersLoading(true);
+    try {
+      const history = await getOrderHistory(userId);
+      setOrders(history);
+      return history;
+    } catch (error) {
+      console.error(error);
+      return [] as CustomerOrder[];
+    } finally {
+      if (showLoading) setOrdersLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void refreshOrders();
+    let socket: WebSocket | null = null;
+    let reconnectTimer = 0;
+    let disposed = false;
+    const connect = () => {
+      if (disposed) return;
+      socket = new WebSocket(getOrderWebSocketUrl(`/api/orders/ws/${encodeURIComponent(userId)}`));
+      socket.onmessage = (event) => {
+        try {
+          const message = JSON.parse(event.data) as { type?: string; order?: CustomerOrder };
+          if (message.type !== "order.updated" || !message.order) return;
+          setOrders((current) => {
+            const previous = current.find((order) => order.id === message.order?.id);
+            const next = message.order!;
+            if (previous && previous.status !== next.status) {
+              const label = next.status === "submitted" ? "Confirmed" : next.status[0].toUpperCase() + next.status.slice(1);
+              setOrderNotification(`Your order is now ${label}.`);
+              window.setTimeout(() => setOrderNotification(""), 5000);
+            }
+            return [next, ...current.filter((order) => order.id !== next.id)];
+          });
+        } catch (error) {
+          console.error("Invalid order realtime event", error);
+        }
+      };
+      socket.onclose = () => {
+        if (!disposed) reconnectTimer = window.setTimeout(connect, 2000);
+      };
+    };
+    connect();
+    return () => {
+      disposed = true;
+      window.clearTimeout(reconnectTimer);
+      socket?.close();
+    };
+  }, [userId]);
+
+  useEffect(() => {
+    localStorage.setItem("celia-favorites", JSON.stringify(favoriteIds));
+  }, [favoriteIds]);
 
   useEffect(() => {
     if (!selected) {
@@ -307,6 +373,7 @@ export function CustomerApp({
         ...item.tags,
       ].join(" ").toLowerCase();
       return (
+        (menuTab === "menu" || favoriteIds.includes(item.id)) &&
         (category === "All" || item.category === category) &&
         (!search || searchableText.includes(search)) &&
         (!popularOnly || item.popular) &&
@@ -322,7 +389,7 @@ export function CustomerApp({
       if (sortBy === "name") return a.name.localeCompare(b.name);
       return 0;
     });
-  }, [category, maxPrice, menuItems, minPrice, popularOnly, query, sortBy]);
+  }, [category, favoriteIds, maxPrice, menuItems, menuTab, minPrice, popularOnly, query, sortBy]);
   useEffect(() => {
     if (!categories.includes(category)) setCategory("All");
   }, [categories, category]);
@@ -361,6 +428,22 @@ export function CustomerApp({
       }
       return [...current, { id: lineId, itemId, quantity: Math.min(100, quantity), customizations: selections }];
     });
+  };
+  const placeOrder = async () => {
+    if (!count) return;
+    const items = cart.flatMap((line) => {
+      const item = menuItems.find((entry) => entry.id === line.itemId);
+      return item ? [{ name: item.name, quantity: line.quantity, customizations: Object.values(line.customizations).flat() }] : [];
+    });
+    try {
+      if (editingOrderId) await updateOrder(userId, editingOrderId, items);
+      else await submitOrder(userId, sessionId, items);
+      await refreshOrders();
+      setConfirmed(true);
+    } catch (error) {
+      console.error(error);
+      window.alert("We could not save this order. Please try again.");
+    }
   };
   const updateCartLineQuantity = (lineId: string, change: number) => {
     setCart((current) => current.flatMap((line) => {
@@ -431,9 +514,12 @@ export function CustomerApp({
     <div className="customer-shell">
       <header className="customer-header">
         <Logo />
-        <nav className="customer-nav">
+        <nav className="customer-nav" onClick={(event) => {
+          if ((event.target as HTMLElement).textContent?.trim() === "Menu") setMenuTab("menu");
+        }}>
+          <button className={`nav-link ${menuTab === "favorites" ? "active" : ""}`} onClick={() => setMenuTab("favorites")}>Favorites{favoriteIds.length ? ` (${favoriteIds.length})` : ""}</button>
           <button className="nav-link active">{lang === "ar" ? "القائمة" : "Menu"}</button>
-          <button className="nav-link" onClick={() => setOrdersOpen(true)}>
+           <button className="nav-link" onClick={() => { setOrdersOpen(true); void refreshOrders(); }}>
             {lang === "ar" ? "طلباتي" : "My orders"}
           </button>
         </nav>
@@ -452,6 +538,8 @@ export function CustomerApp({
           </button>
         </div>
       </header>
+
+      {orderNotification && <div className="order-notification">{orderNotification}</div>}
 
       <main className="customer-main">
         <section className="welcome">
@@ -642,7 +730,10 @@ export function CustomerApp({
                 }
               }}
             >
-              <button className="heart-btn" onClick={(event) => event.stopPropagation()}>
+              <button className={`heart-btn ${favoriteIds.includes(item.id) ? "active" : ""}`} onClick={(event) => {
+                event.stopPropagation();
+                setFavoriteIds((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]);
+              }} aria-label={favoriteIds.includes(item.id) ? "Remove from favorites" : "Add to favorites"}>
                 <Icon name="heart" size={18} />
               </button>
               <div
@@ -879,11 +970,12 @@ export function CustomerApp({
                 </div>
                 <button
                   className="primary-btn"
-                  onClick={() => {
+                   onClick={() => {
                     setConfirmed(false);
                     setCart([]);
                     setCartOpen(false);
                     setOrdersOpen(true);
+                     void refreshOrders();
                   }}
                 >
                   Track my order
@@ -948,7 +1040,7 @@ export function CustomerApp({
                 <button
                   className="primary-btn"
                   disabled={!count}
-                  onClick={() => setConfirmed(true)}
+                   onClick={() => void placeOrder()}
                 >
                   Place order <Icon name="arrow" size={18} />
                 </button>
@@ -1034,51 +1126,58 @@ export function CustomerApp({
               </button>
             </div>
             <div className="order-tabs">
-              <button className="active">Current</button>
-              <button>Previous</button>
+              <button className={ordersTab === "current" ? "active" : ""} onClick={() => setOrdersTab("current")}>Current</button>
+              <button className={ordersTab === "previous" ? "active" : ""} onClick={() => setOrdersTab("previous")}>Previous</button>
             </div>
-            <div className="current-order">
+            {ordersLoading && <p>Loading orders…</p>}
+            {ordersTab === "current" && orders[0] && <div className="current-order">
               <div className="order-top">
                 <span>
                   <small>ORDER</small>
-                  <b>#CL-1049</b>
+                  <b>#{orders[0]?.id.slice(0, 8).toUpperCase() || "—"}</b>
                 </span>
-                <span className="status preparing">Preparing</span>
+                <span className={`status ${orders[0].status}`}>{orders[0].status === "submitted" ? "Confirmed" : orders[0].status}</span>
               </div>
-              <div className="order-progress">
-                <i className="done"></i>
-                <i className="done"></i>
-                <i className="active"></i>
-                <i></i>
-              </div>
-              <div className="progress-labels">
+              {orders[0].status !== "cancelled" && <div className="order-progress">
+                {["submitted", "preparing", "ready", "completed"].map((step, index) => {
+                  const currentStep = ["submitted", "preparing", "ready", "completed"].indexOf(orders[0].status);
+                  return <i key={step} className={index < currentStep ? "done" : index === currentStep ? "active" : ""}></i>;
+                })}
+              </div>}
+              {orders[0].status !== "cancelled" && <div className="progress-labels">
                 <span>Confirmed</span>
                 <span>Preparing</span>
                 <span>Ready</span>
-              </div>
+                <span>Completed</span>
+              </div>}
               <div className="order-summary">
-                <span>
-                  Rose Harissa Salmon ? 2<br />
-                  Celia Citrus Fizz ? 1
-                </span>
+                <span>{orders[0].order_items.map((item) => <span key={item.id ?? item.name}>{item.name} × {item.quantity}<br /></span>)}</span>
                 <b>$ 220</b>
               </div>
               <div className="order-actions">
-                <button>Modify order</button>
-                <button className="danger">Cancel order</button>
+                <button disabled={orders[0].status !== "submitted"} onClick={() => {
+                  const order = orders[0];
+                  if (!order) return;
+                  const lines = order.order_items.map((orderItem) => {
+                    const item = menuItems.find((entry) => entry.name === orderItem.name);
+                    return item ? { id: customizationKey(item.id, {}), itemId: item.id, quantity: orderItem.quantity, customizations: {} } : null;
+                  }).filter((line): line is CartLine => Boolean(line));
+                  setCart(lines); setEditingOrderId(order.id); setOrdersOpen(false); setCartOpen(true);
+                }}>Modify order</button>
+                <button className="danger" disabled={orders[0].status !== "submitted"} onClick={() => {
+                  const order = orders[0];
+                  if (order) void cancelOrder(userId, order.id).then(() => refreshOrders());
+                }}>Cancel order</button>
               </div>
-            </div>
-            <h3 className="history-title">Previous orders</h3>
-            {[
-              { id: "#CL-1039", date: "22 May", total: 178 },
-              { id: "#CL-1021", date: "14 May", total: 126 },
-            ].map((o) => (
+            </div>}
+            {ordersTab === "previous" && <h3 className="history-title">Previous orders</h3>}
+            {ordersTab === "previous" && orders.slice(1).map((o) => (
               <div className="history-row" key={o.id}>
                 <span>
                   <b>{o.id}</b>
-                  <small>{o.date} ? 3 items</small>
+                  <small>{new Date(o.submitted_at).toLocaleDateString()} · {o.order_items.length} items</small>
                 </span>
-                <strong>$ {o.total}</strong>
+                <strong>{o.status}</strong>
                 <button
                   onClick={() => {
                     const item = menuItems.find((entry) => entry.id === 3);

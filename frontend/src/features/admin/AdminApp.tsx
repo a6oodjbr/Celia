@@ -6,6 +6,8 @@ import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
 import type { Customer, Order } from "../../types/admin";
 import type { MenuItem } from "../../types/menu";
+import { adminUpdateOrderItems, getAllOrders, getOrderWebSocketUrl, updateOrderStatus, type CustomerOrder } from "../../services/api";
+import QRCode from "qrcode";
 
 const adminNav = [
   ["home", "Overview"],
@@ -14,6 +16,20 @@ const adminNav = [
   ["qr", "QR & tables"],
   ["users", "Customers"],
 ] as [IconName, string][];
+
+function mapAdminOrder(order: CustomerOrder): Order {
+  return {
+    id: order.id,
+    table: Number(order.user_id.match(/table-(\d+)/)?.[1] || 0),
+    customer: order.user_id,
+    phone: "—",
+    items: order.order_items.map((item) => `${item.name} × ${item.quantity}`).join(", "),
+    total: 0,
+    status: order.status === "submitted" ? "Confirmed" : order.status.charAt(0).toUpperCase() + order.status.slice(1),
+    time: new Date(order.submitted_at).toLocaleString(),
+    orderItems: order.order_items,
+  };
+}
 
 export function AdminApp({
   lang,
@@ -35,12 +51,85 @@ export function AdminApp({
   const [menuList, setMenuList] = useState(menuItems);
   const [itemEditor, setItemEditor] = useState<MenuItem | null>(null);
   const [notice, setNotice] = useState("");
+  const [editingOrder, setEditingOrder] = useState(false);
+  const [editingOrderItems, setEditingOrderItems] = useState<Order["orderItems"]>([]);
   useEffect(() => setMenuList(menuItems), [menuItems]);
-  const updateStatus = (id: string, status: string) => {
-    setOrderList((list) => list.map((o) => (o.id === id ? { ...o, status } : o)));
-    setSelectedOrder((o) => (o?.id === id ? { ...o, status } : o));
-    setNotice(`${id} updated to ${status}`);
-    setTimeout(() => setNotice(""), 2200);
+  useEffect(() => {
+    setEditingOrder(false);
+    setEditingOrderItems(selectedOrder?.orderItems || []);
+  }, [selectedOrder?.id]);
+  const loadOrders = () => getAllOrders().then((rows) => {
+    const mapped = rows.map((order) => ({
+      id: order.id,
+      table: Number(order.user_id.match(/table-(\d+)/)?.[1] || 0),
+      customer: order.user_id,
+      phone: "—",
+      items: order.order_items.map((item) => `${item.name} × ${item.quantity}`).join(", "),
+      total: 0,
+      status: order.status === "submitted" ? "Confirmed" : order.status.charAt(0).toUpperCase() + order.status.slice(1),
+      time: new Date(order.submitted_at).toLocaleString(),
+      orderItems: order.order_items,
+    }));
+    setOrderList(mapped);
+    setSelectedOrder((current) => current ? mapped.find((order) => order.id === current.id) || current : current);
+  }).catch(console.error);
+  useEffect(() => {
+    void loadOrders();
+    let socket: WebSocket | null = null;
+    let reconnectTimer = 0;
+    let disposed = false;
+    const connect = () => {
+      if (disposed) return;
+      socket = new WebSocket(getOrderWebSocketUrl("/api/orders/ws/admin"));
+      socket.onmessage = (event) => {
+        try {
+          const message = JSON.parse(event.data) as { type?: string; order?: CustomerOrder };
+          if (message.type !== "order.updated" || !message.order) return;
+          const mapped = mapAdminOrder(message.order);
+          setOrderList((list) => [mapped, ...list.filter((order) => order.id !== mapped.id)]);
+          setSelectedOrder((current) => current?.id === mapped.id ? mapped : current);
+        } catch (error) {
+          console.error("Invalid order realtime event", error);
+        }
+      };
+      socket.onclose = () => {
+        if (!disposed) reconnectTimer = window.setTimeout(connect, 2000);
+      };
+    };
+    connect();
+    return () => {
+      disposed = true;
+      window.clearTimeout(reconnectTimer);
+      socket?.close();
+    };
+  }, []);
+  const updateStatus = async (id: string, status: string) => {
+    try {
+      const updated = await updateOrderStatus(id, status === "Confirmed" ? "submitted" : status.toLowerCase());
+      const nextStatus = updated.status === "submitted" ? "Confirmed" : updated.status.charAt(0).toUpperCase() + updated.status.slice(1);
+      setOrderList((list) => list.map((o) => (o.id === id ? { ...o, status: nextStatus } : o)));
+      setSelectedOrder((o) => (o?.id === id ? { ...o, status: nextStatus } : o));
+      setNotice(`${id} updated to ${nextStatus}`);
+      setTimeout(() => setNotice(""), 2200);
+    } catch (error) {
+      console.error(error);
+      setNotice("Unable to update this order.");
+    }
+  };
+  const saveEditedOrder = async () => {
+    if (!selectedOrder || !editingOrderItems.length) return;
+    try {
+      const updated = await adminUpdateOrderItems(selectedOrder.id, editingOrderItems);
+      const mapped = mapAdminOrder(updated);
+      setOrderList((list) => list.map((order) => order.id === mapped.id ? mapped : order));
+      setSelectedOrder(mapped);
+      setEditingOrder(false);
+      setNotice("Order updated and sent to the customer.");
+      setTimeout(() => setNotice(""), 2500);
+    } catch (error) {
+      console.error(error);
+      setNotice("Unable to edit this order.");
+    }
   };
   return (
     <div className="admin-shell">
@@ -97,8 +186,7 @@ export function AdminApp({
             <button
               className="open-customer"
               onClick={() => {
-                window.history.pushState({}, "", "/?table=5");
-                window.location.reload();
+                window.location.href = customerUrl(5);
               }}
             >
               Customer view <Icon name="arrow" size={16} />
@@ -163,31 +251,32 @@ export function AdminApp({
             </div>
             <h3>Order items</h3>
             <div className="detail-items">
-              <div>
-                <img src={menuItems[0].image} />
-                <span>
-                  <b>Rose Harissa Salmon</b>
-                  <small>Medium spice ? No onions</small>
-                </span>
-                <strong>? 2</strong>
-              </div>
-              <div>
-                <img src={menuItems[4].image} />
-                <span>
-                  <b>Celia Citrus Fizz</b>
-                  <small>Less ice</small>
-                </span>
-                <strong>? 1</strong>
-              </div>
+              {(editingOrder ? editingOrderItems : selectedOrder.orderItems).map((item, index) => (
+                <div key={`${item.name}-${index}`}>
+                  <img src={menuItems.find((menuItem) => menuItem.name === item.name)?.image || "/assets/celia-salmon.png"} />
+                  <span>
+                    <b>{item.name}</b>
+                    <small>{item.customizations?.join(", ") || "No customizations"}</small>
+                  </span>
+                  {editingOrder ? (
+                    <span className="admin-order-quantity">
+                      <button onClick={() => setEditingOrderItems((items) => items.map((entry, itemIndex) => itemIndex === index ? { ...entry, quantity: Math.max(1, entry.quantity - 1) } : entry))}>−</button>
+                      <strong>{item.quantity}</strong>
+                      <button onClick={() => setEditingOrderItems((items) => items.map((entry, itemIndex) => itemIndex === index ? { ...entry, quantity: Math.min(100, entry.quantity + 1) } : entry))}>+</button>
+                      <button className="remove-order-item" disabled={editingOrderItems.length <= 1} onClick={() => setEditingOrderItems((items) => items.filter((_, itemIndex) => itemIndex !== index))}>Remove</button>
+                    </span>
+                  ) : <strong>× {item.quantity}</strong>}
+                </div>
+              ))}
             </div>
             <label className="notes">
               <span>Special instructions</span>
-              <p>?Please serve the drinks first. One guest has a mild nut allergy.?</p>
+              <p>No special instructions</p>
             </label>
             <div className="status-editor">
               <span>Update status</span>
               <div>
-                {["Confirmed", "Preparing", "Ready", "Completed"].map((s) => (
+                {["Confirmed", "Preparing", "Ready", "Completed", "Cancelled"].map((s) => (
                   <button
                     className={selectedOrder.status === s ? "active" : ""}
                     onClick={() => updateStatus(selectedOrder.id, s)}
@@ -199,13 +288,18 @@ export function AdminApp({
               </div>
             </div>
             <div className="drawer-footer">
-              <button>
+              {editingOrder ? (
+                <>
+                  <button onClick={() => { setEditingOrder(false); setEditingOrderItems(selectedOrder.orderItems); }}>Discard</button>
+                  <button className="primary-small" onClick={() => void saveEditedOrder()}>Save changes</button>
+                </>
+              ) : <button disabled={selectedOrder.status === "Completed" || selectedOrder.status === "Cancelled"} onClick={() => setEditingOrder(true)}>
                 <Icon name="edit" size={17} />
                 Edit order
-              </button>
-              <button className="danger">
+              </button>}
+              <button className="danger" onClick={() => void updateStatus(selectedOrder.id, "Cancelled")}>
                 <Icon name="trash" size={17} />
-                Cancel order
+                Remove order
               </button>
             </div>
           </aside>
@@ -557,38 +651,86 @@ function MenuPage({
     </div>
   );
 }
+function customerUrl(table: number) {
+  const configuredUrl = import.meta.env.VITE_CUSTOMER_URL as string | undefined;
+  const baseUrl = configuredUrl || (
+    window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+      ? `${window.location.protocol}//${window.location.hostname}:5173`
+      : window.location.origin
+  );
+  return `${baseUrl.replace(/\/$/, "")}/?table=${table}`;
+}
+
+function TableQrCard({ table }: { table: number }) {
+  const [src, setSrc] = useState("");
+  const url = customerUrl(table);
+
+  useEffect(() => {
+    let cancelled = false;
+    QRCode.toDataURL(url, {
+      width: 240,
+      margin: 1,
+      errorCorrectionLevel: "M",
+      color: { dark: "#49383d", light: "#ffffff" },
+    }).then((dataUrl) => {
+      if (!cancelled) setSrc(dataUrl);
+    }).catch(console.error);
+    return () => { cancelled = true; };
+  }, [url]);
+
+  const download = () => {
+    if (!src) return;
+    const link = document.createElement("a");
+    link.href = src;
+    link.download = `celia-table-${String(table).padStart(2, "0")}-qr.png`;
+    link.click();
+  };
+
+  const print = () => {
+    if (!src) return;
+    const printWindow = window.open("", "_blank", "width=500,height=600");
+    if (!printWindow) return;
+    printWindow.document.write(`<!doctype html><title>Table ${table} QR code</title><style>body{font-family:Arial;text-align:center;padding:32px}img{width:320px;max-width:100%}</style><h1>Table ${table}</h1><img src="${src}" alt="QR code for table ${table}"><p>${url}</p>`);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.onafterprint = () => printWindow.close();
+    printWindow.print();
+  };
+
+  return (
+    <article className={table === 5 ? "active" : ""}>
+      <div className="qr-card-head">
+        <span>Table</span>
+        <b>{String(table).padStart(2, "0")}</b>
+        <i>{table === 5 ? "Occupied" : "Available"}</i>
+      </div>
+      <div className="qr-code">
+        {src ? <img src={src} alt={`QR code for table ${table}`} /> : <span>Generating…</span>}
+      </div>
+      <small>{url}</small>
+      <div>
+        <button onClick={download} disabled={!src}>
+          <Icon name="download" size={15} /> Download
+        </button>
+        <button onClick={print} disabled={!src}>Print</button>
+      </div>
+    </article>
+  );
+}
+
 function QrPage() {
+  const [tables, setTables] = useState(() => Array.from({ length: 12 }, (_, i) => i + 1));
   return (
     <div className="page-content">
       <div className="page-toolbar qr-toolbar">
         <div>
-          <p>12 dining tables</p>
+          <p>{tables.length} dining tables</p>
           <small>Each table has a unique ordering link</small>
         </div>
-        <button className="primary-small">+ Add table</button>
+        <button className="primary-small" onClick={() => setTables((all) => [...all, all.length + 1])}>+ Add table</button>
       </div>
       <div className="qr-grid">
-        {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-          <article key={n} className={n === 5 ? "active" : ""}>
-            <div className="qr-card-head">
-              <span>Table</span>
-              <b>{String(n).padStart(2, "0")}</b>
-              <i>{n === 5 ? "Occupied" : "Available"}</i>
-            </div>
-            <div className="fake-qr">
-              {Array.from({ length: 49 }).map((_, i) => (
-                <span key={i} className={(i * n + i * 3) % 5 < 2 ? "fill" : ""}></span>
-              ))}
-            </div>
-            <small>celia.ae/?table={n}</small>
-            <div>
-              <button>
-                <Icon name="download" size={15} /> Download
-              </button>
-              <button>Print</button>
-            </div>
-          </article>
-        ))}
+        {tables.map((table) => <TableQrCard key={table} table={table} />)}
       </div>
     </div>
   );

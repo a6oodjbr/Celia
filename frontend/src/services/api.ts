@@ -2,6 +2,12 @@ import type { MenuCustomization, MenuItem } from "../types/menu";
 
 const API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
+export function getOrderWebSocketUrl(path: string): string {
+  const url = new URL(`${API_URL}${path}`);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  return url.toString();
+}
+
 type BackendMenuItem = {
   name?: string;
   category?: string;
@@ -82,4 +88,35 @@ export async function askLily(payload: {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export type CustomerOrderItem = { id?: number; name: string; quantity: number; customizations: string[] };
+export type CustomerOrder = { id: string; user_id: string; status: string; submitted_at: string; order_items: CustomerOrderItem[] };
+
+export async function getOrderHistory(userId: string): Promise<CustomerOrder[]> {
+  return request<CustomerOrder[]>(`/api/orders/${encodeURIComponent(userId)}/history`);
+}
+export async function getAllOrders(): Promise<CustomerOrder[]> {
+  return request<CustomerOrder[]>("/api/orders");
+}
+export async function updateOrderStatus(orderId: string, status: string): Promise<CustomerOrder> {
+  return request<CustomerOrder>(`/api/orders/${encodeURIComponent(orderId)}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+export async function adminUpdateOrderItems(orderId: string, items: CustomerOrderItem[]): Promise<CustomerOrder> {
+  return request<CustomerOrder>(`/api/orders/${encodeURIComponent(orderId)}/items`, {
+    method: "PATCH",
+    body: JSON.stringify(items),
+  });
+}
+export async function updateOrder(userId: string, orderId: string, items: CustomerOrderItem[]): Promise<CustomerOrder> {
+  return request<CustomerOrder>(`/api/orders/${encodeURIComponent(userId)}/${encodeURIComponent(orderId)}`, { method: "PATCH", body: JSON.stringify(items) });
+}
+export async function cancelOrder(userId: string, orderId: string): Promise<void> {
+  await request<unknown>(`/api/orders/${encodeURIComponent(userId)}/${encodeURIComponent(orderId)}`, { method: "DELETE" });
+}
+export async function submitOrder(userId: string, sessionId: string, items: CustomerOrderItem[]) {
+  return request<{ order_id?: string }>(`/api/orders/${encodeURIComponent(userId)}/submit?session_id=${encodeURIComponent(sessionId)}`, { method: "POST", body: JSON.stringify(items) });
 }

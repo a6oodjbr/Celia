@@ -209,6 +209,7 @@
   display: flex;
   align-self: stretch;
   gap: 32px;
+  min-width: 0;
 }
 .nav-link {
   position: relative;
@@ -627,6 +628,25 @@
   color: #49383d;
   background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(6px);
+}
+.heart-btn.active {
+  color: var(--rose);
+  background: #fae8eb;
+}
+.order-notification {
+  position: fixed;
+  top: 88px;
+  left: 50%;
+  z-index: 50;
+  transform: translateX(-50%);
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
 }
 [dir="rtl"] .heart-btn {
   right: auto;
@@ -2583,19 +2603,24 @@ td:first-child small {
   color: #a96973;
   background: #fae8eb;
 }
-.fake-qr {
+.qr-code {
   width: 112px;
   height: 112px;
   margin: 15px auto 8px;
-  padding: 9px;
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: white;
   border: 1px solid #eee;
 }
-.fake-qr span.fill {
-  background: #49383d;
+.qr-code img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.qr-code span {
+  color: var(--muted);
+  font-size: 8px;
 }
 .qr-grid article > small {
   color: var(--muted);
@@ -2665,10 +2690,19 @@ td:first-child small {
 
 @media (max-width: 1050px) {
   .customer-header {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: auto 1fr auto;
   }
   .customer-nav {
+    display: flex;
+    gap: 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .customer-nav::-webkit-scrollbar {
     display: none;
+  }
+  .customer-nav .nav-link {
+    flex: 0 0 auto;
   }
   .menu-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -2691,8 +2725,22 @@ td:first-child small {
 }
 @media (max-width: 760px) {
   .customer-header {
-    height: 67px;
+    height: 104px;
     padding: 0 16px;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 67px 37px;
+  }
+  .customer-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: center;
+    gap: 34px;
+  }
+  .nav-link {
+    font-size: 12px;
+  }
+  .customer-nav {
+    gap: 22px;
   }
   .customer-header .brand-name small,
   .customer-header .utility-buttons,
@@ -2840,6 +2888,11 @@ td:first-child small {
     grid-column: auto;
   }
 }
+@media (max-width: 390px) {
+  .table-pill {
+    display: none;
+  }
+}
 @media (max-width: 440px) {
   .customer-header .table-pill {
     display: none;
@@ -2901,6 +2954,31 @@ td:first-child small {
 }
 .customer-nav .nav-link {
   font-size: 15px;
+}
+.order-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.admin-order-quantity {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+.admin-order-quantity button {
+  min-width: 22px;
+  height: 22px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  font-size: 12px;
+}
+.admin-order-quantity .remove-order-item {
+  width: auto;
+  padding: 0 5px;
+  color: var(--rose);
+  border-color: transparent;
+  font-size: 9px;
 }
 .food-info h3 {
   font-size: 22px;
