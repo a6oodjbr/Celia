@@ -8,6 +8,7 @@ export type IconName =
   | "users"
   | "settings"
   | "search"
+  | "filter"
   | "bell"
   | "sun"
   | "moon"
@@ -75,6 +76,14 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <circle cx="11" cy="11" r="7" />
       <path d="m20 20-4-4" />
+    </>
+  ),
+  filter: (
+    <>
+      <path d="M4 6h16M7 12h10M10 18h4" />
+      <circle cx="7" cy="6" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="17" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="10" cy="18" r="1.5" fill="currentColor" stroke="none" />
     </>
   ),
   bell: (

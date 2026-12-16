@@ -9,7 +9,7 @@ class ChatbotSessions:
     """Keep conversation and draft-order state for active API sessions.
 
     This is intentionally process-local. For multiple workers or durable
-    conversations, replace this store with Redis or a database-backed store.
+    conversations, replace this store with a database-backed store.
     """
 
     def __init__(self) -> None:

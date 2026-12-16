@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { menuItems as fallbackMenuItems, type MenuItem } from "./data/mockData";
+import type { MenuItem } from "./types/menu";
 import { getMenu } from "./services/api";
 import { CustomerApp } from "./features/customer/CustomerApp";
 import { AdminApp } from "./features/admin/AdminApp";
 import type { Lang } from "./components/Brand";
 
 export default function App() {
-  const [menuItems, setMenuItems] = useState<MenuItem[]>(fallbackMenuItems);
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [dark, setDark] = useState(() => localStorage.getItem("celia-theme") === "dark");
   const [lang, setLang] = useState<Lang>(
     () => (localStorage.getItem("celia-lang") as Lang) || "en",
@@ -25,8 +25,8 @@ export default function App() {
       .then((items) => {
         if (items.length > 0) setMenuItems(items);
       })
-      .catch(() => {
-        // Keep the local preview data visible while the backend is offline.
+      .catch((error) => {
+        console.error("Unable to load the menu from the backend.", error);
       });
   }, []);
   // Each production/dev entry point has its own Vite mode and port. Keep the

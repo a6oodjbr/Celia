@@ -21,10 +21,11 @@ def _get_menu_items() -> list[dict[str, Any]]:
             .execute()
         )
         rows = response.data or []
-        return sorted(
+        items = sorted(
             (_normalize_food_item(row) for row in rows if isinstance(row, dict)),
             key=lambda item: str(item.get("name", "")).casefold(),
         )
+        return items
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

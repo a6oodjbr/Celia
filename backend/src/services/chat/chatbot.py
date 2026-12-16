@@ -394,6 +394,7 @@ class Chatbot:
         self.last_formulated_query: str | None = None
         self.last_retrieved_count = 0
         self.last_retrieval_skipped = False
+        self.last_recommendations: list[dict] = []
         # Menu records seen so far, keyed by normalised item name. Follow-ups
         # about an item the guest already saw are answered from here instead of
         # hitting the database again.
@@ -843,17 +844,6 @@ class Chatbot:
             self.last_retrieval_skipped = True
             return [], _NO_LOOKUP_NOTE
 
-        if (
-            intent == "recommend"
-            and not self.user_profile.get("allergies_confirmed", False)
-        ):
-            self.last_retrieval_skipped = True
-            return (
-                [],
-                "The guest's allergy profile is unknown. Ask whether they have "
-                "any food allergies before recommending menu items.",
-            )
-
         if referenced:
             cached = self._lookup_cached(referenced)
             if cached is not None:
@@ -892,6 +882,25 @@ class Chatbot:
         if arabic_characters > latin_characters:
             return "عذرًا، أواجه مشكلة بسيطة في التحقق من القائمة الآن. هل يمكنك المحاولة مرة أخرى بعد قليل؟"
         return "I’m sorry, I’m having a little trouble checking the menu right now. Could you please ask me again in a moment?"
+
+    @staticmethod
+    def _recommendation_answer(query: str, context_note: str) -> str:
+        """Keep recommendation text concise because items are rendered as cards."""
+        arabic_characters = sum("Ø€" <= character <= "Û¿" for character in query)
+        latin_characters = sum(
+            character.isascii() and character.isalpha() for character in query
+        )
+        if arabic_characters > latin_characters:
+            return (
+                "\u0647\u0630\u0647 \u0623\u0642\u0631\u0628 \u0627\u0644\u062e\u064a\u0627\u0631\u0627\u062a \u0644\u0637\u0644\u0628\u0643."
+                if "closest matches" in context_note
+                else "\u0647\u0630\u0647 \u0628\u0639\u0636 \u0627\u0644\u062e\u064a\u0627\u0631\u0627\u062a \u0627\u0644\u0645\u0646\u0627\u0633\u0628\u0629 \u0644\u0637\u0644\u0628\u0643."
+            )
+        return (
+            "These are the closest matches for your request."
+            if "closest matches" in context_note
+            else "Here are a few options that match your request."
+        )
 
     @staticmethod
     def _clean_answer(text: str) -> dict[str, object]:
@@ -1030,6 +1039,7 @@ class Chatbot:
         self.last_intent = None
         self.last_formulated_query = None
         self.last_retrieved_count = 0
+        self.last_recommendations = []
 
         try:
             plan = self.formulate_query(query)
@@ -1089,6 +1099,11 @@ class Chatbot:
                 "would like to order; do not claim an order was placed."
             )
         self.last_retrieved_count = len(documents)
+        self.last_recommendations = (
+            [dict(document) for document in documents]
+            if self.last_intent == "recommend"
+            else []
+        )
         logger.debug(
             "Intent=%s retrieval_skipped=%s docs=%d note=%s",
             self.last_intent,
@@ -1113,6 +1128,8 @@ class Chatbot:
             answer_result = {"answer": self._answer_fallback(query)}
 
         answer = str(answer_result["answer"])
+        if self.last_intent == "recommend" and documents:
+            answer = self._recommendation_answer(query, context_note)
         item_names = [
             doc["name"].strip()
             for doc in documents

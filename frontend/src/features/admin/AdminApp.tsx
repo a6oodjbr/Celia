@@ -4,7 +4,8 @@ import { Icon } from "../../components/Icon";
 import type { IconName } from "../../components/Icon";
 import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
-import { customers, orders, type MenuItem } from "../../data/mockData";
+import type { Customer, Order } from "../../types/admin";
+import type { MenuItem } from "../../types/menu";
 
 const adminNav = [
   ["home", "Overview"],
@@ -28,8 +29,9 @@ export function AdminApp({
   menuItems: MenuItem[];
 }) {
   const [page, setPage] = useState("Overview");
-  const [orderList, setOrderList] = useState(orders);
-  const [selectedOrder, setSelectedOrder] = useState<(typeof orders)[0] | null>(null);
+  const [orderList, setOrderList] = useState<Order[]>([]);
+  const customerList: Customer[] = [];
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [menuList, setMenuList] = useState(menuItems);
   const [itemEditor, setItemEditor] = useState<MenuItem | null>(null);
   const [notice, setNotice] = useState("");
@@ -105,17 +107,17 @@ export function AdminApp({
         </header>
         {notice && (
           <div className="admin-notice">
-            <span>âœ“</span>
+            <span>?</span>
             {notice}
           </div>
         )}
-        {page === "Overview" && <Dashboard setPage={setPage} menuItems={menuItems} />}
+        {page === "Overview" && <Dashboard setPage={setPage} menuItems={menuItems} orders={orderList} />}
         {page === "Orders" && <OrdersPage orders={orderList} onSelect={setSelectedOrder} />}
         {page === "Menu" && (
           <MenuPage items={menuList} setItems={setMenuList} onEdit={setItemEditor} />
         )}
         {page === "QR & tables" && <QrPage />}
-        {page === "Customers" && <CustomersPage />}
+        {page === "Customers" && <CustomersPage customers={customerList} />}
       </main>
       {selectedOrder && (
         <div className="drawer-layer admin-layer" onMouseDown={() => setSelectedOrder(null)}>
@@ -140,7 +142,7 @@ export function AdminApp({
               </span>
               <span>
                 <small>Total</small>
-                <b>AED {selectedOrder.total}</b>
+                <b>$ {Math.round(selectedOrder.total)}</b>
               </span>
             </div>
             <div className="customer-mini">
@@ -165,9 +167,9 @@ export function AdminApp({
                 <img src={menuItems[0].image} />
                 <span>
                   <b>Rose Harissa Salmon</b>
-                  <small>Medium spice Â· No onions</small>
+                  <small>Medium spice ? No onions</small>
                 </span>
-                <strong>Ã— 2</strong>
+                <strong>? 2</strong>
               </div>
               <div>
                 <img src={menuItems[4].image} />
@@ -175,12 +177,12 @@ export function AdminApp({
                   <b>Celia Citrus Fizz</b>
                   <small>Less ice</small>
                 </span>
-                <strong>Ã— 1</strong>
+                <strong>? 1</strong>
               </div>
             </div>
             <label className="notes">
               <span>Special instructions</span>
-              <p>â€œPlease serve the drinks first. One guest has a mild nut allergy.â€</p>
+              <p>?Please serve the drinks first. One guest has a mild nut allergy.?</p>
             </label>
             <div className="status-editor">
               <span>Update status</span>
@@ -236,7 +238,7 @@ export function AdminApp({
                 <textarea defaultValue={itemEditor.description} />
               </label>
               <label>
-                <span>Price (AED)</span>
+                <span>Price ($)</span>
                 <input type="number" defaultValue={itemEditor.price} />
               </label>
               <label>
@@ -261,15 +263,17 @@ export function AdminApp({
 function Dashboard({
   setPage,
   menuItems,
+  orders,
 }: {
   setPage: (p: string) => void;
   menuItems: MenuItem[];
+  orders: Order[];
 }) {
   const cards = [
     ["Total orders", "148", "+12.5%", "orders"],
     ["Pending", "06", "Needs attention", "clock"],
     ["Preparing", "12", "In the kitchen", "sparkle"],
-    ["Revenue", "AED 18,420", "+8.2%", "trend"],
+    ["Revenue", "$ 18,420", "+8.2%", "trend"],
   ] as [string, string, string, IconName][];
   return (
     <div className="dashboard-content">
@@ -303,7 +307,7 @@ function Dashboard({
             </select>
           </div>
           <div className="revenue-total">
-            <strong>AED 84,280</strong>
+            <strong>$ 84,280</strong>
             <span>
               <Icon name="trend" size={14} /> 12.8%
             </span>
@@ -415,8 +419,8 @@ function OrderTable({
   orders: list,
   onSelect,
 }: {
-  orders: typeof orders;
-  onSelect: (o: (typeof orders)[0]) => void;
+  orders: Order[];
+  onSelect: (o: Order) => void;
 }) {
   return (
     <div className="table-scroll">
@@ -448,7 +452,7 @@ function OrderTable({
                 <Status value={o.status} />
               </td>
               <td>
-                <b>AED {o.total}</b>
+                  <b>$ {Math.round(o.total)}</b>
               </td>
               <td>
                 <button>
@@ -466,8 +470,8 @@ function OrdersPage({
   orders: list,
   onSelect,
 }: {
-  orders: typeof orders;
-  onSelect: (o: (typeof orders)[0]) => void;
+  orders: Order[];
+  onSelect: (o: Order) => void;
 }) {
   const [filter, setFilter] = useState("All");
   const filtered = filter === "All" ? list : list.filter((o) => o.status === filter);
@@ -478,7 +482,7 @@ function OrdersPage({
           <Icon name="search" size={18} />
           <input placeholder="Search order, customer or table..." />
         </label>
-        <button className="filter-button">â‰¡ Filters</button>
+        <button className="filter-button">= Filters</button>
         <button className="primary-small">+ New order</button>
       </div>
       <div className="order-filter-tabs">
@@ -513,7 +517,7 @@ function MenuPage({
           <Icon name="search" size={18} />
           <input placeholder="Search menu items..." />
         </label>
-        <button className="filter-button">â‰¡ Categories</button>
+        <button className="filter-button">= Categories</button>
         <button className="primary-small" onClick={() => onEdit(items[0])}>
           + Add item
         </button>
@@ -529,7 +533,7 @@ function MenuPage({
               </button>
               <h3>{item.name}</h3>
               <p>{item.nameAr}</p>
-              <strong>AED {item.price}</strong>
+              <strong>$ {Math.round(item.price)}</strong>
               <div className="availability">
                 <span
                   className={item.available ? "on" : ""}
@@ -589,7 +593,7 @@ function QrPage() {
     </div>
   );
 }
-function CustomersPage() {
+function CustomersPage({ customers }: { customers: Customer[] }) {
   return (
     <div className="page-content">
       <div className="page-toolbar">
@@ -597,7 +601,7 @@ function CustomersPage() {
           <Icon name="search" size={18} />
           <input placeholder="Search by name or phone number..." />
         </label>
-        <button className="filter-button">â‰¡ Segments</button>
+        <button className="filter-button">= Segments</button>
       </div>
       <section className="panel customer-list">
         <table>
@@ -629,7 +633,7 @@ function CustomersPage() {
                 <td>{c.phone}</td>
                 <td>{c.orders}</td>
                 <td>
-                  <b>AED {c.spent}</b>
+                  <b>$ {Math.round(c.spent)}</b>
                 </td>
                 <td>{c.favorite}</td>
                 <td>

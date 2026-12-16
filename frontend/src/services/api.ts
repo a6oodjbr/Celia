@@ -1,4 +1,4 @@
-import type { MenuItem } from "../data/mockData";
+import type { MenuCustomization, MenuItem } from "../types/menu";
 
 const API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
@@ -40,7 +40,7 @@ export async function getMenu(): Promise<MenuItem[]> {
     image: item.image || "/assets/celia-salmon.png",
     ingredients: Array.isArray(item.ingredients) ? item.ingredients.map(String) : [],
     tags: Array.isArray(item.tags) ? item.tags.map(String) : [],
-    customizations: Array.isArray(item.customizations) ? item.customizations : [],
+    customizations: normalizeCustomizations(item.customizations),
     popular: Boolean(item.popular),
     available: true,
     rating: item.popular ? 4.9 : 4.5,
@@ -48,12 +48,37 @@ export async function getMenu(): Promise<MenuItem[]> {
   }));
 }
 
+function normalizeCustomizations(value: unknown): MenuCustomization[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((group): group is Record<string, unknown> => Boolean(group && typeof group === "object")).map((group, groupIndex) => {
+    const options = Array.isArray(group.options) ? group.options : [];
+    return {
+      id: String(group.id ?? `customization-${groupIndex}`),
+      name: String(group.name ?? "Options"),
+      required: Boolean(group.required),
+      minSelections: Number(group.minSelections ?? group.min_selections ?? 0),
+      maxSelections:
+        group.maxSelections == null && group.max_selections == null
+          ? null
+          : Number(group.maxSelections ?? group.max_selections),
+      options: options
+        .filter((option): option is Record<string, unknown> => Boolean(option && typeof option === "object"))
+        .map((option, optionIndex) => ({
+          id: String(option.id ?? `${groupIndex}-${optionIndex}`),
+          name: String(option.name ?? "Option"),
+          default: Boolean(option.default),
+          priceDelta: Number(option.priceDelta ?? option.price_delta ?? 0),
+        })),
+    };
+  });
+}
+
 export async function askLily(payload: {
   user_id: string;
   message: string;
   session_id: string;
-}): Promise<{ answer: string }> {
-  return request<{ answer: string }>("/api/chat", {
+}): Promise<{ answer: string; recommendations: BackendMenuItem[] }> {
+  return request<{ answer: string; recommendations: BackendMenuItem[] }>("/api/chat", {
     method: "POST",
     body: JSON.stringify(payload),
   });

@@ -16,6 +16,7 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     answer: str
+    recommendations: list[dict[str, object]]
     session_id: str
     order_status: str
     order_items: list[dict[str, object]]
@@ -39,6 +40,7 @@ def chat(request: ChatRequest) -> ChatResponse:
 
     return ChatResponse(
         answer=answer,
+        recommendations=[dict(item) for item in chatbot.last_recommendations],
         session_id=request.session_id,
         order_status=chatbot.order["status"],
         order_items=[dict(item) for item in chatbot.order["items"]],

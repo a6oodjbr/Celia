@@ -5,7 +5,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
     <div className="brand">
       <span className="brand-mark">
         <span>C</span>
-        <i>âœ¦</i>
+        <i>✦</i>
       </span>
       {!compact && (
         <span className="brand-name">
@@ -36,7 +36,7 @@ export function UtilityButtons({
       </button>
       <button className="lang-btn" onClick={() => setLang(lang === "en" ? "ar" : "en")}>
         <Icon name="globe" size={17} />
-        {lang === "en" ? "Ø¹" : "EN"}
+        {lang === "en" ? "ع" : "EN"}
       </button>
     </div>
   );

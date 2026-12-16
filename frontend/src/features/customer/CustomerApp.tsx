@@ -2,8 +2,87 @@ import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../../components/Icon";
 import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
-import type { MenuItem } from "../../data/mockData";
+import type { MenuItem } from "../../types/menu";
 import { askLily as askLilyApi } from "../../services/api";
+
+type ChatRecommendation = {
+  name: string;
+  description?: string;
+  price?: number | string;
+  image?: string;
+};
+
+type ChatMessage = {
+  from: "lily" | "user";
+  text: string;
+  recommendations?: ChatRecommendation[];
+};
+
+type CartLine = {
+  id: string;
+  itemId: number;
+  quantity: number;
+  customizations: Record<string, string[]>;
+};
+
+const categoryTranslations: Record<string, string> = {
+  all: "الكل",
+  pizza: "البيتزا",
+  breakfast: "الفطور",
+  drinks: "المشروبات",
+  sandwiches: "السندويشات",
+  mexican: "المطبخ المكسيكي",
+  "fish & chips": "السمك والبطاطا",
+  burgers: "البرغر",
+  desserts: "الحلويات",
+  asian: "المطبخ الآسيوي",
+  steak: "شرائح اللحم",
+  "fried chicken": "الدجاج المقلي",
+  pasta: "المعكرونة",
+  "funny specials": "الأطباق الخاصة المميزة",
+  healthy: "الأطباق الصحية",
+  starters: "المقبلات",
+  appetizers: "المقبلات",
+  mains: "الأطباق الرئيسية",
+  beverages: "المشروبات",
+  salads: "السلطات",
+  soups: "الشوربات",
+  sides: "الأطباق الجانبية",
+  sandwiches: "السندويشات",
+  seafood: "المأكولات البحرية",
+  chicken: "الدجاج",
+  beef: "اللحوم",
+  vegetarian: "نباتي",
+  vegan: "نباتي صرف",
+  lunch: "الغداء",
+  dinner: "العشاء",
+  coffee: "القهوة",
+  tea: "الشاي",
+  cocktails: "الكوكتيلات",
+  mocktails: "الموكتيلات",
+  kids: "وجبات الأطفال",
+  specials: "الأطباق الخاصة",
+  other: "أخرى",
+};
+
+const categoryLabel = (category: string, lang: Lang) =>
+  lang === "ar" ? categoryTranslations[category.trim().toLowerCase()] ?? category : category;
+
+const isFunnySpecial = (category: string) => category.trim().toLowerCase() === "funny specials";
+
+const defaultCustomizationSelections = (item: MenuItem) =>
+  (item.customizations ?? []).reduce<Record<string, string[]>>((result, group) => {
+    result[group.id] = group.options.filter((option) => option.default).map((option) => option.id);
+    return result;
+  }, {});
+
+const customizationPrice = (item: MenuItem, selections: Record<string, string[]>) =>
+  Object.values(selections).flat().reduce((total, optionId) => {
+    const option = item.customizations?.flatMap((group) => group.options).find((entry) => entry.id === optionId);
+    return total + (option?.priceDelta || 0);
+  }, 0);
+
+const roundedPrice = (price: number) => Math.round(price);
 
 export function CustomerApp({
   lang,
@@ -27,47 +106,158 @@ export function CustomerApp({
   const [ordersOpen, setOrdersOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
-  const [cart, setCart] = useState<Record<number, number>>({ 1: 1 });
-  const [chatMessages, setChatMessages] = useState([
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [popularOnly, setPopularOnly] = useState(false);
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [sortBy, setSortBy] = useState("default");
+  const [page, setPage] = useState(1);
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [editingLineId, setEditingLineId] = useState<string | null>(null);
+  const [selectedQuantity, setSelectedQuantity] = useState(1);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
     {
       from: "lily",
       text:
         lang === "ar"
-          ? "Ù…Ø±Ø­Ø¨Ø§Ù‹ØŒ Ø£Ù†Ø§ Ù„ÙŠÙ„ÙŠ. Ù…Ø§Ø°Ø§ ØªØ±ØºØ¨ Ø£Ù† ØªØªÙ†Ø§ÙˆÙ„ Ø§Ù„ÙŠÙˆÙ…ØŸ"
-          : "Hi, Iâ€™m Lily. What are you in the mood for today?",
+          ? "مرحباً، أنا ليلي. ماذا ترغب أن تتناول اليوم؟"
+          : "Hi, I?m Lily. What are you in the mood for today?",
     },
   ]);
   const [typing, setTyping] = useState(false);
+  const [customizationSelections, setCustomizationSelections] = useState<Record<string, string[]>>({});
+
+  useEffect(() => {
+    if (!selected) {
+      setCustomizationSelections({});
+      return;
+    }
+    const existingLine = editingLineId ? cart.find((line) => line.id === editingLineId) : null;
+    if (existingLine) {
+      setCustomizationSelections(existingLine.customizations);
+      return;
+    }
+    setCustomizationSelections(defaultCustomizationSelections(selected));
+  }, [cart, editingLineId, selected]);
+
+  const toggleCustomization = (groupId: string, optionId: string, singleSelect: boolean) => {
+    setCustomizationSelections((current) => {
+      const selectedOptions = current[groupId] ?? [];
+      const nextOptions = singleSelect
+        ? [optionId]
+        : selectedOptions.includes(optionId)
+          ? selectedOptions.filter((id) => id !== optionId)
+          : [...selectedOptions, optionId];
+      return { ...current, [groupId]: nextOptions };
+    });
+  };
   const categories = useMemo(() => {
     const uniqueCategories = Array.from(
       new Set(menuItems.map((item) => item.category.trim()).filter(Boolean)),
-    ).sort((a, b) => a.localeCompare(b));
+    ).sort((a, b) => {
+      if (isFunnySpecial(a)) return 1;
+      if (isFunnySpecial(b)) return -1;
+      return a.localeCompare(b);
+    });
     return ["All", ...uniqueCategories];
   }, [menuItems]);
-  const filtered = useMemo(
-    () =>
-      menuItems.filter(
-        (item) =>
-          (category === "All" || item.category === category) &&
-          `${item.name} ${item.nameAr}`.toLowerCase().includes(query.toLowerCase()),
-      ),
-    [category, query],
-  );
+  const priceBounds = useMemo(() => {
+    const prices = menuItems.map((item) => item.price).filter((price) => Number.isFinite(price));
+    if (!prices.length) return { min: 0, max: 0 };
+    return { min: Math.floor(Math.min(...prices)), max: Math.ceil(Math.max(...prices)) };
+  }, [menuItems]);
+  const filtered = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    const result = menuItems.filter((item) => {
+      const searchableText = [
+        item.name,
+        item.nameAr,
+        item.description,
+        item.category,
+        ...(item.ingredients ?? []),
+        ...item.tags,
+      ].join(" ").toLowerCase();
+      return (
+        (category === "All" || item.category === category) &&
+        (!search || searchableText.includes(search)) &&
+        (!popularOnly || item.popular) &&
+        (!minPrice || item.price >= Number(minPrice)) &&
+        (!maxPrice || item.price <= Number(maxPrice))
+      );
+    });
+    return [...result].sort((a, b) => {
+      if (isFunnySpecial(a.category) && !isFunnySpecial(b.category)) return 1;
+      if (!isFunnySpecial(a.category) && isFunnySpecial(b.category)) return -1;
+      if (sortBy === "price-low") return a.price - b.price;
+      if (sortBy === "price-high") return b.price - a.price;
+      if (sortBy === "name") return a.name.localeCompare(b.name);
+      return 0;
+    });
+  }, [category, maxPrice, menuItems, minPrice, popularOnly, query, sortBy]);
   useEffect(() => {
     if (!categories.includes(category)) setCategory("All");
   }, [categories, category]);
-  const count = Object.values(cart).reduce((a, b) => a + b, 0);
-  const total = Object.entries(cart).reduce(
-    (sum, [id, qty]) => sum + (menuItems.find((x) => x.id === Number(id))?.price || 0) * qty,
-    0,
-  );
-  const add = (id: number) => setCart((c) => ({ ...c, [id]: (c[id] || 0) + 1 }));
-  const remove = (id: number) =>
-    setCart((c) => {
-      const next = { ...c, [id]: Math.max(0, (c[id] || 0) - 1) };
-      if (!next[id]) delete next[id];
-      return next;
+  useEffect(() => {
+    setPage(1);
+  }, [category, maxPrice, minPrice, popularOnly, query, sortBy]);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / 16));
+  const pageItems = filtered.slice((page - 1) * 16, page * 16);
+  const selectedMinPrice = minPrice === "" ? priceBounds.min : Number(minPrice);
+  const selectedMaxPrice = maxPrice === "" ? priceBounds.max : Number(maxPrice);
+  const priceSpan = priceBounds.max - priceBounds.min || 1;
+  const minPricePercent = ((selectedMinPrice - priceBounds.min) / priceSpan) * 100;
+  const maxPricePercent = ((selectedMaxPrice - priceBounds.min) / priceSpan) * 100;
+  useEffect(() => {
+    if (page > pageCount) setPage(pageCount);
+  }, [page, pageCount]);
+  const count = cart.reduce((sum, line) => sum + line.quantity, 0);
+  const total = cart.reduce((sum, line) => {
+    const item = menuItems.find((entry) => entry.id === line.itemId);
+    const customizationTotal = item ? customizationPrice(item, line.customizations) : 0;
+    return sum + ((item?.price || 0) + customizationTotal) * line.quantity;
+  }, 0);
+  const customizationKey = (itemId: number, selections: Record<string, string[]>) =>
+    `${itemId}:${JSON.stringify(Object.keys(selections).sort().reduce<Record<string, string[]>>((result, groupId) => {
+      result[groupId] = [...(selections[groupId] || [])].sort();
+      return result;
+    }, {}))}`;
+  const addToCart = (itemId: number, selections: Record<string, string[]>, quantity: number) => {
+    const lineId = customizationKey(itemId, selections);
+    setCart((current) => {
+      const existing = current.find((line) => line.id === lineId);
+      if (existing) {
+        return current.map((line) => line.id === lineId
+          ? { ...line, quantity: Math.min(100, line.quantity + quantity) }
+          : line);
+      }
+      return [...current, { id: lineId, itemId, quantity: Math.min(100, quantity), customizations: selections }];
     });
+  };
+  const updateCartLineQuantity = (lineId: string, change: number) => {
+    setCart((current) => current.flatMap((line) => {
+      if (line.id !== lineId) return [line];
+      const quantity = Math.min(100, Math.max(0, line.quantity + change));
+      return quantity ? [{ ...line, quantity }] : [];
+    }));
+  };
+  const updateCartLine = (lineId: string, selections: Record<string, string[]>) => {
+    setCart((current) => {
+      const line = current.find((entry) => entry.id === lineId);
+      if (!line) return current;
+      const nextId = customizationKey(line.itemId, selections);
+      const duplicate = current.find((entry) => entry.id === nextId && entry.id !== lineId);
+      if (duplicate) {
+        return current
+          .filter((entry) => entry.id !== lineId)
+          .map((entry) => entry.id === nextId
+            ? { ...entry, quantity: Math.min(100, entry.quantity + line.quantity) }
+            : entry);
+      }
+      return current.map((entry) => entry.id === lineId
+        ? { ...entry, id: nextId, customizations: selections }
+        : entry);
+    });
+  };
   const askLily = (text: string) => {
     setChatMessages((m) => [...m, { from: "user", text }]);
     setTyping(true);
@@ -77,12 +267,19 @@ export function CustomerApp({
       session_id: `table-${table}`,
     })
       .then((response) => {
-        setChatMessages((m) => [...m, { from: "lily", text: response.answer }]);
+        setChatMessages((m) => [
+          ...m,
+          {
+            from: "lily",
+            text: response.answer,
+            recommendations: response.recommendations,
+          },
+        ]);
       })
       .catch(() => {
         setChatMessages((m) => [
           ...m,
-          { from: "lily", text: "Iâ€™m having trouble connecting right now. Please try again." },
+          { from: "lily", text: "I?m having trouble connecting right now. Please try again." },
         ]);
       })
       .finally(() => setTyping(false));
@@ -95,8 +292,8 @@ export function CustomerApp({
           from: "lily",
           text:
             lang === "ar"
-              ? "Ø£Ø±Ø´Ù‘Ø­ Ù„Ùƒ Ø³Ù„Ù…ÙˆÙ† Ù‡Ø±ÙŠØ³Ø© Ø§Ù„ÙˆØ±Ø¯. Ù†ÙƒÙ‡ØªÙ‡ Ù…ØªÙˆØ§Ø²Ù†Ø© ÙˆÙ‡Ùˆ Ù…Ù† Ø£Ø·Ø¨Ø§Ù‚ Ø³ÙŠÙ„ÙŠØ§ Ø§Ù„Ø£ÙƒØ«Ø± Ø·Ù„Ø¨Ø§Ù‹."
-              : "Iâ€™d recommend the Rose Harissa Salmon. Itâ€™s bright, gently spiced, and one of Celiaâ€™s most-loved dishes.",
+              ? "أرشّح لك سلمون هريسة الورد. نكهته متوازنة وهو من أطباق سيليا الأكثر طلباً."
+              : "I?d recommend the Rose Harissa Salmon. It?s bright, gently spiced, and one of Celia?s most-loved dishes.",
         },
       ]);
     }, 850);
@@ -106,15 +303,15 @@ export function CustomerApp({
       <header className="customer-header">
         <Logo />
         <nav className="customer-nav">
-          <button className="nav-link active">{lang === "ar" ? "Ø§Ù„Ù‚Ø§Ø¦Ù…Ø©" : "Menu"}</button>
+          <button className="nav-link active">{lang === "ar" ? "القائمة" : "Menu"}</button>
           <button className="nav-link" onClick={() => setOrdersOpen(true)}>
-            {lang === "ar" ? "Ø·Ù„Ø¨Ø§ØªÙŠ" : "My orders"}
+            {lang === "ar" ? "طلباتي" : "My orders"}
           </button>
         </nav>
         <div className="header-actions">
           <span className="table-pill">
             <i></i>
-            {lang === "ar" ? "Ø·Ø§ÙˆÙ„Ø©" : "Table"} {table}
+            {lang === "ar" ? "طاولة" : "Table"} {table}
           </span>
           <UtilityButtons {...{ lang, setLang, dark, setDark }} />
           <button className="account-dot" onClick={() => setLoginOpen(true)}>
@@ -131,14 +328,14 @@ export function CustomerApp({
         <section className="welcome">
           <div>
             <p className="eyebrow">
-              {lang === "ar" ? `Ù…Ø³Ø§Ø¡ Ø§Ù„Ø®ÙŠØ± â€¢ Ø·Ø§ÙˆÙ„Ø© ${table}` : `GOOD EVENING â€¢ TABLE ${table}`}
+              {lang === "ar" ? `???? ????? ? ????? ${table}` : `GOOD EVENING ? TABLE ${table}`}
             </p>
             <h1>
               {lang === "ar" ? (
                 <>
-                  Ù…Ø§Ø°Ø§ ØªØ±ØºØ¨ ÙÙŠ
+                  ماذا ترغب في
                   <br />
-                  <em>ØªØ°ÙˆÙ‘Ù‚Ù‡ Ø§Ù„ÙŠÙˆÙ…ØŸ</em>
+                  <em>تذوّقه اليوم؟</em>
                 </>
               ) : (
                 <>
@@ -150,7 +347,7 @@ export function CustomerApp({
             </h1>
             <p>
               {false && lang === "ar"
-                ? "Ù†ÙƒÙ‡Ø§Øª Ù…ÙˆØ³Ù…ÙŠØ©ØŒ Ù…ÙƒÙˆÙ†Ø§Øª Ù…Ø¯Ø±ÙˆØ³Ø©ØŒ ÙˆÙ„Ø­Ø¸Ø§Øª Ù…ØµÙ†ÙˆØ¹Ø© Ø¨Ø°ÙƒØ§Ø¡."
+                ? "نكهات موسمية، مكونات مدروسة، ولحظات مصنوعة بذكاء."
                 : "Seasonal flavors, thoughtful ingredients, and moments made a little smarter."}
             </p>
           </div>
@@ -159,9 +356,9 @@ export function CustomerApp({
               <Icon name="bell" size={18} />
             </span>
             <span>
-              <b>{lang === "ar" ? "Ø·Ù„Ø¨Ùƒ Ø§Ù„Ø³Ø§Ø¨Ù‚ Ø¬Ø§Ù‡Ø²" : "Your last order is ready"}</b>
+              <b>{lang === "ar" ? "طلبك السابق جاهز" : "Your last order is ready"}</b>
               <small>
-                {lang === "ar" ? "Ø±Ù‚Ù… CL-1039 â€¢ Ø§Ø³ØªÙ…ØªØ¹ Ø¨ÙˆØ¬Ø¨ØªÙƒ" : "#CL-1039 Â· Enjoy your meal"}
+                {lang === "ar" ? "رقم CL-1039 • استمتع بوجبتك" : "#CL-1039 · Enjoy your meal"}
               </small>
             </span>
             <button>
@@ -177,16 +374,99 @@ export function CustomerApp({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={
-                lang === "ar" ? "Ø§Ø¨Ø­Ø« Ø¹Ù† Ø·Ø¨Ù‚ Ø£Ùˆ Ù…ÙƒÙˆÙ‘Ù†..." : "Search dishes, ingredients..."
+                lang === "ar" ? "ابحث عن طبق أو مكوّن..." : "Search dishes, ingredients..."
               }
             />
-            <kbd>âŒ˜ K</kbd>
+            <kbd>⌘ K</kbd>
           </label>
-          <button className="filter-button">
-            <span>â‰¡</span>
-            {lang === "ar" ? "ØªØµÙÙŠØ©" : "Filters"}
+          <button className="filter-button" onClick={() => setFiltersOpen((open) => !open)}>
+            <Icon name="filter" size={16} />
+            {lang === "ar" ? "الفلاتر" : "Filters"}
           </button>
         </section>
+
+        {filtersOpen && (
+          <div className="filter-panel">
+            <label>
+              <span>{lang === "ar" ? "الفئة" : "Category"}</span>
+              <select value={category} onChange={(event) => setCategory(event.target.value)}>
+                {categories.map((itemCategory) => (
+                  <option value={itemCategory} key={itemCategory}>{categoryLabel(itemCategory, lang)}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>{lang === "ar" ? "ترتيب حسب" : "Sort by"}</span>
+              <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+                <option value="default">{lang === "ar" ? "موصى به" : "Recommended"}</option>
+                <option value="name">{lang === "ar" ? "الاسم" : "Name"}</option>
+                <option value="price-low">{lang === "ar" ? "السعر: من الأقل إلى الأعلى" : "Price: low to high"}</option>
+                <option value="price-high">{lang === "ar" ? "السعر: من الأعلى إلى الأقل" : "Price: high to low"}</option>
+              </select>
+            </label>
+            <label>
+              <span>{lang === "ar" ? "نطاق السعر ($)" : "Price range ($)"}</span>
+              <div className="price-range-control">
+                <div className="price-range-values">
+                  <span>$ {roundedPrice(minPrice === "" ? priceBounds.min : Number(minPrice))}</span>
+                  <span>$ {roundedPrice(maxPrice === "" ? priceBounds.max : Number(maxPrice))}</span>
+                </div>
+                <div
+                  className="price-range-track"
+                  dir="ltr"
+                >
+                  <span
+                    className="price-range-active"
+                    style={{ left: `${minPricePercent}%`, right: `${100 - maxPricePercent}%` }}
+                  />
+                  <input
+                    className="price-range-thumb price-range-min"
+                    type="range"
+                    min={priceBounds.min}
+                    max={priceBounds.max}
+                    value={minPrice === "" ? priceBounds.min : minPrice}
+                    aria-label={lang === "ar" ? "الحد الأدنى للسعر" : "Minimum price"}
+                    onChange={(event) => {
+                      const value = Number(event.target.value);
+                      const currentMax = maxPrice === "" ? priceBounds.max : Number(maxPrice);
+                      setMinPrice(String(Math.min(value, currentMax)));
+                    }}
+                  />
+                  <input
+                    className="price-range-thumb price-range-max"
+                    type="range"
+                    min={priceBounds.min}
+                    max={priceBounds.max}
+                    value={maxPrice === "" ? priceBounds.max : maxPrice}
+                    aria-label={lang === "ar" ? "الحد الأقصى للسعر" : "Maximum price"}
+                    onChange={(event) => {
+                      const value = Number(event.target.value);
+                      const currentMin = minPrice === "" ? priceBounds.min : Number(minPrice);
+                      setMaxPrice(String(Math.max(value, currentMin)));
+                    }}
+                  />
+                </div>
+              </div>
+            </label>
+            <label className="filter-checkbox">
+              <input type="checkbox" checked={popularOnly} onChange={(event) => setPopularOnly(event.target.checked)} />
+              <span>{lang === "ar" ? "العناصر الأكثر طلباً فقط" : "Popular items only"}</span>
+            </label>
+            <button
+              type="button"
+              className="filter-reset"
+              onClick={() => {
+                setCategory("All");
+                setPopularOnly(false);
+                setMinPrice("");
+                setMaxPrice("");
+                setSortBy("default");
+              }}
+            >
+              {lang === "ar" ? "مسح الفلاتر" : "Clear filters"}
+            </button>
+          </div>
+        )}
 
         <div className="category-tabs">
           {categories.map((c) => (
@@ -195,38 +475,45 @@ export function CustomerApp({
               className={category === c ? "active" : ""}
               onClick={() => setCategory(c)}
             >
-              {lang === "ar"
-                ? (
-                    {
-                      All: "Ø§Ù„ÙƒÙ„",
-                      Starters: "Ø§Ù„Ù…Ù‚Ø¨Ù„Ø§Øª",
-                      Mains: "Ø§Ù„Ø£Ø·Ø¨Ø§Ù‚ Ø§Ù„Ø±Ø¦ÙŠØ³ÙŠØ©",
-                      Desserts: "Ø§Ù„Ø­Ù„ÙˆÙŠØ§Øª",
-                      Drinks: "Ø§Ù„Ù…Ø´Ø±ÙˆØ¨Ø§Øª",
-                    } as Record<string, string>
-                  )[c]
-                : c}
+              {categoryLabel(c, lang)}
             </button>
           ))}
         </div>
 
         <section className="section-heading">
           <div>
-            <p className="eyebrow">{lang === "ar" ? "Ù…Ø®ØªØ§Ø±Ø© Ù„Ùƒ" : "CURATED FOR YOU"}</p>
-            <h2>{lang === "ar" ? "Ø£Ø·Ø¨Ø§Ù‚ Ù…Ù…ÙŠØ²Ø©" : "Celia signatures"}</h2>
+            <p className="eyebrow">{lang === "ar" ? "مختارة لك" : "CURATED FOR YOU"}</p>
+            <h2>{lang === "ar" ? "أطباق مميزة" : "Celia signatures"}</h2>
           </div>
           <span>
-            {filtered.length} {lang === "ar" ? "Ø£Ø·Ø¨Ø§Ù‚" : "dishes"}
+            {filtered.length} {lang === "ar" ? "أطباق" : "dishes"}
           </span>
         </section>
 
         <div className="menu-grid">
-          {filtered.map((item, index) => (
+          {pageItems.map((item, index) => (
             <article
               className={`food-card ${index === 0 ? "featured" : ""} ${!item.available ? "unavailable" : ""}`}
               key={item.id}
+              onClick={() => {
+                if (item.available) {
+                  setEditingLineId(null);
+                  setSelectedQuantity(1);
+                  setSelected(item);
+                }
+              }}
+              role="button"
+              tabIndex={item.available ? 0 : -1}
+              onKeyDown={(event) => {
+                if (item.available && (event.key === "Enter" || event.key === " ")) {
+                  event.preventDefault();
+                  setEditingLineId(null);
+                  setSelectedQuantity(1);
+                  setSelected(item);
+                }
+              }}
             >
-              <button className="heart-btn">
+              <button className="heart-btn" onClick={(event) => event.stopPropagation()}>
                 <Icon name="heart" size={18} />
               </button>
               <div
@@ -237,13 +524,13 @@ export function CustomerApp({
               >
                 {item.tags[0] && <span className="food-tag">{item.tags[0]}</span>}
                 {!item.available && (
-                  <span className="sold-out">{lang === "ar" ? "Ù†ÙØ¯Øª Ø§Ù„ÙƒÙ…ÙŠØ©" : "Sold out"}</span>
+                  <span className="sold-out">{lang === "ar" ? "نفدت الكمية" : "Sold out"}</span>
                 )}
               </div>
               <div className="food-info">
                 <div className="food-meta">
                   <span>
-                    {item.category}
+                    {categoryLabel(item.category, lang)}
                   </span>
                   {item.calories ? <span>{item.calories} kcal</span> : null}
                   {item.popular ? <span className="popular-meta">Popular</span> : null}
@@ -252,7 +539,7 @@ export function CustomerApp({
                 <p>{lang === "ar" ? item.descriptionAr : item.description}</p>
                 {item.ingredients?.length ? (
                   <p className="food-ingredients">
-                    {item.ingredients.slice(0, 4).join(" Â· ")}
+                    {item.ingredients.slice(0, 4).join(" | ")}
                   </p>
                 ) : null}
                 {item.tags.length > 1 ? (
@@ -266,11 +553,13 @@ export function CustomerApp({
                   <small className="customization-note">Customizable</small>
                 ) : null}
                 <div className="food-bottom">
-                  <strong>AED {item.price}</strong>
+                  <strong>$ {roundedPrice(item.price)}</strong>
                   <button
                     disabled={!item.available}
-                    onClick={() => {
-                      add(item.id);
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setEditingLineId(null);
+                      setSelectedQuantity(1);
                       setSelected(item);
                     }}
                   >
@@ -281,14 +570,43 @@ export function CustomerApp({
             </article>
           ))}
         </div>
+        {pageCount > 1 && (
+          <nav className="menu-pagination" aria-label={lang === "ar" ? "صفحات القائمة" : "Menu pages"}>
+            <button
+              type="button"
+              disabled={page === 1}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+            >
+              {lang === "ar" ? "السابق" : "Previous"}
+            </button>
+            {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
+              <button
+                type="button"
+                className={page === pageNumber ? "active" : ""}
+                aria-current={page === pageNumber ? "page" : undefined}
+                key={pageNumber}
+                onClick={() => setPage(pageNumber)}
+              >
+                {pageNumber}
+              </button>
+            ))}
+            <button
+              type="button"
+              disabled={page === pageCount}
+              onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
+            >
+              {lang === "ar" ? "التالي" : "Next"}
+            </button>
+          </nav>
+        )}
       </main>
 
       <button className="lily-button" onClick={() => setChatOpen(!chatOpen)}>
         <span>
           <Icon name="sparkle" size={23} />
         </span>
-        <b>{lang === "ar" ? "Ø§Ø³Ø£Ù„ Ù„ÙŠÙ„ÙŠ" : "Ask Lily"}</b>
-        <small>{lang === "ar" ? "Ù…Ø³Ø§Ø¹Ø¯ØªÙƒ Ø§Ù„Ø°ÙƒÙŠØ©" : "Your dining assistant"}</small>
+        <b>{lang === "ar" ? "اسأل ليلي" : "Ask Lily"}</b>
+        <small>{lang === "ar" ? "مساعدتك الذكية" : "Your dining assistant"}</small>
       </button>
 
       {selected && (
@@ -302,35 +620,105 @@ export function CustomerApp({
               <p className="eyebrow">CELIA SIGNATURE</p>
               <h2>{lang === "ar" ? selected.nameAr : selected.name}</h2>
               <p>{lang === "ar" ? selected.descriptionAr : selected.description}</p>
-              <div className="custom-row">
-                <span>
-                  <b>{lang === "ar" ? "Ø¯Ø±Ø¬Ø© Ø§Ù„ØªÙˆØ§Ø¨Ù„" : "Spice level"}</b>
-                  <small>{lang === "ar" ? "Ø§Ø®ØªØ± Ù…Ø§ ÙŠÙ†Ø§Ø³Ø¨Ùƒ" : "Choose your preference"}</small>
-                </span>
-                <div>
-                  <button>Mild</button>
-                  <button className="active">Medium</button>
-                  <button>Hot</button>
+              <div className="item-options-scroll">
+              <div className="item-metadata">
+                <span><b>Category</b>{categoryLabel(selected.category, lang)}</span>
+                {selected.calories ? <span><b>Calories</b>{selected.calories} kcal</span> : null}
+                {selected.popular ? <span><b>Popularity</b>Popular choice</span> : null}
+              </div>
+              {selected.ingredients?.length ? (
+                <div className="item-detail-section">
+                  <b>Ingredients</b>
+                  <p>{selected.ingredients.join(" | ")}</p>
                 </div>
+              ) : null}
+              {selected.tags?.length ? (
+                <div className="item-detail-section">
+                  <b>Tags</b>
+                  <div className="food-tags">
+                    {selected.tags.map((tag) => <span key={tag}>{tag}</span>)}
+                  </div>
+                </div>
+              ) : null}
+              {selected.customizations?.length ? (
+                selected.customizations.map((group) => {
+                  const singleSelect = group.maxSelections === 1;
+                  const selectedOptions = customizationSelections[group.id] ?? [];
+                  return (
+                    <div className="custom-row" key={group.id}>
+                      <span>
+                        <b>{group.name}</b>
+                        <small>
+                          {group.required
+                            ? "Required"
+                            : group.maxSelections
+                              ? `Choose up to ${group.maxSelections}`
+                              : "Optional"}
+                        </small>
+                      </span>
+                      <div className="customization-options">
+                        {group.options.map((option) => {
+                          const active = selectedOptions.includes(option.id);
+                          return (
+                            <button
+                              type="button"
+                              className={active ? "active" : ""}
+                              key={option.id}
+                              onClick={() => toggleCustomization(group.id, option.id, singleSelect)}
+                            >
+                              {option.name}
+                              {option.priceDelta ? ` + $ ${roundedPrice(option.priceDelta)}` : ""}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <p className="no-customizations">No customizations available for this item.</p>
+              )}
               </div>
               <label className="notes">
-                <span>{lang === "ar" ? "ØªØ¹Ù„ÙŠÙ…Ø§Øª Ø®Ø§ØµØ©" : "Special instructions"}</span>
+                <span>{lang === "ar" ? "تعليمات خاصة" : "Special instructions"}</span>
                 <textarea
                   placeholder={
-                    lang === "ar" ? "Ø£ÙŠ Ø­Ø³Ø§Ø³ÙŠØ© Ø£Ùˆ Ø·Ù„Ø¨Ø§ØªØŸ" : "Allergies or special requests?"
+                    lang === "ar" ? "أي حساسية أو طلبات؟" : "Allergies or special requests?"
                   }
                 />
               </label>
-              <button
-                className="primary-btn"
-                onClick={() => {
-                  add(selected.id);
-                  setSelected(null);
-                  setCartOpen(true);
-                }}
-              >
-                {lang === "ar" ? "Ø£Ø¶Ù Ø¥Ù„Ù‰ Ø§Ù„Ø·Ù„Ø¨" : "Add to order"} <span>AED {selected.price}</span>
-              </button>
+              <div className="item-order-actions">
+                <label className="modal-quantity">
+                  <span>{lang === "ar" ? "الكمية" : "Quantity"}</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max="100"
+                    value={selectedQuantity}
+                    onChange={(event) =>
+                      setSelectedQuantity(Math.min(100, Math.max(1, Number(event.target.value) || 1)))
+                    }
+                  />
+                </label>
+                <button
+                  className="primary-btn"
+                  onClick={() => {
+                    if (editingLineId) {
+                      updateCartLine(editingLineId, customizationSelections);
+                    } else {
+                      addToCart(selected.id, customizationSelections, selectedQuantity);
+                    }
+                    setEditingLineId(null);
+                    setSelectedQuantity(1);
+                    setSelected(null);
+                    setCartOpen(true);
+                  }}
+                >
+                  {editingLineId
+                    ? lang === "ar" ? "تم" : "Done"
+                    : lang === "ar" ? "أضف إلى الطلب" : "Add to order"} <span>$ {roundedPrice(selected.price)}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -350,21 +738,21 @@ export function CustomerApp({
             </div>
             {confirmed ? (
               <div className="confirmation">
-                <span>âœ“</span>
+                <span>?</span>
                 <h3>Thank you, Sarah</h3>
-                <p>Order #CL-1049 is confirmed. Weâ€™ve sent it to the kitchen.</p>
+                  <p>Order #CL-1049 is confirmed. We?ve sent it to the kitchen.</p>
                 <div className="status-line">
                   <i></i>
                   <span>
                     <b>Confirmed</b>
-                    <small>Estimated arrival in 20â€“25 min</small>
+                    <small>Estimated arrival in 20?25 min</small>
                   </span>
                 </div>
                 <button
                   className="primary-btn"
                   onClick={() => {
                     setConfirmed(false);
-                    setCart({});
+                    setCart([]);
                     setCartOpen(false);
                     setOrdersOpen(true);
                   }}
@@ -375,22 +763,34 @@ export function CustomerApp({
             ) : (
               <>
                 <div className="cart-items">
-                  {Object.entries(cart).map(([id, qty]) => {
-                    const item = menuItems.find((x) => x.id === Number(id))!;
+                  {cart.map((line) => {
+                    const item = menuItems.find((x) => x.id === line.itemId)!;
                     return (
-                      <div className="cart-item" key={id}>
+                      <div className="cart-item" key={line.id}>
                         <img src={item.image} />
                         <div>
                           <h4>{item.name}</h4>
                           <small>Medium spice</small>
-                          <strong>AED {item.price}</strong>
+                          <button
+                            type="button"
+                            className="cart-edit"
+                            onClick={() => {
+                              setCartOpen(false);
+                              setEditingLineId(line.id);
+                              setSelectedQuantity(line.quantity);
+                              setSelected(item);
+                            }}
+                          >
+                            {lang === "ar" ? "تعديل" : "Edit"}
+                          </button>
+                          <strong>$ {roundedPrice(item.price + customizationPrice(item, line.customizations))}</strong>
                         </div>
                         <div className="qty">
-                          <button onClick={() => remove(item.id)}>
+                          <button onClick={() => updateCartLineQuantity(line.id, -1)}>
                             <Icon name="minus" size={14} />
                           </button>
-                          <b>{qty}</b>
-                          <button onClick={() => add(item.id)}>
+                          <b>{line.quantity}</b>
+                          <button onClick={() => updateCartLineQuantity(line.id, 1)}>
                             <Icon name="plus" size={14} />
                           </button>
                         </div>
@@ -405,15 +805,15 @@ export function CustomerApp({
                 <div className="bill">
                   <p>
                     <span>Subtotal</span>
-                    <b>AED {total}</b>
+                    <b>$ {roundedPrice(total)}</b>
                   </p>
                   <p>
                     <span>VAT (5%)</span>
-                    <b>AED {(total * 0.05).toFixed(2)}</b>
+                    <b>$ {roundedPrice(total * 0.05)}</b>
                   </p>
                   <p className="bill-total">
                     <span>Total</span>
-                    <b>AED {(total * 1.05).toFixed(2)}</b>
+                    <b>$ {roundedPrice(total * 1.05)}</b>
                   </p>
                 </div>
                 <button
@@ -439,7 +839,7 @@ export function CustomerApp({
               <b>Lily</b>
               <small>
                 <i></i>
-                {lang === "ar" ? "Ù…ØªØµÙ„Ø© Ø§Ù„Ø¢Ù†" : "Online now"}
+                {lang === "ar" ? "متصلة الآن" : "Online now"}
               </small>
             </span>
             <button onClick={() => setChatOpen(false)}>
@@ -447,24 +847,31 @@ export function CustomerApp({
             </button>
           </div>
           <div className="chat-body">
-            <div className="chat-time">{lang === "ar" ? "Ø§Ù„ÙŠÙˆÙ…ØŒ Ø§Ù„Ø¢Ù†" : "TODAY, NOW"}</div>
+            <div className="chat-time">{lang === "ar" ? "اليوم، الآن" : "TODAY, NOW"}</div>
             {chatMessages.map((m, i) => (
-              <div key={i} className={`bubble ${m.from}`}>
-                {m.text}
+              <div key={i}>
+                <div className={`bubble ${m.from}`}>{m.text}</div>
+                {m.recommendations?.map((recommendation) => {
+                  const menuItem = menuItems.find(
+                    (item) => item.name.toLowerCase() === recommendation.name?.toLowerCase(),
+                  );
+                  return (
+                    <div className="recommend-card" key={recommendation.name}>
+                      <img src={recommendation.image || menuItem?.image || "/assets/celia-salmon.png"} />
+                      <div>
+                        <b>{recommendation.name}</b>
+                        <small>$ {roundedPrice(Number(recommendation.price || 0))}</small>
+                      </div>
+                      {menuItem && (
+                        <button onClick={() => addToCart(menuItem.id, defaultCustomizationSelections(menuItem), 1)}>
+                          <Icon name="plus" size={16} />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             ))}
-            {chatMessages.length > 1 && (
-              <div className="recommend-card">
-                <img src={menuItems[0].image} />
-                <div>
-                  <b>{lang === "ar" ? menuItems[0].nameAr : menuItems[0].name}</b>
-                  <small>AED 94</small>
-                </div>
-                <button onClick={() => add(1)}>
-                  <Icon name="plus" size={16} />
-                </button>
-              </div>
-            )}
             {typing && (
               <div className="typing">
                 <i></i>
@@ -473,7 +880,7 @@ export function CustomerApp({
               </div>
             )}
             <div className="suggestions">
-              {["Whatâ€™s your signature dish?", "Something light", "No dairy"].map((s) => (
+              {["What?s your signature dish?", "Something light", "No dairy"].map((s) => (
                 <button key={s} onClick={() => askLily(s)}>
                   {s}
                 </button>
@@ -493,7 +900,7 @@ export function CustomerApp({
           >
             <input
               name="message"
-              placeholder={lang === "ar" ? "Ø§Ø³Ø£Ù„ Ù„ÙŠÙ„ÙŠ..." : "Ask Lily anything..."}
+              placeholder={lang === "ar" ? "اسأل ليلي..." : "Ask Lily anything..."}
             />
             <button>
               <Icon name="send" size={18} />
@@ -539,10 +946,10 @@ export function CustomerApp({
               </div>
               <div className="order-summary">
                 <span>
-                  Rose Harissa Salmon Ã— 2<br />
-                  Celia Citrus Fizz Ã— 1
+                  Rose Harissa Salmon ? 2<br />
+                  Celia Citrus Fizz ? 1
                 </span>
-                <b>AED 220</b>
+                <b>$ 220</b>
               </div>
               <div className="order-actions">
                 <button>Modify order</button>
@@ -557,12 +964,13 @@ export function CustomerApp({
               <div className="history-row" key={o.id}>
                 <span>
                   <b>{o.id}</b>
-                  <small>{o.date} Â· 3 items</small>
+                  <small>{o.date} ? 3 items</small>
                 </span>
-                <strong>AED {o.total}</strong>
+                <strong>$ {o.total}</strong>
                 <button
                   onClick={() => {
-                    add(3);
+                    const item = menuItems.find((entry) => entry.id === 3);
+                    if (item) addToCart(3, defaultCustomizationSelections(item), 1);
                     setOrdersOpen(false);
                     setCartOpen(true);
                   }}
@@ -592,12 +1000,18 @@ export function CustomerApp({
             <button className="primary-btn" onClick={() => setLoginOpen(false)}>
               Continue <Icon name="arrow" size={18} />
             </button>
-            <small>UI demo only â€” no account will be created.</small>
+            <small>UI demo only ? no account will be created.</small>
           </div>
         </div>
       )}
     </div>
   );
 }
+
+
+
+
+
+
 
 
