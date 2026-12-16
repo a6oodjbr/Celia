@@ -934,6 +934,19 @@ class Chatbot:
 
         return tuple(name for _, name in sorted(enumerate(unique), key=position))
 
+    @staticmethod
+    def _recommendations_in_answer(
+        documents: list[dict], answer: str
+    ) -> list[dict]:
+        """Show only cards whose official names the answer actually mentions."""
+        answer_lower = answer.casefold()
+        return [
+            dict(document)
+            for document in documents
+            if isinstance(document.get("name"), str)
+            and document["name"].strip().casefold() in answer_lower
+        ]
+
     def _apply_order_changes(self, changes: list[OrderChange]) -> None:
         items = self.order["items"]
         for change in changes:
@@ -1128,8 +1141,10 @@ class Chatbot:
             answer_result = {"answer": self._answer_fallback(query)}
 
         answer = str(answer_result["answer"])
-        if self.last_intent == "recommend" and documents:
-            answer = self._recommendation_answer(query, context_note)
+        if self.last_intent == "recommend":
+            self.last_recommendations = self._recommendations_in_answer(
+                documents, answer
+            )
         item_names = [
             doc["name"].strip()
             for doc in documents

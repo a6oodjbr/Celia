@@ -1272,6 +1272,59 @@
   font-size: 15px;
   line-height: 1.5;
 }
+.markdown-answer {
+  white-space: normal;
+  unicode-bidi: plaintext;
+}
+.markdown-answer > div[dir="rtl"] {
+  text-align: right;
+}
+.markdown-answer p {
+  margin: 0 0 9px;
+}
+.markdown-answer p:last-child {
+  margin-bottom: 0;
+}
+.markdown-answer h1,
+.markdown-answer h2,
+.markdown-answer h3,
+.markdown-answer h4,
+.markdown-answer h5,
+.markdown-answer h6 {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-family: "Playfair Display", serif;
+  line-height: 1.2;
+}
+.markdown-answer ul,
+.markdown-answer ol {
+  margin: 0 0 9px;
+  padding-left: 20px;
+}
+.markdown-answer li {
+  margin: 3px 0;
+}
+.markdown-answer li strong {
+  font-size: 1.08em;
+}
+.markdown-answer blockquote {
+  margin: 0 0 9px;
+  padding-left: 10px;
+  color: var(--muted);
+  border-left: 3px solid var(--blush);
+}
+.markdown-answer pre {
+  margin: 0 0 9px;
+  padding: 8px;
+  overflow-x: auto;
+  background: var(--cream);
+  border-radius: 7px;
+  font-size: 12px;
+}
+.markdown-answer a {
+  color: var(--rose-dark);
+  text-decoration: underline;
+}
 .bubble.lily {
   border-radius: 4px 13px 13px 13px;
   background: var(--surface);

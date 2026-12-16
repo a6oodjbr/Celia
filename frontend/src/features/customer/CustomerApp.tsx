@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Icon } from "../../components/Icon";
 import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
@@ -10,6 +10,8 @@ type ChatRecommendation = {
   description?: string;
   price?: number | string;
   image?: string;
+  calories?: number;
+  customizable?: boolean;
 };
 
 type ChatMessage = {
@@ -83,6 +85,133 @@ const customizationPrice = (item: MenuItem, selections: Record<string, string[]>
   }, 0);
 
 const roundedPrice = (price: number) => Math.round(price);
+
+const renderMarkdownInline = (value: string, keyPrefix: string): ReactNode[] => {
+  const tokenPattern = /(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_)/g;
+  const parts = value.split(tokenPattern);
+  return parts.map((part, index) => {
+    const key = `${keyPrefix}-${index}`;
+    if (part.startsWith("[") && part.includes("](")) {
+      const match = part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+      return match ? (
+        <a key={key} href={match[2]} target="_blank" rel="noreferrer">
+          {match[1]}
+        </a>
+      ) : part;
+    }
+    if ((part.startsWith("**") && part.endsWith("**")) || (part.startsWith("__") && part.endsWith("__"))) {
+      return <strong key={key}>{part.slice(2, -2)}</strong>;
+    }
+    if ((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_"))) {
+      return <em key={key}>{part.slice(1, -1)}</em>;
+    }
+    return part;
+  });
+};
+
+function MarkdownMessage({ source }: { source: string }) {
+  const isArabic = /[\u0600-\u06ff]/.test(source);
+  const lines = source.replace(/\r\n?/g, "\n").split("\n");
+  const blocks: ReactNode[] = [];
+  let paragraph: string[] = [];
+  let list: { ordered: boolean; items: string[] } | null = null;
+  let quote: string[] = [];
+  let code: string[] | null = null;
+
+  const flushParagraph = () => {
+    if (paragraph.length) {
+      blocks.push(
+        <p key={`paragraph-${blocks.length}`}>
+          {renderMarkdownInline(paragraph.join(" "), `paragraph-${blocks.length}`)}
+        </p>,
+      );
+      paragraph = [];
+    }
+  };
+  const flushList = () => {
+    if (!list) return;
+    const List = list.ordered ? "ol" : "ul";
+    blocks.push(
+      <List key={`list-${blocks.length}`}>
+        {list.items.map((item, index) => (
+          <li key={index}>{renderMarkdownInline(item, `list-${blocks.length}-${index}`)}</li>
+        ))}
+      </List>,
+    );
+    list = null;
+  };
+  const flushQuote = () => {
+    if (!quote.length) return;
+    blocks.push(
+      <blockquote key={`quote-${blocks.length}`}>
+        {renderMarkdownInline(quote.join(" "), `quote-${blocks.length}`)}
+      </blockquote>,
+    );
+    quote = [];
+  };
+
+  lines.forEach((line) => {
+    if (line.trim().startsWith("```")) {
+      flushParagraph();
+      flushList();
+      flushQuote();
+      if (code) {
+        blocks.push(<pre key={`code-${blocks.length}`}><code>{code.join("\n")}</code></pre>);
+        code = null;
+      } else {
+        code = [];
+      }
+      return;
+    }
+    if (code) {
+      code.push(line);
+      return;
+    }
+    const heading = line.match(/^\s*(#{1,6})\s+(.+)$/);
+    if (heading) {
+      flushParagraph();
+      flushList();
+      flushQuote();
+      const content = renderMarkdownInline(heading[2], `heading-${blocks.length}`);
+      const Heading = `h${heading[1].length}` as keyof JSX.IntrinsicElements;
+      blocks.push(<Heading key={`heading-${blocks.length}`}>{content}</Heading>);
+      return;
+    }
+    const listItem = line.match(/^\s*([-*+]\s+|\d+[.)]\s+)(.+)$/);
+    if (listItem) {
+      flushParagraph();
+      flushQuote();
+      const ordered = /^\d/.test(listItem[1]);
+      if (!list || list.ordered !== ordered) {
+        flushList();
+        list = { ordered, items: [] };
+      }
+      list.items.push(listItem[2]);
+      return;
+    }
+    if (/^\s*>\s?/.test(line)) {
+      flushParagraph();
+      flushList();
+      quote.push(line.replace(/^\s*>\s?/, ""));
+      return;
+    }
+    if (!line.trim()) {
+      flushParagraph();
+      flushList();
+      flushQuote();
+      return;
+    }
+    flushList();
+    flushQuote();
+    paragraph.push(line.trim());
+  });
+
+  if (code) blocks.push(<pre key={`code-${blocks.length}`}><code>{code.join("\n")}</code></pre>);
+  flushParagraph();
+  flushList();
+  flushQuote();
+  return <div dir={isArabic ? "rtl" : "ltr"}>{blocks}</div>;
+}
 
 export function CustomerApp({
   lang,
@@ -850,26 +979,9 @@ export function CustomerApp({
             <div className="chat-time">{lang === "ar" ? "اليوم، الآن" : "TODAY, NOW"}</div>
             {chatMessages.map((m, i) => (
               <div key={i}>
-                <div className={`bubble ${m.from}`}>{m.text}</div>
-                {m.recommendations?.map((recommendation) => {
-                  const menuItem = menuItems.find(
-                    (item) => item.name.toLowerCase() === recommendation.name?.toLowerCase(),
-                  );
-                  return (
-                    <div className="recommend-card" key={recommendation.name}>
-                      <img src={recommendation.image || menuItem?.image || "/assets/celia-salmon.png"} />
-                      <div>
-                        <b>{recommendation.name}</b>
-                        <small>$ {roundedPrice(Number(recommendation.price || 0))}</small>
-                      </div>
-                      {menuItem && (
-                        <button onClick={() => addToCart(menuItem.id, defaultCustomizationSelections(menuItem), 1)}>
-                          <Icon name="plus" size={16} />
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
+                <div className={`bubble ${m.from} markdown-answer`}>
+                  <MarkdownMessage source={m.text} />
+                </div>
               </div>
             ))}
             {typing && (
