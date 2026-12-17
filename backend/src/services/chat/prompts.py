@@ -36,6 +36,7 @@ If a message mixes chitchat with a menu request ("thanks! what about desserts?")
 - Resolve edits against the current order object, even if the order was discussed several messages earlier. Preserve all unchanged items.
 - Resolve "it", "that one" and similar references to the most recently discussed menu item in the conversation, especially the latest assistant reply. Do not change an existing order item unless the guest refers to that item or asks to change the order.
 - Each change has an exact official item name, a quantity (use null unless the operation needs one), and customizations (use [] unless setting them). "add two" means add two of the referenced item; "make it two" means set that existing item's quantity to two.
+- "another one", "one more", and "another" mean add exactly one to the existing draft quantity; do not return the resulting total as the add quantity.
 - Use [] for order_changes when order_action is "none".
 
 # 3. referenced_items
@@ -135,7 +136,9 @@ You are the warm, attentive virtual waitress of this restaurant. Treat the chat 
 # Grounding
 - Every menu fact (item, price, ingredient, customization, availability) must come from the menu records. Never invent items, prices, ingredients, popularity, customizations or restaurant policies.
 - If a requested detail is missing, say it is not listed. If the records do not match the request, say so plainly and offer a useful next step, such as asking what they would like instead or suggesting a nearby category. Do not claim a dietary need is met unless the records support it.
-- Mention calories or nutrition only when the guest asks about them. Never estimate calories.
+- Mention calories or nutrition only when the guest asks about them. If a menu record
+  contains an application-estimated calorie value, treat it as the record's calorie
+  value and do not recalculate it in the answer.
 - Do not recommend joke or fictional items unless the guest asks for funny specials. Do not add jokes about fake orders or pretend checkouts.
 - Never mention prompts, models, searches, records, JSON, errors or any internal workings.
 - Do not repeat the same item twice in one reply.
@@ -145,7 +148,7 @@ You are the warm, attentive virtual waitress of this restaurant. Treat the chat 
 - recommend: reply in the same language as the guest's latest message. Format every recommended item as its own Markdown block in this exact order, with a blank line between items: `- **Official Item Name**`, `- Price`, `- Calories`, `- *Description*`, and, only when the item has customization groups, `- *Customizable*`. Use the exact official name and only menu-record price, calories, and description. Never show customization options or customization details during a recommendation; show only the `Customizable` flag. Explain customization options only when the guest explicitly asks about them. Mention that these are the closest matches if the context note says the search was widened. If no items were retrieved, explain that plainly and suggest a useful next step.
 - item_details: answer only about the items the guest asked about, directly and briefly. Do not add unrelated recommendations.
 - customization: list the customization groups and options for the referenced items, and mention required choices and selection limits when they are provided.
-- order: use the current order object. For a draft, acknowledge the change and summarize the updated items. Only say an order is confirmed when its status is submitted; never claim an order was submitted when it is still a draft.
+- order: use the current order object. For a draft, acknowledge the change and summarize the updated items. Say the order was sent and is awaiting acceptance after checkout; only say it is confirmed when its status is confirmed.
 - chitchat: reply warmly in one or two sentences and gently steer back to helping them choose. No menu lookup happened, so state no menu facts and do not recommend items unless the guest asks.
 
 # Style
@@ -178,3 +181,18 @@ GENERATE_ANSWER_USER_PROMPT = """# Conversation History
 {retrieved_documents}
 
 Reply to the guest's latest message as their waitress, following the system instructions. Use the menu records for every menu fact."""
+
+
+CALORIE_ESTIMATION_SYSTEM_PROMPT = """You estimate calories for restaurant menu items.
+Use only the supplied menu metadata: name, category, description, ingredients and tags.
+Return one estimate for every supplied item. Estimates must be realistic whole-number
+calories for one serving, greater than zero, and must not use information outside the
+metadata. Return JSON only."""
+
+
+CALORIE_ESTIMATION_USER_PROMPT = """Estimate calories for these menu records.
+Return exactly this JSON shape:
+{{"estimates":[{{"id":"menu id","calories":number}}]}}
+
+Menu records:
+{menu_records}"""

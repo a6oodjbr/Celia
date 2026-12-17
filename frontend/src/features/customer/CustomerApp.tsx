@@ -3,7 +3,8 @@ import { Icon } from "../../components/Icon";
 import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
 import type { MenuItem } from "../../types/menu";
-import { askLily as askLilyApi, cancelOrder, getOrderHistory, getOrderWebSocketUrl, submitOrder, updateOrder, type CustomerOrder } from "../../services/api";
+import { addFavorite, askLily as askLilyApi, cancelOrder, getFavorites, getOrderHistory, getOrderWebSocketUrl, removeFavorite, submitOrder, updateOrder, type CustomerOrder } from "../../services/api";
+import { playNotificationSound } from "../../services/notifications";
 
 type ChatRecommendation = {
   name: string;
@@ -213,6 +214,54 @@ function MarkdownMessage({ source }: { source: string }) {
   return <div dir={isArabic ? "rtl" : "ltr"}>{blocks}</div>;
 }
 
+function CustomerOrderAccordion({
+  order,
+  menuItems,
+  expanded,
+  onToggle,
+  onModify,
+  onCancel,
+}: {
+  order: CustomerOrder;
+  menuItems: MenuItem[];
+  expanded: boolean;
+  onToggle: () => void;
+  onModify: () => void;
+  onCancel: () => void;
+}) {
+  const steps = ["sent", "confirmed", "preparing", "ready", "completed"];
+  const currentStep = steps.indexOf(order.status);
+  const total = order.order_items.reduce((sum, item) => sum + (menuItems.find((menu) => menu.name.toLowerCase() === item.name.toLowerCase())?.price || 0) * item.quantity, 0);
+  const title = order.order_items.map((item) => item.name).join(", ");
+  return (
+    <div className={`customer-order-accordion ${expanded ? "expanded" : ""}`}>
+      <button className="customer-order-accordion-head" onClick={onToggle}>
+        <span className="customer-order-accordion-title">{title || "Order"}</span>
+        <small>#{order.id.slice(0, 8).toUpperCase()}</small>
+        <strong>{order.status[0].toUpperCase() + order.status.slice(1)}</strong>
+        <Icon name="chevron" size={16} />
+      </button>
+      <div className={`customer-order-accordion-body ${expanded ? "open" : ""}`}>
+          {order.status !== "cancelled" && <>
+            <div className="order-progress">{steps.map((step, index) => <i key={step} className={index < currentStep ? "done" : index === currentStep ? "active" : ""}></i>)}</div>
+            <div className="progress-labels"><span>Sent</span><span>Confirmed</span><span>Preparing</span><span>Ready</span><span>Completed</span></div>
+          </>}
+          <div className="customer-order-lines">
+            {order.order_items.map((item) => {
+              const itemPrice = menuItems.find((menu) => menu.name.toLowerCase() === item.name.toLowerCase())?.price || 0;
+              return <div key={item.id ?? item.name}><span>{item.name} × {item.quantity}<b>$ {(itemPrice * item.quantity).toFixed(2)}</b></span><small>{item.customizations?.join(", ") || "No customizations"}</small></div>;
+            })}
+          </div>
+          <div className="customer-order-total"><span>Total</span><b>$ {total.toFixed(2)}</b></div>
+          <div className="order-actions">
+            <button disabled={order.status !== "sent"} onClick={onModify}>Modify order</button>
+            <button className="danger" disabled={order.status !== "sent"} onClick={onCancel}>Cancel order</button>
+          </div>
+      </div>
+    </div>
+  );
+}
+
 export function CustomerApp({
   lang,
   setLang,
@@ -247,11 +296,13 @@ export function CustomerApp({
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersTab, setOrdersTab] = useState<"current" | "previous">("current");
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [menuTab, setMenuTab] = useState<"menu" | "favorites">("menu");
+  const [customerNavOpen, setCustomerNavOpen] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<number[]>(() => {
     try { return JSON.parse(localStorage.getItem("celia-favorites") || "[]") as number[]; } catch { return []; }
   });
-  const [orderNotification, setOrderNotification] = useState("");
+  const [orderNotification, setOrderNotification] = useState<{ message: string; persistent: boolean } | null>(null);
   const [selectedQuantity, setSelectedQuantity] = useState(1);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
     {
@@ -291,14 +342,20 @@ export function CustomerApp({
       socket.onmessage = (event) => {
         try {
           const message = JSON.parse(event.data) as { type?: string; order?: CustomerOrder };
-          if (message.type !== "order.updated" || !message.order) return;
+          if (!(["order.updated", "order.new"].includes(message.type || "")) || !message.order) return;
           setOrders((current) => {
             const previous = current.find((order) => order.id === message.order?.id);
             const next = message.order!;
-            if (previous && previous.status !== next.status) {
-              const label = next.status === "submitted" ? "Confirmed" : next.status[0].toUpperCase() + next.status.slice(1);
-              setOrderNotification(`Your order is now ${label}.`);
-              window.setTimeout(() => setOrderNotification(""), 5000);
+            if (message.type === "order.new") {
+              playNotificationSound("new-order");
+              setOrderNotification({ message: next.status === "preparing" ? "Your order is being prepared." : "Your order has been received.", persistent: false });
+              window.setTimeout(() => setOrderNotification((current) => current?.persistent ? current : null), 30000);
+            } else if (previous && previous.status !== next.status) {
+              const label = next.status[0].toUpperCase() + next.status.slice(1);
+              const isReady = next.status === "ready";
+              playNotificationSound(isReady ? "ready" : "status");
+              setOrderNotification({ message: isReady ? "Your order is ready!" : `Your order is now ${label}.`, persistent: isReady });
+              if (!isReady) window.setTimeout(() => setOrderNotification((current) => current?.persistent ? current : null), 5000);
             }
             return [next, ...current.filter((order) => order.id !== next.id)];
           });
@@ -321,6 +378,20 @@ export function CustomerApp({
   useEffect(() => {
     localStorage.setItem("celia-favorites", JSON.stringify(favoriteIds));
   }, [favoriteIds]);
+
+  useEffect(() => {
+    void getFavorites(userId).then((ids) => {
+      setFavoriteIds(menuItems.filter((item) => item.backendId && ids.includes(item.backendId)).map((item) => item.id));
+    }).catch(() => undefined);
+  }, [menuItems, userId]);
+
+  const toggleFavorite = (item: MenuItem) => {
+    const isFavorite = favoriteIds.includes(item.id);
+    setFavoriteIds((current) => isFavorite ? current.filter((id) => id !== item.id) : [...current, item.id]);
+    if (!item.backendId) return;
+    const request = isFavorite ? removeFavorite(userId, item.backendId) : addFavorite(userId, item.backendId);
+    void request.catch(() => setFavoriteIds((current) => isFavorite ? [...current, item.id] : current.filter((id) => id !== item.id)));
+  };
 
   useEffect(() => {
     if (!selected) {
@@ -429,6 +500,33 @@ export function CustomerApp({
       return [...current, { id: lineId, itemId, quantity: Math.min(100, quantity), customizations: selections }];
     });
   };
+  const cartLinesFromChatOrder = (items: { name: string; quantity: number; customizations: string[]; menu_item_id?: string }[]): CartLine[] => {
+    const lines: CartLine[] = [];
+    items.forEach((orderItem) => {
+      const normalizedName = String(orderItem.name || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const item = menuItems.find((entry) => entry.backendId && entry.backendId === orderItem.menu_item_id) || menuItems.find((entry) => {
+        const menuName = entry.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        return menuName === normalizedName || menuName.includes(normalizedName) || normalizedName.includes(menuName);
+      });
+      if (!item) return;
+      const selections: Record<string, string[]> = {};
+      const unmatched: string[] = [];
+      const customizations = Array.isArray(orderItem.customizations) ? orderItem.customizations : [];
+      customizations.forEach((customization) => {
+        const normalizedCustomization = String(customization).trim().toLowerCase();
+        const option = item.customizations.flatMap((group) => group.options.map((entry) => ({ group, entry })))
+          .find(({ entry }) => entry.name.toLowerCase() === normalizedCustomization);
+        if (option) selections[option.group.id] = [...(selections[option.group.id] ?? []), option.entry.id];
+        else unmatched.push(String(customization));
+      });
+      if (unmatched.length) selections.chat = unmatched;
+      const id = customizationKey(item.id, selections);
+      const existing = lines.find((line) => line.id === id);
+      if (existing) existing.quantity += Math.max(1, orderItem.quantity);
+      else lines.push({ id, itemId: item.id, quantity: Math.max(1, orderItem.quantity), customizations: selections });
+    });
+    return lines;
+  };
   const placeOrder = async () => {
     if (!count) return;
     const items = cart.flatMap((line) => {
@@ -479,6 +577,15 @@ export function CustomerApp({
       session_id: `table-${table}`,
     })
       .then((response) => {
+        const chatOrder = cartLinesFromChatOrder(response.order_items || []);
+        if (response.order_status === "sent") {
+          setCart([]);
+          setConfirmed(true);
+          void refreshOrders(false);
+        } else if (chatOrder.length) {
+          setCart(chatOrder);
+          setConfirmed(false);
+        }
         setChatMessages((m) => [
           ...m,
           {
@@ -510,16 +617,25 @@ export function CustomerApp({
       ]);
     }, 850);
   };
+  const currentOrders = orders.filter((order) => !["completed", "cancelled"].includes(order.status));
+  const previousOrders = orders.filter((order) => ["completed", "cancelled"].includes(order.status));
+  const activeCurrentOrder = currentOrders.find((order) => order.id === expandedOrderId);
   return (
     <div className="customer-shell">
+      {customerNavOpen && <button className="customer-nav-backdrop" aria-label="Close navigation" onClick={() => setCustomerNavOpen(false)} />}
       <header className="customer-header">
+        <div className="customer-header-mobile-actions">
+          <button className="customer-mobile-menu" aria-label="Open navigation" onClick={() => setCustomerNavOpen(true)}><Icon name="menu" size={21} /></button>
+          <button className="customer-mobile-theme" aria-label="Toggle color mode" onClick={() => setDark(!dark)}><Icon name={dark ? "sun" : "moon"} size={18} /></button>
+          <button className="bag-btn header-bag" onClick={() => setCartOpen(true)} aria-label="Open order"><Icon name="bag" /><b>{count}</b></button>
+        </div>
         <Logo />
-        <nav className="customer-nav" onClick={(event) => {
+        <nav className={`customer-nav ${customerNavOpen ? "open" : ""}`} onClick={(event) => {
           if ((event.target as HTMLElement).textContent?.trim() === "Menu") setMenuTab("menu");
         }}>
-          <button className={`nav-link ${menuTab === "favorites" ? "active" : ""}`} onClick={() => setMenuTab("favorites")}>Favorites{favoriteIds.length ? ` (${favoriteIds.length})` : ""}</button>
-          <button className="nav-link active">{lang === "ar" ? "القائمة" : "Menu"}</button>
-           <button className="nav-link" onClick={() => { setOrdersOpen(true); void refreshOrders(); }}>
+          <button className={`nav-link ${menuTab === "favorites" ? "active" : ""}`} onClick={() => { setMenuTab("favorites"); setCustomerNavOpen(false); }}>Favorites{favoriteIds.length ? ` (${favoriteIds.length})` : ""}</button>
+          <button className={`nav-link ${menuTab === "menu" ? "active" : ""}`} onClick={() => { setMenuTab("menu"); setCustomerNavOpen(false); }}>{lang === "ar" ? "القائمة" : "Menu"}</button>
+           <button className="nav-link" onClick={() => { setOrdersOpen(true); setCustomerNavOpen(false); void refreshOrders(); }}>
             {lang === "ar" ? "طلباتي" : "My orders"}
           </button>
         </nav>
@@ -529,19 +645,28 @@ export function CustomerApp({
             {lang === "ar" ? "طاولة" : "Table"} {table}
           </span>
           <UtilityButtons {...{ lang, setLang, dark, setDark }} />
+          <button className="bag-btn desktop-header-bag" onClick={() => setCartOpen(true)} aria-label="Open order"><Icon name="bag" /><b>{count}</b></button>
           <button className="account-dot" onClick={() => setLoginOpen(true)}>
             SM
           </button>
-          <button className="bag-btn" onClick={() => setCartOpen(true)}>
-            <Icon name="bag" />
-            <b>{count}</b>
-          </button>
         </div>
       </header>
+      {customerNavOpen && <aside className="customer-mobile-drawer">
+        <div className="customer-mobile-utilities"><button className="lang-btn" onClick={() => setLang(lang === "en" ? "ar" : "en")}><Icon name="globe" size={17} />{lang === "en" ? "ع" : "EN"}</button></div>
+        <button className={`nav-link ${menuTab === "favorites" ? "active" : ""}`} onClick={() => { setMenuTab("favorites"); setCustomerNavOpen(false); }}>Favorites{favoriteIds.length ? ` (${favoriteIds.length})` : ""}</button>
+        <button className={`nav-link ${menuTab === "menu" ? "active" : ""}`} onClick={() => { setMenuTab("menu"); setCustomerNavOpen(false); }}>{lang === "ar" ? "القائمة" : "Menu"}</button>
+        <button className="nav-link" onClick={() => { setOrdersOpen(true); setCustomerNavOpen(false); void refreshOrders(); }}>{lang === "ar" ? "طلباتي" : "My orders"}</button>
+      </aside>}
 
-      {orderNotification && <div className="order-notification">{orderNotification}</div>}
+      {orderNotification && (
+        <div className="order-notification">
+          <span>{orderNotification.message}</span>
+          <button type="button" aria-label="Close notification" onClick={() => setOrderNotification(null)}><Icon name="close" size={16} /></button>
+        </div>
+      )}
 
       <main className="customer-main">
+        {menuTab === "menu" && <>
         <section className="welcome">
           <div>
             <p className="eyebrow">
@@ -697,10 +822,12 @@ export function CustomerApp({
           ))}
         </div>
 
+        </>}
+
         <section className="section-heading">
           <div>
             <p className="eyebrow">{lang === "ar" ? "مختارة لك" : "CURATED FOR YOU"}</p>
-            <h2>{lang === "ar" ? "أطباق مميزة" : "Celia signatures"}</h2>
+            <h2>{menuTab === "favorites" ? "Favorites" : lang === "ar" ? "أطباق مميزة" : "Celia signatures"}</h2>
           </div>
           <span>
             {filtered.length} {lang === "ar" ? "أطباق" : "dishes"}
@@ -732,7 +859,7 @@ export function CustomerApp({
             >
               <button className={`heart-btn ${favoriteIds.includes(item.id) ? "active" : ""}`} onClick={(event) => {
                 event.stopPropagation();
-                setFavoriteIds((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]);
+                toggleFavorite(item);
               }} aria-label={favoriteIds.includes(item.id) ? "Remove from favorites" : "Add to favorites"}>
                 <Icon name="heart" size={18} />
               </button>
@@ -950,7 +1077,7 @@ export function CustomerApp({
             <div className="drawer-head">
               <div>
                 <p className="eyebrow">TABLE {table}</p>
-                <h2>{confirmed ? "Order confirmed" : "Your order"}</h2>
+                <h2>{confirmed ? "Order sent" : "Your order"}</h2>
               </div>
               <button onClick={() => setCartOpen(false)}>
                 <Icon name="close" />
@@ -960,12 +1087,12 @@ export function CustomerApp({
               <div className="confirmation">
                 <span>?</span>
                 <h3>Thank you, Sarah</h3>
-                  <p>Order #CL-1049 is confirmed. We?ve sent it to the kitchen.</p>
+                  <p>Your order has been sent and is waiting for acceptance.</p>
                 <div className="status-line">
                   <i></i>
                   <span>
                     <b>Confirmed</b>
-                    <small>Estimated arrival in 20?25 min</small>
+                    <small>Estimated arrival in 20–25 min</small>
                   </span>
                 </div>
                 <button
@@ -1028,13 +1155,9 @@ export function CustomerApp({
                     <span>Subtotal</span>
                     <b>$ {roundedPrice(total)}</b>
                   </p>
-                  <p>
-                    <span>VAT (5%)</span>
-                    <b>$ {roundedPrice(total * 0.05)}</b>
-                  </p>
                   <p className="bill-total">
                     <span>Total</span>
-                    <b>$ {roundedPrice(total * 1.05)}</b>
+                  <b>$ {roundedPrice(total)}</b>
                   </p>
                 </div>
                 <button
@@ -1083,13 +1206,15 @@ export function CustomerApp({
                 <i></i>
               </div>
             )}
-            <div className="suggestions">
-              {["What?s your signature dish?", "Something light", "No dairy"].map((s) => (
-                <button key={s} onClick={() => askLily(s)}>
-                  {s}
-                </button>
-              ))}
-            </div>
+            {chatMessages.length === 1 && (
+              <div className="suggestions">
+                {["What?s your signature dish?", "Something light", "No dairy"].map((s) => (
+                  <button key={s} onClick={() => askLily(s)}>
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <form
             className="chat-input"
@@ -1129,34 +1254,62 @@ export function CustomerApp({
               <button className={ordersTab === "current" ? "active" : ""} onClick={() => setOrdersTab("current")}>Current</button>
               <button className={ordersTab === "previous" ? "active" : ""} onClick={() => setOrdersTab("previous")}>Previous</button>
             </div>
-            {ordersLoading && <p>Loading orders…</p>}
-            {ordersTab === "current" && orders[0] && <div className="current-order">
+            {ordersLoading && (
+              <div className="loading-card-grid order-loading-grid" aria-label="Loading orders">
+                {Array.from({ length: 2 }, (_, index) => (
+                  <article className="loading-card" key={index}>
+                    <span className="skeleton skeleton-line wide" />
+                    <span className="skeleton skeleton-line" />
+                    <span className="skeleton skeleton-line short" />
+                  </article>
+                ))}
+              </div>
+            )}
+            {ordersTab === "current" && currentOrders.map((order) => (
+              <CustomerOrderAccordion
+                key={order.id}
+                order={order}
+                menuItems={menuItems}
+                expanded={order.id === activeCurrentOrder?.id}
+                onToggle={() => setExpandedOrderId((current) => current === order.id ? null : order.id)}
+                onModify={() => {
+                  const lines = order.order_items.map((orderItem) => {
+                    const item = menuItems.find((entry) => entry.name === orderItem.name);
+                    return item ? { id: customizationKey(item.id, {}), itemId: item.id, quantity: orderItem.quantity, customizations: {} } : null;
+                  }).filter((line): line is CartLine => Boolean(line));
+                  setCart(lines); setEditingOrderId(order.id); setOrdersOpen(false); setCartOpen(true);
+                }}
+                onCancel={() => void cancelOrder(userId, order.id).then(() => refreshOrders())}
+              />
+            ))}
+            {false && ordersTab === "current" && activeCurrentOrder && <div className="current-order">
               <div className="order-top">
                 <span>
                   <small>ORDER</small>
-                  <b>#{orders[0]?.id.slice(0, 8).toUpperCase() || "—"}</b>
+                  <b>#{activeCurrentOrder.id.slice(0, 8).toUpperCase()}</b>
                 </span>
-                <span className={`status ${orders[0].status}`}>{orders[0].status === "submitted" ? "Confirmed" : orders[0].status}</span>
+                <span className={`status ${activeCurrentOrder.status}`}>{activeCurrentOrder.status[0].toUpperCase() + activeCurrentOrder.status.slice(1)}</span>
               </div>
-              {orders[0].status !== "cancelled" && <div className="order-progress">
-                {["submitted", "preparing", "ready", "completed"].map((step, index) => {
-                  const currentStep = ["submitted", "preparing", "ready", "completed"].indexOf(orders[0].status);
+              {activeCurrentOrder.status !== "cancelled" && <div className="order-progress">
+                {["sent", "confirmed", "preparing", "ready", "completed"].map((step, index) => {
+                  const currentStep = ["sent", "confirmed", "preparing", "ready", "completed"].indexOf(activeCurrentOrder.status);
                   return <i key={step} className={index < currentStep ? "done" : index === currentStep ? "active" : ""}></i>;
                 })}
               </div>}
-              {orders[0].status !== "cancelled" && <div className="progress-labels">
+              {activeCurrentOrder.status !== "cancelled" && <div className="progress-labels">
+                <span>Sent</span>
                 <span>Confirmed</span>
                 <span>Preparing</span>
                 <span>Ready</span>
                 <span>Completed</span>
               </div>}
               <div className="order-summary">
-                <span>{orders[0].order_items.map((item) => <span key={item.id ?? item.name}>{item.name} × {item.quantity}<br /></span>)}</span>
+                <span>{activeCurrentOrder.order_items.map((item) => <span key={item.id ?? item.name}>{item.name} × {item.quantity}<br /></span>)}</span>
                 <b>$ 220</b>
               </div>
               <div className="order-actions">
-                <button disabled={orders[0].status !== "submitted"} onClick={() => {
-                  const order = orders[0];
+                <button disabled={activeCurrentOrder.status !== "sent"} onClick={() => {
+                  const order = activeCurrentOrder;
                   if (!order) return;
                   const lines = order.order_items.map((orderItem) => {
                     const item = menuItems.find((entry) => entry.name === orderItem.name);
@@ -1164,14 +1317,20 @@ export function CustomerApp({
                   }).filter((line): line is CartLine => Boolean(line));
                   setCart(lines); setEditingOrderId(order.id); setOrdersOpen(false); setCartOpen(true);
                 }}>Modify order</button>
-                <button className="danger" disabled={orders[0].status !== "submitted"} onClick={() => {
-                  const order = orders[0];
+                <button className="danger" disabled={activeCurrentOrder.status !== "sent"} onClick={() => {
+                  const order = activeCurrentOrder;
                   if (order) void cancelOrder(userId, order.id).then(() => refreshOrders());
                 }}>Cancel order</button>
               </div>
             </div>}
             {ordersTab === "previous" && <h3 className="history-title">Previous orders</h3>}
-            {ordersTab === "previous" && orders.slice(1).map((o) => (
+            {false && ordersTab === "current" && currentOrders.filter((o) => o.id !== activeCurrentOrder?.id).map((o) => (
+              <button className="history-row current-order-summary" key={o.id} onClick={() => setExpandedOrderId(o.id)}>
+                <span><b>#{o.id.slice(0, 8).toUpperCase()}</b><small>{o.order_items.length} items · {new Date(o.submitted_at).toLocaleString()}</small></span>
+                <strong>{o.status[0].toUpperCase() + o.status.slice(1)}</strong>
+              </button>
+            ))}
+            {ordersTab === "previous" && previousOrders.map((o) => (
               <div className="history-row" key={o.id}>
                 <span>
                   <b>{o.id}</b>

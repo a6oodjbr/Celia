@@ -1,12 +1,58 @@
 """Persistence for submitted customer orders."""
 
 from collections.abc import Sequence
+from datetime import datetime, timedelta, timezone
 import logging
 from typing import TypedDict
 
 from src.services.supabase.client import create_supabase_client
 
 logger = logging.getLogger(__name__)
+def get_admin_analytics(period: str = "7d") -> dict[str, object]:
+    """Return live dashboard aggregates from the persisted order and menu data."""
+    periods = {"24h": timedelta(hours=24), "7d": timedelta(days=7), "2w": timedelta(days=14), "month": timedelta(days=30), "year": timedelta(days=365)}
+    if period not in periods:
+        raise ValueError("Unsupported analytics period.")
+
+    now = datetime.now(timezone.utc)
+    start = now - periods[period]
+    client = create_supabase_client()
+    orders = client.table("orders").select("id,user_id,status,submitted_at").gte("submitted_at", start.isoformat()).order("submitted_at").execute().data or []
+    order_ids = [str(order["id"]) for order in orders]
+    items = client.table("order_items").select("order_id,name,quantity").in_("order_id", order_ids).execute().data or [] if order_ids else []
+    menu_rows = client.table("menu_items").select("name,price").execute().data or []
+    prices = {str(row.get("name", "")).casefold(): float(row.get("price") or 0) for row in menu_rows}
+    items_by_order: dict[str, list[dict[str, object]]] = {order_id: [] for order_id in order_ids}
+    for item in items:
+        items_by_order.setdefault(str(item["order_id"]), []).append(item)
+
+    def order_total(order_id: str) -> float:
+        return sum(float(item.get("quantity") or 0) * prices.get(str(item.get("name", "")).casefold(), 0) for item in items_by_order.get(order_id, []))
+
+    def bucket_key(value: datetime) -> str:
+        if period == "24h":
+            return value.astimezone(timezone.utc).strftime("%H:00")
+        if period == "year":
+            return value.astimezone(timezone.utc).strftime("%b")
+        return value.astimezone(timezone.utc).strftime("%d %b")
+
+    bucket_count = 24 if period == "24h" else 12 if period == "year" else int(period[:-1]) if period in {"7d", "2w"} else 30
+    step = periods[period] / bucket_count
+    labels = [bucket_key(start + step * index) for index in range(bucket_count)]
+    revenue_by_bucket = {label: 0.0 for label in labels}
+    status_counts = {"sent": 0, "confirmed": 0, "preparing": 0, "ready": 0, "completed": 0, "cancelled": 0}
+    revenue = 0.0
+    for order in orders:
+        status = str(order.get("status", "sent"))
+        status_counts[status] = status_counts.get(status, 0) + 1
+        total = order_total(str(order["id"]))
+        if status != "cancelled":
+            revenue += total
+            submitted_at = datetime.fromisoformat(str(order["submitted_at"]).replace("Z", "+00:00"))
+            index = min(bucket_count - 1, max(0, int((submitted_at - start).total_seconds() / step.total_seconds())))
+            revenue_by_bucket[labels[index]] += total
+    series = [{"label": label, "value": round(revenue_by_bucket[label], 2)} for label in labels]
+    return {"period": period, "total_orders": len(orders), "revenue": round(revenue, 2), "status_counts": status_counts, "series": series}
 
 
 class OrderItemData(TypedDict):
@@ -84,7 +130,7 @@ def list_all_orders() -> list[dict[str, object]]:
 
 def update_order_status(order_id: str, new_status: str) -> dict[str, object]:
     """Update an order's workflow status and return the complete order."""
-    allowed_statuses = {"submitted", "preparing", "ready", "completed", "cancelled"}
+    allowed_statuses = {"sent", "confirmed", "preparing", "ready", "completed", "cancelled"}
     if new_status not in allowed_statuses:
         raise ValueError("Unsupported order status.")
     client = create_supabase_client()
@@ -150,7 +196,7 @@ def update_order(order_id: str, user_id: str, items: Sequence[OrderItemData]) ->
     ).data
     if not current:
         raise LookupError("Order not found.")
-    if current["status"] in {"preparing", "ready", "completed", "cancelled"}:
+    if current["status"] in {"confirmed", "preparing", "ready", "completed", "cancelled"}:
         raise PermissionError("This order can no longer be changed.")
     client.table("order_items").delete().eq("order_id", order_id).execute()
     client.table("order_items").insert(
@@ -174,6 +220,6 @@ def delete_order(order_id: str, user_id: str) -> None:
     ).data
     if not current:
         raise LookupError("Order not found.")
-    if current["status"] in {"preparing", "ready", "completed", "cancelled"}:
+    if current["status"] in {"confirmed", "preparing", "ready", "completed", "cancelled"}:
         raise PermissionError("This order can no longer be deleted.")
     client.table("orders").update({"status": "cancelled"}).eq("id", order_id).eq("user_id", user_id.strip()).execute()

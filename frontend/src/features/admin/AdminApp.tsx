@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import type { Dispatch } from "react";
 import { Icon } from "../../components/Icon";
+import { playNotificationSound } from "../../services/notifications";
 import type { IconName } from "../../components/Icon";
 import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
 import type { Customer, Order } from "../../types/admin";
 import type { MenuItem } from "../../types/menu";
-import { adminUpdateOrderItems, createMenuItem, getAllOrders, getMenu, getOrderWebSocketUrl, removeMenuItem, updateMenuItem, updateOrderStatus, type CustomerOrder, type MenuItemPayload } from "../../services/api";
+import { adminUpdateOrderItems, createAdminOrder, createMenuItem, getAdminAnalytics, getAllOrders, getMenu, getOrderWebSocketUrl, removeMenuItem, updateMenuItem, updateOrderStatus, type AdminAnalytics, type CustomerOrder, type MenuItemPayload } from "../../services/api";
 import QRCode from "qrcode";
 
 const adminNav = [
@@ -17,15 +18,21 @@ const adminNav = [
   ["users", "Customers"],
 ] as [IconName, string][];
 
-function mapAdminOrder(order: CustomerOrder): Order {
+type AdminDraftItem = { item: MenuItem; quantity: number; customizations: string[] };
+
+function mapAdminOrder(order: CustomerOrder, menuItems: MenuItem[] = []): Order {
+  const total = order.order_items.reduce((sum, item) => {
+    const menuItem = menuItems.find((menu) => menu.name.toLowerCase() === item.name.toLowerCase());
+    return sum + (menuItem?.price || 0) * item.quantity;
+  }, 0);
   return {
     id: order.id,
     table: Number(order.user_id.match(/table-(\d+)/)?.[1] || 0),
     customer: order.user_id,
     phone: "—",
     items: order.order_items.map((item) => `${item.name} × ${item.quantity}`).join(", "),
-    total: 0,
-    status: order.status === "submitted" ? "Confirmed" : order.status.charAt(0).toUpperCase() + order.status.slice(1),
+    total,
+    status: order.status.charAt(0).toUpperCase() + order.status.slice(1),
     time: new Date(order.submitted_at).toLocaleString(),
     orderItems: order.order_items,
   };
@@ -64,17 +71,27 @@ export function AdminApp({
   menuItems: MenuItem[];
 }) {
   const [page, setPage] = useState("Overview");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [orderList, setOrderList] = useState<Order[]>([]);
   const customerList: Customer[] = [];
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [menuList, setMenuList] = useState(menuItems);
+  const menuCategories = Array.from(new Set(["Mains", "Starters", "Desserts", ...menuList.map((item) => item.category)])).sort();
   const [itemEditor, setItemEditor] = useState<MenuItem | null>(null);
   const [notice, setNotice] = useState("");
+  const [newOrderOpen, setNewOrderOpen] = useState(false);
+  const [newOrderTable, setNewOrderTable] = useState("5");
+  const [newOrderItems, setNewOrderItems] = useState<AdminDraftItem[]>([]);
+  const [tables, setTables] = useState(() => Array.from({ length: 12 }, (_, index) => index + 1));
   const [editingOrder, setEditingOrder] = useState(false);
   const [editingOrderItems, setEditingOrderItems] = useState<Order["orderItems"]>([]);
   const [menuDraft, setMenuDraft] = useState<MenuItem | null>(null);
+  const [customizationsText, setCustomizationsText] = useState("[]");
   useEffect(() => setMenuList(menuItems), [menuItems]);
-  useEffect(() => setMenuDraft(itemEditor), [itemEditor]);
+  useEffect(() => {
+    setMenuDraft(itemEditor);
+    setCustomizationsText(JSON.stringify(itemEditor?.customizations || [], null, 2));
+  }, [itemEditor]);
   useEffect(() => {
     setEditingOrder(false);
     setEditingOrderItems(selectedOrder?.orderItems || []);
@@ -86,8 +103,8 @@ export function AdminApp({
       customer: order.user_id,
       phone: "—",
       items: order.order_items.map((item) => `${item.name} × ${item.quantity}`).join(", "),
-      total: 0,
-      status: order.status === "submitted" ? "Confirmed" : order.status.charAt(0).toUpperCase() + order.status.slice(1),
+      total: order.order_items.reduce((sum, item) => sum + (menuItems.find((menu) => menu.name.toLowerCase() === item.name.toLowerCase())?.price || 0) * item.quantity, 0),
+      status: order.status.charAt(0).toUpperCase() + order.status.slice(1),
       time: new Date(order.submitted_at).toLocaleString(),
       orderItems: order.order_items,
     }));
@@ -105,8 +122,11 @@ export function AdminApp({
       socket.onmessage = (event) => {
         try {
           const message = JSON.parse(event.data) as { type?: string; order?: CustomerOrder };
-          if (message.type !== "order.updated" || !message.order) return;
-          const mapped = mapAdminOrder(message.order);
+          if (message.type !== "order.new" || !message.order) return;
+          const mapped = mapAdminOrder(message.order, menuItems);
+          playNotificationSound("new-order");
+          setNotice(`There is a new order: ${mapped.id}`);
+          window.setTimeout(() => setNotice(""), 30 * 60 * 1000);
           setOrderList((list) => [mapped, ...list.filter((order) => order.id !== mapped.id)]);
           setSelectedOrder((current) => current?.id === mapped.id ? mapped : current);
         } catch (error) {
@@ -126,8 +146,8 @@ export function AdminApp({
   }, []);
   const updateStatus = async (id: string, status: string) => {
     try {
-      const updated = await updateOrderStatus(id, status === "Confirmed" ? "submitted" : status.toLowerCase());
-      const nextStatus = updated.status === "submitted" ? "Confirmed" : updated.status.charAt(0).toUpperCase() + updated.status.slice(1);
+      const updated = await updateOrderStatus(id, status.toLowerCase());
+      const nextStatus = updated.status.charAt(0).toUpperCase() + updated.status.slice(1);
       setOrderList((list) => list.map((o) => (o.id === id ? { ...o, status: nextStatus } : o)));
       setSelectedOrder((o) => (o?.id === id ? { ...o, status: nextStatus } : o));
       setNotice(`${id} updated to ${nextStatus}`);
@@ -141,7 +161,7 @@ export function AdminApp({
     if (!selectedOrder || !editingOrderItems.length) return;
     try {
       const updated = await adminUpdateOrderItems(selectedOrder.id, editingOrderItems);
-      const mapped = mapAdminOrder(updated);
+      const mapped = mapAdminOrder(updated, menuItems);
       setOrderList((list) => list.map((order) => order.id === mapped.id ? mapped : order));
       setSelectedOrder(mapped);
       setEditingOrder(false);
@@ -153,18 +173,30 @@ export function AdminApp({
     }
   };
   const saveMenuItem = async () => {
-    if (!menuDraft || !menuDraft.name.trim()) return;
+    if (!menuDraft || !menuDraft.name.trim() || !menuDraft.category.trim()) {
+      setNotice("Name and category are required.");
+      return;
+    }
+    let customizations = menuDraft.customizations || [];
+    try {
+      const parsed = JSON.parse(customizationsText);
+      if (!Array.isArray(parsed)) throw new Error("Customizations must be an array");
+      customizations = parsed;
+    } catch {
+      setNotice("Customizations must be valid JSON.");
+      return;
+    }
     const payload: MenuItemPayload = {
       name: menuDraft.name.trim(),
       category: menuDraft.category,
       description: menuDraft.description,
       price: menuDraft.price,
       calories: menuDraft.calories || 0,
-      image: menuDraft.image,
+      image: menuDraft.image.trim(),
       ingredients: menuDraft.ingredients || [],
       tags: menuDraft.tags || [],
       popular: Boolean(menuDraft.popular),
-      customizations: menuDraft.customizations || [],
+      customizations,
     };
     try {
       if (menuDraft.backendId) await updateMenuItem(menuDraft.backendId, payload);
@@ -191,28 +223,39 @@ export function AdminApp({
       setNotice("Unable to remove this menu item.");
     }
   };
+  const createNewOrder = async () => {
+    if (!newOrderTable.trim() || !newOrderItems.length) return;
+    try {
+      await createAdminOrder(`customer-table-${newOrderTable.trim()}`, newOrderItems.map(({ item, quantity, customizations }) => ({ name: item.name, quantity, customizations })));
+      await loadOrders();
+      setNewOrderOpen(false);
+      setNewOrderItems([]);
+      setNotice("Order created successfully.");
+      window.setTimeout(() => setNotice(""), 2500);
+    } catch (error) {
+      console.error(error);
+      setNotice("Unable to create this order.");
+    }
+  };
   return (
     <div className="admin-shell">
-      <aside className="admin-sidebar">
+      {mobileNavOpen && <button className="admin-nav-backdrop" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />}
+      {mobileNavOpen && <aside className="admin-mobile-drawer">
         <Logo />
-        <div className="venue-switcher">
-          <span>C</span>
-          <div>
-            <b>Celia Downtown</b>
-            <small>Flagship restaurant</small>
-          </div>
-          <Icon name="chevron" size={15} />
-        </div>
+        <nav>{adminNav.map(([icon, label]) => <button key={label} className={page === label ? "active" : ""} onClick={() => { setPage(label); setMobileNavOpen(false); }}><Icon name={icon} /><span>{label}</span>{label === "Orders" && <b>{orderList.filter((order) => !["Completed", "Cancelled"].includes(order.status)).length}</b>}</button>)}</nav>
+      </aside>}
+      <aside className={`admin-sidebar ${mobileNavOpen ? "open" : ""}`}>
+        <Logo />
         <nav>
           {adminNav.map(([icon, label]) => (
             <button
               key={label}
               className={page === label ? "active" : ""}
-              onClick={() => setPage(label)}
+              onClick={() => { setPage(label); setMobileNavOpen(false); }}
             >
               <Icon name={icon} />
               <span>{label}</span>
-              {label === "Orders" && <b>6</b>}
+              {label === "Orders" && <b>{orderList.filter((order) => !["Completed", "Cancelled"].includes(order.status)).length}</b>}
             </button>
           ))}
         </nav>
@@ -234,15 +277,13 @@ export function AdminApp({
       <main className="admin-main">
         <header className="admin-header">
           <div>
+            <button className="admin-mobile-menu" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Icon name="menu" size={21} /></button>
             <p className="eyebrow">CELIA RESTAURANT</p>
             <h1>{page}</h1>
           </div>
           <div className="admin-actions">
             <UtilityButtons {...{ lang, setLang, dark, setDark }} />
-            <button className="icon-btn bell-admin">
-              <Icon name="bell" size={19} />
-              <i></i>
-            </button>
+            <button className="icon-btn bell-admin"><Icon name="bell" size={19} /></button>
             <button
               className="open-customer"
               onClick={() => {
@@ -260,13 +301,25 @@ export function AdminApp({
           </div>
         )}
         {page === "Overview" && <Dashboard setPage={setPage} menuItems={menuItems} orders={orderList} />}
-        {page === "Orders" && <OrdersPage orders={orderList} onSelect={setSelectedOrder} />}
+        {page === "Orders" && <OrdersPage orders={orderList} menuItems={menuList} onSelect={setSelectedOrder} onNewOrder={() => setNewOrderOpen(true)} />}
         {page === "Menu" && (
           <MenuPage items={menuList} setItems={setMenuList} onEdit={setItemEditor} onAdd={() => setItemEditor(blankMenuItem())} />
         )}
-        {page === "QR & tables" && <QrPage />}
+        {page === "QR & tables" && <QrPage tables={tables} setTables={setTables} />}
         {page === "Customers" && <CustomersPage customers={customerList} />}
       </main>
+      {newOrderOpen && (
+        <AdminNewOrderModal
+          table={newOrderTable}
+          tables={tables}
+          setTable={setNewOrderTable}
+          menuItems={menuList}
+          draftItems={newOrderItems}
+          setDraftItems={setNewOrderItems}
+          onClose={() => { setNewOrderOpen(false); setNewOrderItems([]); }}
+          onCreate={() => void createNewOrder()}
+        />
+      )}
       {selectedOrder && (
         <div className="drawer-layer admin-layer" onMouseDown={() => setSelectedOrder(null)}>
           <aside className="order-drawer" onMouseDown={(e) => e.stopPropagation()}>
@@ -336,7 +389,7 @@ export function AdminApp({
             <div className="status-editor">
               <span>Update status</span>
               <div>
-                {["Confirmed", "Preparing", "Ready", "Completed", "Cancelled"].map((s) => (
+                {["Sent", "Confirmed", "Preparing", "Ready", "Completed", "Cancelled"].map((s) => (
                   <button
                     className={selectedOrder.status === s ? "active" : ""}
                     onClick={() => updateStatus(selectedOrder.id, s)}
@@ -357,10 +410,6 @@ export function AdminApp({
                 <Icon name="edit" size={17} />
                 Edit order
               </button>}
-              <button className="danger" onClick={() => void updateStatus(selectedOrder.id, "Cancelled")}>
-                <Icon name="trash" size={17} />
-                Remove order
-              </button>
             </div>
           </aside>
         </div>
@@ -377,15 +426,11 @@ export function AdminApp({
                 <Icon name="close" />
               </button>
             </div>
-            <img className="editor-image" src={menuDraft.image} />
+            <img className="editor-image" src={menuDraft.image || "/assets/celia-salmon.png"} alt={menuDraft.name || "Food item preview"} />
             <div className="form-grid">
               <label>
-                <span>English name</span>
-                <input value={menuDraft.name} onChange={(event) => setMenuDraft({ ...menuDraft, name: event.target.value })} />
-              </label>
-              <label>
-                <span>Arabic name</span>
-                <input dir="rtl" value={menuDraft.nameAr} onChange={(event) => setMenuDraft({ ...menuDraft, nameAr: event.target.value })} />
+                <span>Title / name</span>
+                <input required minLength={1} value={menuDraft.name} onChange={(event) => setMenuDraft({ ...menuDraft, name: event.target.value })} />
               </label>
               <label className="wide">
                 <span>Description</span>
@@ -393,15 +438,54 @@ export function AdminApp({
               </label>
               <label>
                 <span>Price ($)</span>
-                <input type="number" value={menuDraft.price} onChange={(event) => setMenuDraft({ ...menuDraft, price: Number(event.target.value) || 0 })} />
+                <input type="number" min="0" step="0.01" value={menuDraft.price} onChange={(event) => setMenuDraft({ ...menuDraft, price: Math.max(0, Number(event.target.value) || 0) })} />
+              </label>
+              <label>
+                <span>Calories</span>
+                <input type="number" min="0" step="1" value={menuDraft.calories || 0} onChange={(event) => setMenuDraft({ ...menuDraft, calories: Math.max(0, Number(event.target.value) || 0) })} />
               </label>
               <label>
                 <span>Category</span>
                 <select value={menuDraft.category} onChange={(event) => setMenuDraft({ ...menuDraft, category: event.target.value })}>
-                  <option>Mains</option>
-                  <option>Starters</option>
-                  <option>Desserts</option>
+                  {menuCategories.map((category) => <option key={category}>{category}</option>)}
                 </select>
+              </label>
+              <label className="wide">
+                <span>Image URL</span>
+                <input type="url" value={menuDraft.image} onChange={(event) => setMenuDraft({ ...menuDraft, image: event.target.value })} placeholder="https://..." />
+                <input type="file" accept="image/*" onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => setMenuDraft((draft) => draft ? { ...draft, image: String(reader.result || "") } : draft);
+                  reader.readAsDataURL(file);
+                }} />
+              </label>
+              <label>
+                <span>Ingredients</span>
+                <input value={(menuDraft.ingredients || []).join(", ")} onChange={(event) => setMenuDraft({ ...menuDraft, ingredients: event.target.value.split(",").map((value) => value.trim()).filter(Boolean) })} placeholder="Ingredient 1, Ingredient 2" />
+              </label>
+              <label>
+                <span>Tags</span>
+                <input value={(menuDraft.tags || []).join(", ")} onChange={(event) => setMenuDraft({ ...menuDraft, tags: event.target.value.split(",").map((value) => value.trim()).filter(Boolean) })} placeholder="spicy, popular" />
+              </label>
+              <label className="wide">
+                <span>Customizations (JSON)</span>
+                <textarea
+                  value={customizationsText}
+                  onChange={(event) => {
+                    setCustomizationsText(event.target.value);
+                    try {
+                      const customizations = JSON.parse(event.target.value);
+                      if (Array.isArray(customizations)) setMenuDraft({ ...menuDraft, customizations });
+                    } catch { /* Keep the last valid value while JSON is being typed. */ }
+                  }}
+                  placeholder='[{"id":"size","name":"Size","minSelections":0,"options":[]}]'
+                />
+              </label>
+              <label className="form-checkbox">
+                <input type="checkbox" checked={Boolean(menuDraft.popular)} onChange={(event) => setMenuDraft({ ...menuDraft, popular: event.target.checked })} />
+                <span>Popular item</span>
               </label>
             </div>
             <button className="primary-btn" onClick={() => void saveMenuItem()}>
@@ -424,12 +508,45 @@ function Dashboard({
   menuItems: MenuItem[];
   orders: Order[];
 }) {
+  const [period, setPeriod] = useState("7d");
+  const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
+  const [hoveredPoint, setHoveredPoint] = useState<number | null>(null);
+  const loadAnalytics = () => getAdminAnalytics(period).then(setAnalytics).catch(console.error);
+  useEffect(() => { void loadAnalytics(); }, [period]);
+  useEffect(() => {
+    let socket: WebSocket | null = null;
+    let reconnect = 0;
+    let disposed = false;
+    const connect = () => {
+      if (disposed) return;
+      socket = new WebSocket(getOrderWebSocketUrl("/api/orders/ws/admin"));
+      socket.onmessage = () => void loadAnalytics();
+      socket.onclose = () => { if (!disposed) reconnect = window.setTimeout(connect, 2000); };
+    };
+    connect();
+    return () => { disposed = true; window.clearTimeout(reconnect); socket?.close(); };
+  }, [period]);
+  const status = analytics?.status_counts || {};
   const cards = [
-    ["Total orders", "148", "+12.5%", "orders"],
-    ["Pending", "06", "Needs attention", "clock"],
-    ["Preparing", "12", "In the kitchen", "sparkle"],
-    ["Revenue", "$ 18,420", "+8.2%", "trend"],
+    ["Total orders", String(analytics?.total_orders ?? 0), "Live period", "orders"],
+    ["Sent", String(status.sent ?? 0).padStart(2, "0"), "Needs acceptance", "clock"],
+    ["Preparing", String(status.preparing ?? 0).padStart(2, "0"), "In the kitchen", "sparkle"],
+    ["Revenue", `$ ${Math.round(analytics?.revenue ?? 0).toLocaleString()}`, "Live period", "trend"],
   ] as [string, string, string, IconName][];
+  const maxValue = Math.max(...(analytics?.series.map((point) => point.value) || [0]), 0);
+  const axisMax = Math.max(1, Math.ceil(maxValue / 5) * 5);
+  const axisLabels = [axisMax, axisMax * 0.75, axisMax * 0.5, axisMax * 0.25, 0];
+  const chartPoints = (analytics?.series || []).map((point, index, all) => ({
+    ...point,
+    x: (index / Math.max(all.length - 1, 1)) * 620,
+    y: 175 - (point.value / axisMax) * 150,
+  }));
+  const points = chartPoints.map((point) => `${point.x},${point.y}`).join(" ");
+  const totalStatus = Math.max(analytics?.total_orders ?? 0, 1);
+  const completedEnd = ((status.completed ?? 0) / totalStatus) * 100;
+  const preparingEnd = completedEnd + ((status.preparing ?? 0) / totalStatus) * 100;
+  const readyEnd = preparingEnd + ((status.ready ?? 0) / totalStatus) * 100;
+  const pendingEnd = readyEnd + ((status.sent ?? 0) / totalStatus) * 100;
   return (
     <div className="dashboard-content">
       <div className="date-row">
@@ -457,24 +574,20 @@ function Dashboard({
               <p className="eyebrow">PERFORMANCE</p>
               <h2>Revenue overview</h2>
             </div>
-            <select>
-              <option>Last 7 days</option>
+            <select value={period} onChange={(event) => setPeriod(event.target.value)}>
+              <option value="24h">Last 24 hours</option><option value="7d">Last 7 days</option><option value="2w">Last 2 weeks</option><option value="month">Last month</option><option value="year">Last year</option>
             </select>
           </div>
           <div className="revenue-total">
-            <strong>$ 84,280</strong>
+            <strong>$ {Math.round(analytics?.revenue ?? 0).toLocaleString()}</strong>
             <span>
-              <Icon name="trend" size={14} /> 12.8%
+              <Icon name="trend" size={14} /> Live
             </span>
-            <small>vs previous period</small>
+            <small>from the selected period</small>
           </div>
           <div className="chart">
             <div className="y-labels">
-              <span>20k</span>
-              <span>15k</span>
-              <span>10k</span>
-              <span>5k</span>
-              <span>0</span>
+              {axisLabels.map((value) => <span key={value}>{value.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>)}
             </div>
             <svg viewBox="0 0 620 190" preserveAspectRatio="none">
               <defs>
@@ -483,24 +596,29 @@ function Dashboard({
                   <stop offset="1" stopColor="#c98291" stopOpacity="0" />
                 </linearGradient>
               </defs>
-              <path
-                className="area"
-                d="M0 145 C50 140 75 90 120 105 S190 130 230 82 S300 52 345 78 S425 112 470 60 S550 32 620 42 L620 190 L0 190Z"
-              />
-              <path
-                className="line"
-                d="M0 145 C50 140 75 90 120 105 S190 130 230 82 S300 52 345 78 S425 112 470 60 S550 32 620 42"
-              />
-              <circle cx="470" cy="60" r="5" />
+              <polyline className="area" points={`${points} 620,190 0,190`} />
+              <polyline className="line" points={points} />
+              {chartPoints.map((point, index) => (
+                <circle
+                  key={`${point.label}-${index}`}
+                  cx={point.x}
+                  cy={point.y}
+                  r={hoveredPoint === index ? 6 : 4}
+                  onMouseEnter={() => setHoveredPoint(index)}
+                  onMouseLeave={() => setHoveredPoint(null)}
+                >
+                  <title>{`${point.label}: $ ${point.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}</title>
+                </circle>
+              ))}
             </svg>
+            {hoveredPoint !== null && chartPoints[hoveredPoint] && (
+              <div className="chart-tooltip" style={{ left: `${(chartPoints[hoveredPoint].x / 620) * 100}%`, top: `${(chartPoints[hoveredPoint].y / 190) * 100}%` }}>
+                <b>{chartPoints[hoveredPoint].label}</b>
+                <span>$ {chartPoints[hoveredPoint].value.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+              </div>
+            )}
             <div className="x-labels">
-              <span>Mon</span>
-              <span>Tue</span>
-              <span>Wed</span>
-              <span>Thu</span>
-              <span>Fri</span>
-              <span>Sat</span>
-              <span>Sun</span>
+              {(analytics?.series || []).map((point) => <span key={point.label}>{point.label}</span>)}
             </div>
           </div>
         </article>
@@ -515,9 +633,9 @@ function Dashboard({
             </button>
           </div>
           <div className="donut-wrap">
-            <div className="donut">
+            <div className="donut" style={{ background: `conic-gradient(var(--rose) 0 ${completedEnd}%, #dfb093 ${completedEnd}% ${preparingEnd}%, #6b8eb4 ${preparingEnd}% ${readyEnd}%, #d9ad55 ${readyEnd}% ${pendingEnd}%, #d8ccca ${pendingEnd}%)` }}>
               <span>
-                <strong>148</strong>
+                <strong>{analytics?.total_orders ?? 0}</strong>
                 <small>Total</small>
               </span>
             </div>
@@ -525,22 +643,27 @@ function Dashboard({
               <p>
                 <i className="rose"></i>
                 <span>Completed</span>
-                <b>98</b>
+                <b>{status.completed ?? 0}</b>
               </p>
               <p>
                 <i className="peach"></i>
                 <span>Preparing</span>
-                <b>24</b>
+                <b>{status.preparing ?? 0}</b>
+              </p>
+              <p>
+                <i className="blue"></i>
+                <span>Ready</span>
+                <b>{status.ready ?? 0}</b>
               </p>
               <p>
                 <i className="gold"></i>
-                <span>Pending</span>
-                <b>18</b>
+                <span>Needs acceptance</span>
+                <b>{status.sent ?? 0}</b>
               </p>
               <p>
                 <i className="gray"></i>
                 <span>Cancelled</span>
-                <b>8</b>
+                <b>{status.cancelled ?? 0}</b>
               </p>
             </div>
           </div>
@@ -556,7 +679,7 @@ function Dashboard({
             View all <Icon name="arrow" size={15} />
           </button>
         </div>
-        <OrderTable orders={orders.slice(0, 4)} onSelect={() => setPage("Orders")} />
+        <OrderTable orders={orders.slice(0, 4)} menuItems={menuItems} onSelect={() => setPage("Orders")} />
       </section>
     </div>
   );
@@ -572,9 +695,11 @@ function Status({ value }: { value: string }) {
 }
 function OrderTable({
   orders: list,
+  menuItems = [],
   onSelect,
 }: {
   orders: Order[];
+  menuItems?: MenuItem[];
   onSelect: (o: Order) => void;
 }) {
   return (
@@ -607,7 +732,7 @@ function OrderTable({
                 <Status value={o.status} />
               </td>
               <td>
-                  <b>$ {Math.round(o.total)}</b>
+                  <b>$ {Math.round(o.total || o.orderItems.reduce((sum, item) => sum + (menuItems.find((menu) => menu.name.toLowerCase() === item.name.toLowerCase())?.price || 0) * item.quantity, 0))}</b>
               </td>
               <td>
                 <button>
@@ -623,13 +748,17 @@ function OrderTable({
 }
 function OrdersPage({
   orders: list,
+  menuItems,
   onSelect,
+  onNewOrder,
 }: {
   orders: Order[];
+  menuItems: MenuItem[];
   onSelect: (o: Order) => void;
+  onNewOrder: () => void;
 }) {
   const [filter, setFilter] = useState("All");
-  const filtered = filter === "All" ? list : list.filter((o) => o.status === filter);
+  const filtered = filter === "All" ? list : list.filter((o) => o.status === (filter === "Pending" ? "Sent" : filter));
   return (
     <div className="page-content">
       <div className="page-toolbar">
@@ -638,21 +767,119 @@ function OrdersPage({
           <input placeholder="Search order, customer or table..." />
         </label>
         <button className="filter-button">= Filters</button>
-        <button className="primary-small">+ New order</button>
+        <button className="primary-small" onClick={onNewOrder}>+ New order</button>
       </div>
       <div className="order-filter-tabs">
-        {["All", "Pending", "Confirmed", "Preparing", "Ready", "Completed", "Cancelled"].map(
+        {["All", "Sent", "Confirmed", "Preparing", "Ready", "Completed", "Cancelled"].map(
           (x) => (
             <button className={filter === x ? "active" : ""} onClick={() => setFilter(x)} key={x}>
               {x}
-              {x === "All" && <span>{list.length}</span>}
+              {(() => {
+                const status = x;
+                const count = x === "All" ? list.length : list.filter((order) => order.status === status).length;
+                return count > 0 ? <span>{count}</span> : null;
+              })()}
             </button>
           ),
         )}
       </div>
       <section className="panel orders-panel">
-        <OrderTable orders={filtered} onSelect={onSelect} />
+        <OrderTable orders={filtered} menuItems={menuItems} onSelect={onSelect} />
       </section>
+    </div>
+  );
+}
+
+function AdminNewOrderModal({
+  table,
+  tables,
+  setTable,
+  menuItems,
+  draftItems,
+  setDraftItems,
+  onClose,
+  onCreate,
+}: {
+  table: string;
+  tables: number[];
+  setTable: (value: string) => void;
+  menuItems: MenuItem[];
+  draftItems: AdminDraftItem[];
+  setDraftItems: Dispatch<React.SetStateAction<AdminDraftItem[]>>;
+  onClose: () => void;
+  onCreate: () => void;
+}) {
+  const [menuSearch, setMenuSearch] = useState("");
+  const [customizingItem, setCustomizingItem] = useState<MenuItem | null>(null);
+  const [customizationDraft, setCustomizationDraft] = useState<string[]>([]);
+  const addItem = (item: MenuItem) => setDraftItems((current) => {
+    const existing = current.find((entry) => entry.item.id === item.id);
+    return existing
+      ? current.map((entry) => entry.item.id === item.id ? { ...entry, quantity: Math.min(100, entry.quantity + 1) } : entry)
+      : [...current, { item, quantity: 1, customizations: [] }];
+  });
+  const confirmCustomization = () => {
+    if (!customizingItem) return;
+    setDraftItems((current) => {
+      const existing = current.find((entry) => entry.item.id === customizingItem.id && JSON.stringify(entry.customizations) === JSON.stringify(customizationDraft));
+      return existing
+        ? current.map((entry) => entry === existing ? { ...entry, quantity: Math.min(100, entry.quantity + 1) } : entry)
+        : [...current, { item: customizingItem, quantity: 1, customizations: customizationDraft }];
+    });
+    setCustomizingItem(null);
+    setCustomizationDraft([]);
+  };
+  const updateItem = (id: number, update: (item: AdminDraftItem) => AdminDraftItem) => setDraftItems((current) => current.map((entry) => entry.item.id === id ? update(entry) : entry));
+  return (
+    <div className="modal-layer" onMouseDown={onClose}>
+      <div className="admin-new-order-modal" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="drawer-head">
+          <div><p className="eyebrow">NEW ORDER</p><h2>Create order</h2></div>
+          <button onClick={onClose}><Icon name="close" /></button>
+        </div>
+        <label className="admin-table-field"><span>Table</span><select value={table} onChange={(event) => setTable(event.target.value)}>{tables.map((tableNumber) => <option key={tableNumber} value={String(tableNumber)}>Table {tableNumber}</option>)}</select></label>
+        <div className="admin-new-order-layout">
+          <section>
+            <h3>Available menu</h3>
+            <input className="admin-order-menu-search" value={menuSearch} onChange={(event) => setMenuSearch(event.target.value)} placeholder="Search available food..." />
+            <div className="admin-order-food-grid">
+              {menuItems.filter((item) => item.available && `${item.name} ${item.category}`.toLowerCase().includes(menuSearch.toLowerCase())).map((item) => (
+                <button className="admin-order-food-card" key={item.id} onClick={() => { setCustomizingItem(item); setCustomizationDraft([]); }}>
+                  <img src={item.image} alt="" />
+                  <strong>{item.name}</strong>
+                  <small>$ {item.price.toFixed(2)}</small>
+                  <span>Add</span>
+                </button>
+              ))}
+            </div>
+          </section>
+          <section className="admin-order-cart">
+            <h3>Order items</h3>
+            {!draftItems.length && <p className="admin-empty-order">Select food from the menu.</p>}
+            {draftItems.map((entry) => (
+              <div className="admin-draft-item" key={entry.item.id}>
+                <img src={entry.item.image} alt="" />
+                <div><strong>{entry.item.name}</strong><small>$ {(entry.item.price * entry.quantity).toFixed(2)}</small></div>
+                <div className="admin-draft-quantity"><button onClick={() => updateItem(entry.item.id, (value) => ({ ...value, quantity: Math.max(1, value.quantity - 1) }))}>−</button><b>{entry.quantity}</b><button onClick={() => updateItem(entry.item.id, (value) => ({ ...value, quantity: Math.min(100, value.quantity + 1) }))}>+</button></div>
+                <button className="admin-remove-draft" onClick={() => setDraftItems((current) => current.filter((value) => value.item.id !== entry.item.id))}>Remove</button>
+              </div>
+            ))}
+            <button className="primary-btn" disabled={!draftItems.length || !table.trim()} onClick={onCreate}>Create order</button>
+          </section>
+        </div>
+        {customizingItem && (
+          <div className="admin-customization-layer" onMouseDown={() => setCustomizingItem(null)}>
+            <div className="admin-customization-modal" onMouseDown={(event) => event.stopPropagation()}>
+              <img src={customizingItem.image} alt="" />
+              <div><p className="eyebrow">CUSTOMIZE ITEM</p><h3>{customizingItem.name}</h3></div>
+              {(customizingItem.customizations || []).length === 0 ? <p className="admin-empty-order">This item has no customization options.</p> : (customizingItem.customizations || []).map((group) => (
+                <div className="admin-customization-options" key={group.id}><small>{group.name}</small>{group.options.map((option) => { const label = `${group.name}: ${option.name}`; return <button className={customizationDraft.includes(label) ? "active" : ""} key={option.id} onClick={() => setCustomizationDraft((current) => current.includes(label) ? current.filter((item) => item !== label) : [...current, label])}>{option.name}</button>; })}</div>
+              ))}
+              <div className="admin-customization-actions"><button onClick={() => setCustomizingItem(null)}>Cancel</button><button className="primary-small" onClick={confirmCustomization}>Add to order</button></div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -667,20 +894,33 @@ function MenuPage({
   onEdit: (i: MenuItem) => void;
   onAdd: () => void;
 }) {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("All");
+  const [page, setPage] = useState(1);
+  const pageSize = 6;
+  const categories = ["All", ...Array.from(new Set(items.map((item) => item.category))).sort()];
+  const filteredItems = items.filter((item) =>
+    (category === "All" || item.category === category) &&
+    `${item.name} ${item.nameAr} ${item.description}`.toLowerCase().includes(query.toLowerCase()),
+  );
+  const pageCount = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+  const visibleItems = filteredItems.slice((page - 1) * pageSize, page * pageSize);
   return (
     <div className="page-content">
       <div className="page-toolbar">
         <label className="admin-search">
           <Icon name="search" size={18} />
-          <input placeholder="Search menu items..." />
+          <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search menu items..." />
         </label>
-        <button className="filter-button">= Categories</button>
+        <select className="menu-category-filter" value={category} onChange={(event) => { setCategory(event.target.value); setPage(1); }}>
+          {categories.map((itemCategory) => <option key={itemCategory} value={itemCategory}>{itemCategory}</option>)}
+        </select>
         <button className="primary-small" onClick={onAdd}>
           + Add item
         </button>
       </div>
       <div className="menu-admin-grid">
-        {items.map((item) => (
+        {visibleItems.map((item) => (
           <article key={item.id}>
             <img src={item.image} />
             <div className="admin-food-info">
@@ -710,6 +950,12 @@ function MenuPage({
             </div>
           </article>
         ))}
+      </div>
+      <div className="admin-pagination">
+        <span>{filteredItems.length} items</span>
+        <button disabled={page === 1} onClick={() => setPage((current) => current - 1)}>Previous</button>
+        <b>{page} / {pageCount}</b>
+        <button disabled={page === pageCount} onClick={() => setPage((current) => current + 1)}>Next</button>
       </div>
     </div>
   );
@@ -781,8 +1027,7 @@ function TableQrCard({ table }: { table: number }) {
   );
 }
 
-function QrPage() {
-  const [tables, setTables] = useState(() => Array.from({ length: 12 }, (_, i) => i + 1));
+function QrPage({ tables, setTables }: { tables: number[]; setTables: Dispatch<React.SetStateAction<number[]>> }) {
   return (
     <div className="page-content">
       <div className="page-toolbar qr-toolbar">

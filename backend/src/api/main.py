@@ -1,5 +1,6 @@
 """FastAPI application entrypoint."""
 
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -8,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.api.routers.chat import router as chat_router
 from src.api.routers.menu import router as menu_router
 from src.api.routers.orders import router as orders_router
+from src.api.routers.favorites import router as favorites_router
 from src.services.supabase.embeddings import warm_up_model
 
 
@@ -34,6 +36,7 @@ app.add_middleware(
 app.include_router(chat_router, prefix="/api")
 app.include_router(menu_router, prefix="/api")
 app.include_router(orders_router, prefix="/api")
+app.include_router(favorites_router, prefix="/api")
 
 
 @app.get("/health", tags=["system"])

@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from collections.abc import Iterable
+from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
@@ -10,22 +11,24 @@ from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect, st
 from pydantic import BaseModel, Field
 
 from src.services.supabase.client import create_supabase_client
+from src.dtos.food import FoodDTO
+from src.services.supabase.embeddings import embed_documents
 
 router = APIRouter(prefix="/menu", tags=["menu"])
 logger = logging.getLogger(__name__)
 
 
 class MenuItemPayload(BaseModel):
-    name: str = Field(min_length=1)
-    category: str = Field(min_length=1)
-    description: str = ""
-    price: float = Field(default=0, ge=0)
-    calories: int = Field(default=0, ge=0)
-    image: str = ""
-    ingredients: list[str] = []
-    tags: list[str] = []
-    popular: bool = False
-    customizations: list[dict[str, Any]] = []
+    name: str | None = Field(default=None, min_length=1)
+    category: str | None = Field(default=None, min_length=1)
+    description: str | None = None
+    price: float | None = Field(default=None, ge=0)
+    calories: int | None = Field(default=None, ge=0)
+    image: str | None = None
+    ingredients: list[str] | None = None
+    tags: list[str] | None = None
+    popular: bool | None = None
+    customizations: list[dict[str, Any]] | None = None
 
 
 class MenuRealtime:
@@ -58,7 +61,7 @@ def _get_menu_items() -> list[dict[str, Any]]:
             create_supabase_client()
             .table("menu_items")
             .select(
-                "id,name,category,description,price,calories,image,ingredients,tags,popular,customizations"
+                "id,name,slug,category,description,price,calories,calories_estimation_method,price_estimation_method,image,ingredients,tags,popular,customizations,updated_at"
             )
             .execute()
         )
@@ -92,8 +95,31 @@ def _slug(name: str) -> str:
     return "-".join("".join(character.lower() if character.isalnum() else " " for character in name).split()) or str(uuid4())
 
 
+def _item_embedding(row: dict[str, Any]) -> list[float]:
+    return embed_documents([FoodDTO.from_dict(row)])[0]
+
+
 def _menu_row(item_id: str, payload: MenuItemPayload) -> dict[str, Any]:
-    return {"id": item_id, "name": payload.name.strip(), "slug": _slug(payload.name), "category": payload.category.strip(), "description": payload.description, "price": payload.price, "calories": payload.calories, "image": payload.image, "ingredients": payload.ingredients, "tags": payload.tags, "popular": payload.popular, "customizations": payload.customizations}
+    if payload.name is None or payload.category is None:
+        raise HTTPException(status_code=422, detail="name and category are required")
+    row = {
+        "id": item_id,
+        "name": payload.name.strip(),
+        "slug": _slug(payload.name),
+        "category": payload.category.strip(),
+        "description": payload.description or "",
+        "price": payload.price if payload.price is not None else 0,
+        "calories": payload.calories if payload.calories is not None else 0,
+        "calories_estimation_method": "provided",
+        "price_estimation_method": "provided",
+        "image": payload.image or "",
+        "ingredients": payload.ingredients or [],
+        "tags": payload.tags or [],
+        "popular": payload.popular if payload.popular is not None else False,
+        "customizations": payload.customizations or [],
+    }
+    row["embedding"] = _item_embedding(row)
+    return row
 
 
 def _publish_menu(action: str, item: dict[str, Any]) -> None:
@@ -126,7 +152,9 @@ def get_all_menu_items() -> list[dict[str, Any]]:
 
 @router.post("/items")
 async def create_menu_item(payload: MenuItemPayload) -> dict[str, Any]:
-    item_id = str(uuid4())
+    if payload.name is None:
+        raise HTTPException(status_code=422, detail="name is required")
+    item_id = _slug(payload.name)
     try:
         row = create_supabase_client().table("menu_items").insert(_menu_row(item_id, payload)).execute().data[0]
         _publish_menu("created", row)
@@ -139,9 +167,25 @@ async def create_menu_item(payload: MenuItemPayload) -> dict[str, Any]:
 @router.patch("/items/{item_id}")
 async def edit_menu_item(item_id: str, payload: MenuItemPayload) -> dict[str, Any]:
     try:
-        row = create_supabase_client().table("menu_items").update(_menu_row(item_id, payload)).eq("id", item_id).execute().data
-        if not row:
+        client = create_supabase_client()
+        existing = client.table("menu_items").select("*").eq("id", item_id).execute().data or []
+        if not existing:
             raise HTTPException(status_code=404, detail="Menu item not found.")
+        current = existing[0]
+        changes = payload.model_dump(exclude_unset=True)
+        for field in ("name", "category"):
+            if field in changes and isinstance(changes[field], str):
+                changes[field] = changes[field].strip()
+        searchable_fields = {"name", "category", "description", "ingredients", "tags"}
+        merged = {**current, **changes}
+        update = {field: value for field, value in changes.items() if field in {
+            "name", "category", "description", "price", "calories", "image",
+            "ingredients", "tags", "popular", "customizations",
+        }}
+        if searchable_fields.intersection(changes):
+            update["embedding"] = _item_embedding(merged)
+        update["updated_at"] = datetime.now(timezone.utc).isoformat()
+        row = client.table("menu_items").update(update).eq("id", item_id).execute().data
         _publish_menu("updated", row[0])
         return _normalize_food_item(row[0])
     except HTTPException:

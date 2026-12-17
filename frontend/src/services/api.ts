@@ -1,6 +1,6 @@
 import type { MenuCustomization, MenuItem } from "../types/menu";
 
-const API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
+export const API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
 export function getOrderWebSocketUrl(path: string): string {
   const url = new URL(`${API_URL}${path}`);
@@ -10,6 +10,7 @@ export function getOrderWebSocketUrl(path: string): string {
 
 type BackendMenuItem = {
   id?: string;
+  slug?: string;
   name?: string;
   category?: string;
   description?: string;
@@ -20,6 +21,9 @@ type BackendMenuItem = {
   tags?: unknown;
   customizations?: unknown;
   popular?: boolean;
+  price_estimation_method?: string;
+  calories_estimation_method?: string;
+  updated_at?: string;
 };
 
 const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
@@ -56,13 +60,23 @@ export async function getMenu(): Promise<MenuItem[]> {
   }));
 }
 
+export async function getFavorites(userId: string): Promise<string[]> {
+  return request<string[]>(`/api/favorites/${encodeURIComponent(userId)}`);
+}
+export async function addFavorite(userId: string, menuItemId: string): Promise<void> {
+  await request(`/api/favorites/${encodeURIComponent(userId)}/${encodeURIComponent(menuItemId)}`, { method: "PUT" });
+}
+export async function removeFavorite(userId: string, menuItemId: string): Promise<void> {
+  await request(`/api/favorites/${encodeURIComponent(userId)}/${encodeURIComponent(menuItemId)}`, { method: "DELETE" });
+}
+
 function stableMenuId(value: string): number {
   let hash = 0;
   for (let index = 0; index < value.length; index += 1) hash = (hash * 31 + value.charCodeAt(index)) | 0;
   return Math.abs(hash) || 1;
 }
 
-export type MenuItemPayload = Omit<BackendMenuItem, "id"> & { name: string; category: string };
+export type MenuItemPayload = Omit<BackendMenuItem, "id" | "slug"> & { name: string; category: string };
 export async function createMenuItem(item: MenuItemPayload): Promise<BackendMenuItem> {
   return request<BackendMenuItem>("/api/menu/items", { method: "POST", body: JSON.stringify(item) });
 }
@@ -102,8 +116,20 @@ export async function askLily(payload: {
   user_id: string;
   message: string;
   session_id: string;
-}): Promise<{ answer: string; recommendations: BackendMenuItem[] }> {
-  return request<{ answer: string; recommendations: BackendMenuItem[] }>("/api/chat", {
+}): Promise<{
+  answer: string;
+  recommendations: BackendMenuItem[];
+  order_status: string;
+  order_items: { name: string; quantity: number; customizations: string[]; menu_item_id?: string }[];
+  order_id?: string | null;
+}> {
+  return request<{
+    answer: string;
+    recommendations: BackendMenuItem[];
+    order_status: string;
+    order_items: { name: string; quantity: number; customizations: string[]; menu_item_id?: string }[];
+    order_id?: string | null;
+  }>("/api/chat", {
     method: "POST",
     body: JSON.stringify(payload),
   });
@@ -117,6 +143,20 @@ export async function getOrderHistory(userId: string): Promise<CustomerOrder[]> 
 }
 export async function getAllOrders(): Promise<CustomerOrder[]> {
   return request<CustomerOrder[]>("/api/orders");
+}
+export async function createAdminOrder(userId: string, items: CustomerOrderItem[]): Promise<CustomerOrder> {
+  return request<CustomerOrder>("/api/orders/admin", { method: "POST", body: JSON.stringify({ user_id: userId, items }) });
+}
+
+export type AdminAnalytics = {
+  period: string;
+  total_orders: number;
+  revenue: number;
+  status_counts: Record<string, number>;
+  series: { label: string; value: number }[];
+};
+export async function getAdminAnalytics(period: string): Promise<AdminAnalytics> {
+  return request<AdminAnalytics>(`/api/orders/analytics?period=${encodeURIComponent(period)}`);
 }
 export async function updateOrderStatus(orderId: string, status: string): Promise<CustomerOrder> {
   return request<CustomerOrder>(`/api/orders/${encodeURIComponent(orderId)}/status`, {

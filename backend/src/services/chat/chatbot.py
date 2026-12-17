@@ -5,6 +5,7 @@ import logging
 import math
 import re
 from collections import OrderedDict
+from datetime import datetime, timezone
 from typing import Callable, Literal, TypedDict
 
 import groq
@@ -13,6 +14,7 @@ from groq import Groq
 from src.config.settings import settings
 from src.dtos.chat_history import ChatHistory
 from src.services.supabase.retrieval import retrieve_menu
+from src.services.supabase.client import create_supabase_client
 from src.services.supabase.orders import save_order
 from src.services.supabase.conversations import save_conversation
 from src.services.chat.prompts import (
@@ -20,6 +22,8 @@ from src.services.chat.prompts import (
     FORMULATE_QUERY_USER_PROMPT,
     GENERATE_ANSWER_SYSTEM_PROMPT,
     GENERATE_ANSWER_USER_PROMPT,
+    CALORIE_ESTIMATION_SYSTEM_PROMPT,
+    CALORIE_ESTIMATION_USER_PROMPT,
     INTENTS,
     MENU_METADATA_SCHEMA,
 )
@@ -41,7 +45,7 @@ class OrderChange(TypedDict):
 
 
 class OrderState(TypedDict):
-    status: Literal["draft", "submitted"]
+    status: Literal["draft", "sent"]
     items: list[OrderItem]
 
 
@@ -343,6 +347,19 @@ def _clean_order_changes(raw: object) -> list[OrderChange] | None:
             }
         )
     return clean
+
+
+def _normalize_implicit_add_quantity(query: str, changes: list[OrderChange]) -> list[OrderChange]:
+    """Treat natural-language additions as increments, not replacement totals."""
+    if not re.search(r"\b(?:another\s+(?:one|single)|one\s+more|another)\b", query, re.IGNORECASE):
+        return changes
+    normalized: list[OrderChange] = []
+    for change in changes:
+        if change["action"] == "add":
+            normalized.append({**change, "quantity": 1})
+        else:
+            normalized.append(change)
+    return normalized
 
 
 def _relaxation_steps(filters: dict[str, object]):
@@ -947,6 +964,115 @@ class Chatbot:
             and document["name"].strip().casefold() in answer_lower
         ]
 
+    @staticmethod
+    def _calorie_estimates(result: dict[str, object]) -> dict[str, object]:
+        raw = result.get("estimates")
+        if not isinstance(raw, list):
+            raise RuntimeError("Calorie estimation response must contain estimates.")
+        estimates: list[dict[str, object]] = []
+        for entry in raw:
+            if not isinstance(entry, dict):
+                continue
+            item_id = entry.get("id")
+            calories = entry.get("calories")
+            if item_id is None or isinstance(calories, bool):
+                continue
+            try:
+                calories_value = int(calories)
+            except (TypeError, ValueError):
+                continue
+            if calories_value > 0:
+                estimates.append({"id": str(item_id), "calories": min(calories_value, 10000)})
+        return {"estimates": estimates}
+
+    def _estimate_missing_calories(self, documents: list[dict]) -> list[dict]:
+        """Estimate and persist calories before menu records reach answer generation."""
+        candidates = [
+            document
+            for document in documents
+            if document.get("id")
+            and (not document.get("calories") or int(document.get("calories", 0)) <= 0)
+            and any(document.get(field) for field in ("category", "description", "ingredients", "tags"))
+        ]
+        if not candidates:
+            return documents
+
+        metadata = [
+            {
+                "id": str(document["id"]),
+                "name": document.get("name", ""),
+                "category": document.get("category", ""),
+                "description": document.get("description", ""),
+                "ingredients": document.get("ingredients", []),
+                "tags": document.get("tags", []),
+            }
+            for document in candidates
+        ]
+        schema = {
+            "type": "object",
+            "properties": {
+                "estimates": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string"},
+                            "calories": {"type": "integer", "minimum": 1, "maximum": 10000},
+                        },
+                        "required": ["id", "calories"],
+                        "additionalProperties": False,
+                    },
+                }
+            },
+            "required": ["estimates"],
+            "additionalProperties": False,
+        }
+        try:
+            result = self._create_json_result(
+                [
+                    {"role": "system", "content": CALORIE_ESTIMATION_SYSTEM_PROMPT},
+                    {"role": "user", "content": CALORIE_ESTIMATION_USER_PROMPT.format(
+                        menu_records=json.dumps(metadata, ensure_ascii=False)
+                    )},
+                ],
+                "calorie estimation",
+                schema,
+                self._calorie_estimates,
+                max_tokens=max(500, len(candidates) * 100),
+                temperature=0.0,
+            )
+        except Exception as exc:
+            logger.warning("Calorie estimation failed: %s", exc)
+            return documents
+
+        allowed_ids = {str(document["id"]) for document in candidates}
+        estimates = {
+            str(entry["id"]): int(entry["calories"])
+            for entry in result["estimates"]
+            if isinstance(entry, dict)
+            and str(entry.get("id")) in allowed_ids
+        }
+        if not estimates:
+            return documents
+
+        for document in documents:
+            item_id = str(document.get("id", ""))
+            calories = estimates.get(item_id)
+            if calories is None:
+                continue
+            document["calories"] = calories
+            document["calories_estimation_method"] = "llm"
+            try:
+                client = create_supabase_client()
+                client.table("menu_items").update({
+                    "calories": calories,
+                    "calories_estimation_method": "llm",
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                }).eq("id", item_id).execute()
+            except Exception as exc:
+                logger.warning("Unable to persist estimated calories for %s: %s", item_id, exc)
+        return documents
+
     def _apply_order_changes(self, changes: list[OrderChange]) -> None:
         items = self.order["items"]
         for change in changes:
@@ -1076,6 +1202,7 @@ class Chatbot:
         order_changes = self._resolve_vague_order_reference(
             query, order_changes
         )
+        order_changes = _normalize_implicit_add_quantity(query, order_changes)
         if order_changes:
             plan = dict(plan)
             plan["order_changes"] = order_changes
@@ -1094,7 +1221,7 @@ class Chatbot:
             if current_items:
                 if self.user_id:
                     self.order_id = self.order_saver(self.user_id, current_items)
-                self.order["status"] = "submitted"
+                self.order["status"] = "sent"
                 self.last_retrieval_skipped = True
                 answer = self._order_confirmation(current_items, query)
                 self.history.add(
@@ -1106,6 +1233,7 @@ class Chatbot:
                 return answer
 
         documents, context_note = self._gather_documents(plan)
+        documents = self._estimate_missing_calories(documents)
         if order_action == "submit":
             context_note = (
                 "There is no active order to submit. Ask the guest what they "

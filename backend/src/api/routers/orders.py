@@ -14,6 +14,8 @@ from src.services.supabase.orders import (
     admin_update_order_items,
     update_order,
     update_order_status,
+    save_order,
+    get_admin_analytics,
 )
 
 router = APIRouter(prefix="/orders", tags=["orders"])
@@ -40,8 +42,8 @@ class OrderRealtime:
                 del self.customers[user_id]
         self.admins.discard(websocket)
 
-    async def publish(self, order: dict[str, object]) -> None:
-        payload = {"type": "order.updated", "order": order}
+    async def publish(self, order: dict[str, object], event_type: str = "order.updated") -> None:
+        payload = {"type": event_type, "order": order}
         targets = list(self.admins) + list(self.customers.get(str(order["user_id"]), set()))
         for websocket in targets:
             try:
@@ -53,9 +55,9 @@ class OrderRealtime:
 realtime = OrderRealtime()
 
 
-def publish_order(order: dict[str, object]) -> None:
+def publish_order(order: dict[str, object], event_type: str = "order.updated") -> None:
     try:
-        asyncio.get_running_loop().create_task(realtime.publish(order))
+        asyncio.get_running_loop().create_task(realtime.publish(order, event_type))
     except RuntimeError:
         logger.debug("No event loop available for order notification")
 
@@ -84,6 +86,11 @@ class PersistedOrderResponse(BaseModel):
     status: str
     submitted_at: str
     order_items: list[dict[str, object]] = []
+
+
+class AdminOrderCreate(BaseModel):
+    user_id: str = Field(min_length=1)
+    items: list[OrderItemUpdate] = Field(min_length=1)
 
 
 @router.websocket("/ws/admin")
@@ -124,6 +131,43 @@ def _response(user_id: str, session_id: str) -> OrderResponse:
     )
 
 
+@router.get("", response_model=list[PersistedOrderResponse])
+def all_orders() -> list[PersistedOrderResponse]:
+    try:
+        return [_persisted_response(order) for order in list_all_orders()]
+    except Exception as exc:
+        logger.exception("Unable to list all orders")
+        raise HTTPException(status_code=503, detail="The order service is temporarily unavailable.") from exc
+
+
+@router.get("/analytics")
+def admin_analytics(period: str = Query(default="7d")) -> dict[str, object]:
+    try:
+        return get_admin_analytics(period)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Unable to calculate admin analytics")
+        raise HTTPException(status_code=503, detail="The analytics service is temporarily unavailable.") from exc
+
+
+@router.post("/admin", response_model=PersistedOrderResponse)
+async def create_admin_order(payload: AdminOrderCreate) -> PersistedOrderResponse:
+    try:
+        order_id = save_order(payload.user_id, [item.model_dump() for item in payload.items])
+        update_order_status(order_id, "confirmed")
+        order = next((row for row in list_orders(payload.user_id) if str(row["id"]) == order_id), None)
+        if not order:
+            raise LookupError("Order was not found after creation.")
+        publish_order(order, "order.new")
+        return _persisted_response(order)
+    except (ValueError, LookupError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Unable to create admin order")
+        raise HTTPException(status_code=503, detail="The order service is temporarily unavailable.") from exc
+
+
 @router.get("/{user_id}", response_model=OrderResponse)
 def get_order(
     user_id: str,
@@ -132,15 +176,6 @@ def get_order(
     if not user_id.strip():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="user_id is required.")
     return _response(user_id, session_id)
-
-
-@router.get("", response_model=list[PersistedOrderResponse])
-def all_orders() -> list[PersistedOrderResponse]:
-    try:
-        return [_persisted_response(order) for order in list_all_orders()]
-    except Exception as exc:
-        logger.exception("Unable to list all orders")
-        raise HTTPException(status_code=503, detail="The order service is temporarily unavailable.") from exc
 
 
 @router.patch("/{order_id}/status", response_model=PersistedOrderResponse)
@@ -189,12 +224,12 @@ async def submit_order(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="An order must contain at least one item.",
         )
-    if chatbot.order["status"] == "submitted":
+    if chatbot.order["status"] == "sent":
         return _response(user_id, session_id)
 
     try:
         chatbot.order_id = chatbot.order_saver(user_id, list(chatbot.order["items"]))
-        chatbot.order["status"] = "submitted"
+        chatbot.order["status"] = "sent"
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except Exception as exc:
@@ -205,7 +240,7 @@ async def submit_order(
     response = _response(user_id, session_id)
     for order in list_orders(user_id):
         if str(order["id"]) == response.order_id:
-            publish_order(order)
+            publish_order(order, "order.new")
             break
     return response
 
