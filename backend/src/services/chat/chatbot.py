@@ -6,7 +6,7 @@ import math
 import re
 from collections import OrderedDict
 from datetime import datetime, timezone
-from typing import Callable, Literal, TypedDict
+from typing import Any, Callable, Literal, Mapping, TypedDict
 
 import groq
 from groq import Groq
@@ -384,6 +384,7 @@ class Chatbot:
         order_saver: Callable[[str, list[OrderItem]], str] | None = None,
         session_id: str = "default",
         conversation_saver: Callable[[str, str, str, list[str]], str] | None = None,
+        raise_api_errors: bool = False,
     ) -> None:
         self.api_key = api_key if api_key is not None else settings.groq_api_key
         self.model = model if model is not None else settings.groq_model
@@ -398,6 +399,7 @@ class Chatbot:
         self.session_id = session_id.strip() or "default"
         self.order_saver = order_saver or save_order
         self.conversation_saver = conversation_saver or save_conversation
+        self.raise_api_errors = raise_api_errors
         self.conversation_id: str | None = None
         self.conversation_summary = ""
         self.user_profile: dict[str, object] = {
@@ -412,6 +414,7 @@ class Chatbot:
         self.last_retrieved_count = 0
         self.last_retrieval_skipped = False
         self.last_recommendations: list[dict] = []
+        self.last_plan: dict[str, object] = {}
         # Menu records seen so far, keyed by normalised item name. Follow-ups
         # about an item the guest already saw are answered from here instead of
         # hitting the database again.
@@ -1179,10 +1182,15 @@ class Chatbot:
         self.last_formulated_query = None
         self.last_retrieved_count = 0
         self.last_recommendations = []
+        self.last_plan = {}
 
         try:
             plan = self.formulate_query(query)
+        except groq.RateLimitError:
+            raise
         except (groq.APIError, RuntimeError) as exc:
+            if isinstance(exc, groq.APIError) and self.raise_api_errors:
+                raise
             logger.warning(
                 "Query planning failed (%s: %s); searching with the raw message.",
                 type(exc).__name__,
@@ -1212,6 +1220,7 @@ class Chatbot:
             plan["referenced_items"] = referenced_items
             plan["formulated_query"] = ", ".join(referenced_items)
             self.last_formulated_query = str(plan["formulated_query"])
+        self.last_plan = dict(plan)
         if order_action == "update":
             self._apply_order_changes(order_changes)
             self.order["status"] = "draft"
@@ -1260,7 +1269,11 @@ class Chatbot:
                 retrieved_documents=documents,
                 context_note=context_note,
             )
+        except groq.RateLimitError:
+            raise
         except (groq.APIError, RuntimeError) as exc:
+            if isinstance(exc, groq.APIError) and self.raise_api_errors:
+                raise
             logger.warning(
                 "Answer generation failed (%s: %s); returning a retry message.",
                 type(exc).__name__,
@@ -1288,6 +1301,68 @@ class Chatbot:
         )
         self.persist_conversation()
         return answer
+
+    def collect_evaluation_actuals(self, case: Mapping[str, Any]) -> dict[str, Any]:
+        """Run one benchmark case and return observed evaluation values only."""
+        self.history = ChatHistory()
+        for turn in case.get("conversation_history", []):
+            if not isinstance(turn, Mapping):
+                continue
+            user = turn.get("user")
+            assistant = turn.get("assistant")
+            if isinstance(user, str) and isinstance(assistant, str):
+                menu_items = turn.get("menu_items", [])
+                self.history.add(
+                    user,
+                    assistant,
+                    tuple(item for item in menu_items if isinstance(item, str))
+                    if isinstance(menu_items, list)
+                    else (),
+                )
+
+        order = case.get("current_order", {})
+        self.order = {
+            "status": order.get("status", "draft") if isinstance(order, Mapping) else "draft",
+            "items": [dict(item) for item in order.get("items", [])]
+            if isinstance(order, Mapping) and isinstance(order.get("items"), list)
+            else [],
+        }
+        profile = case.get("user_profile", {})
+        self.user_profile = {
+            "allergies": list(profile.get("allergies", []))
+            if isinstance(profile, Mapping) and isinstance(profile.get("allergies"), list)
+            else [],
+            "allergies_confirmed": bool(profile.get("allergies_confirmed", False))
+            if isinstance(profile, Mapping)
+            else False,
+        }
+        self.order_id = None
+        answer = self.chat(str(case.get("user_message", "")))
+        plan = self.last_plan
+        answer_points = [
+            line.strip(" -*\t")
+            for line in answer.splitlines()
+            if line.strip().startswith(("-", "*", "•"))
+        ]
+        planner_fields = {
+            key: plan.get(key)
+            for key in ("intent", "order_action", "order_changes", "referenced_items", "metadata_filters", "formulated_query")
+        }
+        return {
+            "actual_intent": plan.get("intent"),
+            "actual_order_action": plan.get("order_action"),
+            "actual_order_changes": plan.get("order_changes", []),
+            "actual_referenced_items": plan.get("referenced_items", []),
+            "actual_metadata_filters": plan.get("metadata_filters", {}),
+            "actual_query_focus": plan.get("formulated_query"),
+            "actual_answer_points": answer_points,
+            "actual_retrieval": "skip" if self.last_retrieval_skipped else "menu_lookup",
+            "actual_planner_fields": planner_fields,
+            "actual_answer": answer,
+            "actual_order": dict(self.order),
+            "actual_retrieved_count": self.last_retrieved_count,
+            "actual_recommendations": [dict(item) for item in self.last_recommendations],
+        }
 
     def generate_answer(
         self,
