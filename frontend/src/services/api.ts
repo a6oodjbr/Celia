@@ -9,6 +9,7 @@ export function getOrderWebSocketUrl(path: string): string {
 }
 
 type BackendMenuItem = {
+  id?: string;
   name?: string;
   category?: string;
   description?: string;
@@ -35,7 +36,8 @@ const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
 export async function getMenu(): Promise<MenuItem[]> {
   const rows = await request<BackendMenuItem[]>("/api/menu/items");
   return rows.map((item, index) => ({
-    id: index + 1,
+    id: stableMenuId(item.id || item.name || String(index)),
+    backendId: item.id,
     name: item.name || "Menu item",
     nameAr: item.name || "Menu item",
     description: item.description || "",
@@ -52,6 +54,23 @@ export async function getMenu(): Promise<MenuItem[]> {
     rating: item.popular ? 4.9 : 4.5,
     time: "15 min",
   }));
+}
+
+function stableMenuId(value: string): number {
+  let hash = 0;
+  for (let index = 0; index < value.length; index += 1) hash = (hash * 31 + value.charCodeAt(index)) | 0;
+  return Math.abs(hash) || 1;
+}
+
+export type MenuItemPayload = Omit<BackendMenuItem, "id"> & { name: string; category: string };
+export async function createMenuItem(item: MenuItemPayload): Promise<BackendMenuItem> {
+  return request<BackendMenuItem>("/api/menu/items", { method: "POST", body: JSON.stringify(item) });
+}
+export async function updateMenuItem(itemId: string, item: MenuItemPayload): Promise<BackendMenuItem> {
+  return request<BackendMenuItem>(`/api/menu/items/${encodeURIComponent(itemId)}`, { method: "PATCH", body: JSON.stringify(item) });
+}
+export async function removeMenuItem(itemId: string): Promise<void> {
+  await request<unknown>(`/api/menu/items/${encodeURIComponent(itemId)}`, { method: "DELETE" });
 }
 
 function normalizeCustomizations(value: unknown): MenuCustomization[] {

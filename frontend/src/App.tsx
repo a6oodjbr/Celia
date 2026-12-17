@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { MenuItem } from "./types/menu";
-import { getMenu } from "./services/api";
+import { getMenu, getOrderWebSocketUrl } from "./services/api";
 import { CustomerApp } from "./features/customer/CustomerApp";
 import { AdminApp } from "./features/admin/AdminApp";
 import type { Lang } from "./components/Brand";
@@ -28,6 +28,34 @@ export default function App() {
       .catch((error) => {
         console.error("Unable to load the menu from the backend.", error);
       });
+  }, []);
+  useEffect(() => {
+    let socket: WebSocket | null = null;
+    let reconnectTimer = 0;
+    let disposed = false;
+    const connect = () => {
+      if (disposed) return;
+      socket = new WebSocket(getOrderWebSocketUrl("/api/menu/ws"));
+      socket.onmessage = (event) => {
+        try {
+          const message = JSON.parse(event.data) as { type?: string };
+          if (message.type === "menu.updated") {
+            void getMenu().then((items) => setMenuItems(items)).catch(console.error);
+          }
+        } catch (error) {
+          console.error("Invalid menu realtime event", error);
+        }
+      };
+      socket.onclose = () => {
+        if (!disposed) reconnectTimer = window.setTimeout(connect, 2000);
+      };
+    };
+    connect();
+    return () => {
+      disposed = true;
+      window.clearTimeout(reconnectTimer);
+      socket?.close();
+    };
   }, []);
   // Each production/dev entry point has its own Vite mode and port. Keep the
   // pathname fallback so the default `vite` command remains useful.

@@ -16,6 +16,7 @@ export type MenuCustomization = {
 
 export type MenuItem = {
   id: number;
+  backendId?: string;
   name: string;
   nameAr: string;
   description: string;

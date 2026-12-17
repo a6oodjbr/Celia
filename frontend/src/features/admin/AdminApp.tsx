@@ -6,7 +6,7 @@ import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
 import type { Customer, Order } from "../../types/admin";
 import type { MenuItem } from "../../types/menu";
-import { adminUpdateOrderItems, getAllOrders, getOrderWebSocketUrl, updateOrderStatus, type CustomerOrder } from "../../services/api";
+import { adminUpdateOrderItems, createMenuItem, getAllOrders, getMenu, getOrderWebSocketUrl, removeMenuItem, updateMenuItem, updateOrderStatus, type CustomerOrder, type MenuItemPayload } from "../../services/api";
 import QRCode from "qrcode";
 
 const adminNav = [
@@ -31,6 +31,25 @@ function mapAdminOrder(order: CustomerOrder): Order {
   };
 }
 
+const blankMenuItem = (): MenuItem => ({
+  id: 0,
+  name: "",
+  nameAr: "",
+  description: "",
+  descriptionAr: "",
+  price: 0,
+  calories: 0,
+  category: "Mains",
+  image: "/assets/celia-salmon.png",
+  ingredients: [],
+  tags: [],
+  customizations: [],
+  popular: false,
+  available: true,
+  rating: 4.5,
+  time: "15 min",
+});
+
 export function AdminApp({
   lang,
   setLang,
@@ -53,7 +72,9 @@ export function AdminApp({
   const [notice, setNotice] = useState("");
   const [editingOrder, setEditingOrder] = useState(false);
   const [editingOrderItems, setEditingOrderItems] = useState<Order["orderItems"]>([]);
+  const [menuDraft, setMenuDraft] = useState<MenuItem | null>(null);
   useEffect(() => setMenuList(menuItems), [menuItems]);
+  useEffect(() => setMenuDraft(itemEditor), [itemEditor]);
   useEffect(() => {
     setEditingOrder(false);
     setEditingOrderItems(selectedOrder?.orderItems || []);
@@ -131,6 +152,45 @@ export function AdminApp({
       setNotice("Unable to edit this order.");
     }
   };
+  const saveMenuItem = async () => {
+    if (!menuDraft || !menuDraft.name.trim()) return;
+    const payload: MenuItemPayload = {
+      name: menuDraft.name.trim(),
+      category: menuDraft.category,
+      description: menuDraft.description,
+      price: menuDraft.price,
+      calories: menuDraft.calories || 0,
+      image: menuDraft.image,
+      ingredients: menuDraft.ingredients || [],
+      tags: menuDraft.tags || [],
+      popular: Boolean(menuDraft.popular),
+      customizations: menuDraft.customizations || [],
+    };
+    try {
+      if (menuDraft.backendId) await updateMenuItem(menuDraft.backendId, payload);
+      else await createMenuItem(payload);
+      setMenuList(await getMenu());
+      setItemEditor(null);
+      setNotice("Menu updated and published to customers.");
+      setTimeout(() => setNotice(""), 2500);
+    } catch (error) {
+      console.error(error);
+      setNotice("Unable to save this menu item.");
+    }
+  };
+  const deleteMenuItem = async () => {
+    if (!menuDraft?.backendId) return;
+    try {
+      await removeMenuItem(menuDraft.backendId);
+      setMenuList(await getMenu());
+      setItemEditor(null);
+      setNotice("Menu item removed and hidden from customers.");
+      setTimeout(() => setNotice(""), 2500);
+    } catch (error) {
+      console.error(error);
+      setNotice("Unable to remove this menu item.");
+    }
+  };
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
@@ -202,7 +262,7 @@ export function AdminApp({
         {page === "Overview" && <Dashboard setPage={setPage} menuItems={menuItems} orders={orderList} />}
         {page === "Orders" && <OrdersPage orders={orderList} onSelect={setSelectedOrder} />}
         {page === "Menu" && (
-          <MenuPage items={menuList} setItems={setMenuList} onEdit={setItemEditor} />
+          <MenuPage items={menuList} setItems={setMenuList} onEdit={setItemEditor} onAdd={() => setItemEditor(blankMenuItem())} />
         )}
         {page === "QR & tables" && <QrPage />}
         {page === "Customers" && <CustomersPage customers={customerList} />}
@@ -305,7 +365,7 @@ export function AdminApp({
           </aside>
         </div>
       )}
-      {itemEditor && (
+      {itemEditor && menuDraft && (
         <div className="modal-layer" onMouseDown={() => setItemEditor(null)}>
           <div className="edit-item-modal" onMouseDown={(e) => e.stopPropagation()}>
             <div className="drawer-head">
@@ -317,36 +377,37 @@ export function AdminApp({
                 <Icon name="close" />
               </button>
             </div>
-            <img className="editor-image" src={itemEditor.image} />
+            <img className="editor-image" src={menuDraft.image} />
             <div className="form-grid">
               <label>
                 <span>English name</span>
-                <input defaultValue={itemEditor.name} />
+                <input value={menuDraft.name} onChange={(event) => setMenuDraft({ ...menuDraft, name: event.target.value })} />
               </label>
               <label>
                 <span>Arabic name</span>
-                <input dir="rtl" defaultValue={itemEditor.nameAr} />
+                <input dir="rtl" value={menuDraft.nameAr} onChange={(event) => setMenuDraft({ ...menuDraft, nameAr: event.target.value })} />
               </label>
               <label className="wide">
                 <span>Description</span>
-                <textarea defaultValue={itemEditor.description} />
+                <textarea value={menuDraft.description} onChange={(event) => setMenuDraft({ ...menuDraft, description: event.target.value })} />
               </label>
               <label>
                 <span>Price ($)</span>
-                <input type="number" defaultValue={itemEditor.price} />
+                <input type="number" value={menuDraft.price} onChange={(event) => setMenuDraft({ ...menuDraft, price: Number(event.target.value) || 0 })} />
               </label>
               <label>
                 <span>Category</span>
-                <select defaultValue={itemEditor.category}>
+                <select value={menuDraft.category} onChange={(event) => setMenuDraft({ ...menuDraft, category: event.target.value })}>
                   <option>Mains</option>
                   <option>Starters</option>
                   <option>Desserts</option>
                 </select>
               </label>
             </div>
-            <button className="primary-btn" onClick={() => setItemEditor(null)}>
+            <button className="primary-btn" onClick={() => void saveMenuItem()}>
               Save changes
             </button>
+            {menuDraft.backendId && <button className="danger menu-delete-button" onClick={() => void deleteMenuItem()}>Delete item</button>}
           </div>
         </div>
       )}
@@ -599,10 +660,12 @@ function MenuPage({
   items,
   setItems,
   onEdit,
+  onAdd,
 }: {
   items: MenuItem[];
   setItems: Dispatch<React.SetStateAction<MenuItem[]>>;
   onEdit: (i: MenuItem) => void;
+  onAdd: () => void;
 }) {
   return (
     <div className="page-content">
@@ -612,7 +675,7 @@ function MenuPage({
           <input placeholder="Search menu items..." />
         </label>
         <button className="filter-button">= Categories</button>
-        <button className="primary-small" onClick={() => onEdit(items[0])}>
+        <button className="primary-small" onClick={onAdd}>
           + Add item
         </button>
       </div>
