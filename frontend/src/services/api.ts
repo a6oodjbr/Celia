@@ -32,7 +32,14 @@ const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
     ...init,
   });
   if (!response.ok) {
-    throw new Error(`API request failed (${response.status})`);
+    let detail = "";
+    try {
+      const body = await response.json() as { detail?: string };
+      detail = body.detail || "";
+    } catch {
+      // Keep the status-based fallback for non-JSON server errors.
+    }
+    throw new Error(detail || `API request failed (${response.status})`);
   }
   return response.json() as Promise<T>;
 };
@@ -62,6 +69,14 @@ export async function getMenu(): Promise<MenuItem[]> {
 
 export async function getFavorites(userId: string): Promise<string[]> {
   return request<string[]>(`/api/favorites/${encodeURIComponent(userId)}`);
+}
+
+export type CustomerProfile = { id: string; name: string; phone: string };
+export async function signUpCustomer(payload: { name: string; phone: string; birth_date: string }): Promise<CustomerProfile> {
+  return request<CustomerProfile>("/api/customers/signup", { method: "POST", body: JSON.stringify(payload) });
+}
+export async function signInCustomer(payload: { phone: string; birth_date: string }): Promise<CustomerProfile> {
+  return request<CustomerProfile>("/api/customers/signin", { method: "POST", body: JSON.stringify(payload) });
 }
 export async function addFavorite(userId: string, menuItemId: string): Promise<void> {
   await request(`/api/favorites/${encodeURIComponent(userId)}/${encodeURIComponent(menuItemId)}`, { method: "PUT" });

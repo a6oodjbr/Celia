@@ -3,7 +3,7 @@ import { Icon } from "../../components/Icon";
 import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
 import type { MenuItem } from "../../types/menu";
-import { addFavorite, askLily as askLilyApi, cancelOrder, getFavorites, getOrderHistory, getOrderWebSocketUrl, removeFavorite, submitOrder, updateOrder, type CustomerOrder } from "../../services/api";
+import { addFavorite, askLily as askLilyApi, cancelOrder, getFavorites, getOrderHistory, getOrderWebSocketUrl, removeFavorite, signInCustomer, signUpCustomer, submitOrder, updateOrder, type CustomerOrder, type CustomerProfile } from "../../services/api";
 import { playNotificationSound } from "../../services/notifications";
 
 type ChatRecommendation = {
@@ -282,7 +282,15 @@ export function CustomerApp({
   const [cartOpen, setCartOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [ordersOpen, setOrdersOpen] = useState(false);
-  const [loginOpen, setLoginOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(true);
+  const [authMode, setAuthMode] = useState<"choice" | "signin" | "signup" | "guest">("choice");
+  const [profile, setProfile] = useState<CustomerProfile | null>(() => {
+    try { return JSON.parse(sessionStorage.getItem("celia-customer") || "null") as CustomerProfile | null; } catch { return null; }
+  });
+  const [guestName, setGuestName] = useState("");
+  const [authForm, setAuthForm] = useState({ name: "", phone: "", birth_date: "" });
+  const [authError, setAuthError] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [popularOnly, setPopularOnly] = useState(false);
@@ -315,8 +323,31 @@ export function CustomerApp({
   ]);
   const [typing, setTyping] = useState(false);
   const [customizationSelections, setCustomizationSelections] = useState<Record<string, string[]>>({});
-  const userId = `customer-table-${table}`;
+  const guestId = useState(() => `guest-${crypto.randomUUID()}`)[0];
+  const userId = profile?.id || guestId;
   const sessionId = `table-${table}`;
+  useEffect(() => {
+    if (profile) setLoginOpen(false);
+  }, [profile]);
+  const finishAuth = (next: CustomerProfile | null) => {
+    setProfile(next);
+    if (next) sessionStorage.setItem("celia-customer", JSON.stringify(next));
+    setLoginOpen(false);
+    setAuthMode("choice");
+    setAuthError("");
+  };
+  const submitAuth = async () => {
+    setAuthError("");
+    setAuthLoading(true);
+    try {
+      const next = authMode === "signup"
+        ? await signUpCustomer(authForm)
+        : await signInCustomer({ phone: authForm.phone, birth_date: authForm.birth_date });
+      finishAuth(next);
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message.replace(/^API request failed \(\d+\)$/, "Unable to complete that request.") : "Unable to complete that request.");
+    } finally { setAuthLoading(false); }
+  };
   const refreshOrders = async (showLoading = true) => {
     if (showLoading) setOrdersLoading(true);
     try {
@@ -376,19 +407,24 @@ export function CustomerApp({
   }, [userId]);
 
   useEffect(() => {
-    localStorage.setItem("celia-favorites", JSON.stringify(favoriteIds));
-  }, [favoriteIds]);
+    if (profile) localStorage.setItem("celia-favorites", JSON.stringify(favoriteIds));
+    else localStorage.removeItem("celia-favorites");
+  }, [favoriteIds, profile]);
 
   useEffect(() => {
+    if (!profile) {
+      setFavoriteIds([]);
+      return;
+    }
     void getFavorites(userId).then((ids) => {
       setFavoriteIds(menuItems.filter((item) => item.backendId && ids.includes(item.backendId)).map((item) => item.id));
     }).catch(() => undefined);
-  }, [menuItems, userId]);
+  }, [menuItems, profile, userId]);
 
   const toggleFavorite = (item: MenuItem) => {
     const isFavorite = favoriteIds.includes(item.id);
     setFavoriteIds((current) => isFavorite ? current.filter((id) => id !== item.id) : [...current, item.id]);
-    if (!item.backendId) return;
+    if (!item.backendId || !profile) return;
     const request = isFavorite ? removeFavorite(userId, item.backendId) : addFavorite(userId, item.backendId);
     void request.catch(() => setFavoriteIds((current) => isFavorite ? [...current, item.id] : current.filter((id) => id !== item.id)));
   };
@@ -1354,23 +1390,39 @@ export function CustomerApp({
       )}
 
       {loginOpen && (
-        <div className="modal-layer" onMouseDown={() => setLoginOpen(false)}>
+        <div className="modal-layer" onMouseDown={() => profile && setLoginOpen(false)}>
           <div className="login-modal" onMouseDown={(e) => e.stopPropagation()}>
-            <button className="modal-close" onClick={() => setLoginOpen(false)}>
+            {profile && <button className="modal-close" onClick={() => setLoginOpen(false)}>
               <Icon name="close" />
-            </button>
+            </button>}
             <Logo />
             <p className="eyebrow">WELCOME TO CELIA</p>
-            <h2>Your table is waiting</h2>
-            <p>Enter your phone number to view orders and save your favorites.</p>
-            <label className="phone-input">
-              <span>+971</span>
-              <input placeholder="50 000 0000" />
-            </label>
-            <button className="primary-btn" onClick={() => setLoginOpen(false)}>
-              Continue <Icon name="arrow" size={18} />
-            </button>
-            <small>UI demo only ? no account will be created.</small>
+            {authMode === "choice" && <>
+              <h2>How would you like to continue?</h2>
+              <p>Sign in to keep your orders and preferences together, or continue as a guest.</p>
+              <div className="auth-choice-grid">
+                <button className="primary-btn" onClick={() => setAuthMode("signin")}>Sign in</button>
+                <button className="secondary-btn" onClick={() => setAuthMode("signup")}>Sign up</button>
+                <button className="text-btn" onClick={() => setAuthMode("guest")}>Continue as a guest</button>
+              </div>
+            </>}
+            {authMode === "guest" && <>
+              <h2>Welcome, guest</h2>
+              <p>What should we call you? We only use this for this visit.</p>
+              <input className="auth-input" autoFocus placeholder="Your name" value={guestName} onChange={(e) => setGuestName(e.target.value)} />
+              <button className="primary-btn" disabled={!guestName.trim()} onClick={() => finishAuth(null)}>Continue <Icon name="arrow" size={18} /></button>
+              <button className="text-btn" onClick={() => setAuthMode("choice")}>Back</button>
+            </>}
+            {(authMode === "signin" || authMode === "signup") && <>
+              <h2>{authMode === "signup" ? "Create your account" : "Welcome back"}</h2>
+              <p>{authMode === "signup" ? "Save your orders, preferences, and allergies for next time." : "Use your phone number and birth date to continue."}</p>
+              {authMode === "signup" && <input className="auth-input" placeholder="Your name" value={authForm.name} onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })} />}
+              <input className="auth-input" type="tel" placeholder="Phone number" value={authForm.phone} onChange={(e) => setAuthForm({ ...authForm, phone: e.target.value })} />
+              <input className="auth-input" type="date" aria-label="Birth date" value={authForm.birth_date} onChange={(e) => setAuthForm({ ...authForm, birth_date: e.target.value })} />
+              {authError && <p className="auth-error">{authError}</p>}
+              <button className="primary-btn" disabled={authLoading || !authForm.phone || !authForm.birth_date || (authMode === "signup" && !authForm.name.trim())} onClick={() => void submitAuth()}>{authLoading ? "Please wait…" : "Continue"} <Icon name="arrow" size={18} /></button>
+              <button className="text-btn" onClick={() => { setAuthMode("choice"); setAuthError(""); }}>Back</button>
+            </>}
           </div>
         </div>
       )}

@@ -454,7 +454,9 @@ class Chatbot:
 
     def persist_conversation(self) -> None:
         """Persist the current summary without interrupting the chat response."""
-        if not self.user_id or not self.history.entries:
+        # Guests may place orders, but their conversation, preferences, and
+        # allergy details must not become durable customer data.
+        if not self.user_id or self.user_id.startswith("guest-") or not self.history.entries:
             return
         self.conversation_summary = self._build_conversation_summary()
         try:

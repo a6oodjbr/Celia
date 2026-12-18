@@ -93,6 +93,17 @@ create table if not exists public.order_items (
 create index if not exists orders_user_id_idx
 on public.orders (user_id, submitted_at desc);
 
+create table if not exists public.customer_profiles (
+    id uuid primary key default gen_random_uuid(),
+    name text not null,
+    phone text not null unique,
+    birth_date_hash text not null,
+    created_at timestamptz not null default now()
+);
+
+create unique index if not exists customer_profiles_phone_idx
+on public.customer_profiles (phone);
+
 create table if not exists public.conversations (
     id uuid primary key default gen_random_uuid(),
     user_id text not null,
@@ -110,6 +121,7 @@ on public.conversations (user_id, updated_at desc);
 grant select, insert on table public.orders to service_role;
 grant select, insert, update on table public.orders to service_role;
 grant select, insert, update, delete on table public.order_items to service_role;
+grant select, insert on table public.customer_profiles to service_role;
 grant select, insert, update on table public.conversations to service_role;
 grant usage, select on sequence public.order_items_id_seq to service_role;
 

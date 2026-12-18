@@ -23,6 +23,7 @@ drop function if exists public.upsert_conversation(text, text, text, jsonb);
 drop table if exists public.order_items;
 drop table if exists public.orders;
 drop table if exists public.customer_favorites;
+drop table if exists public.customer_profiles;
 drop table if exists public.conversations;
 drop table if exists public.menu_items;
 drop table if exists public.pipeline_runs;
