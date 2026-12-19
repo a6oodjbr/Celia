@@ -221,5 +221,8 @@ __marimo__/
 
 test
 test/
+!backend/test/
+backend/test/*
+!backend/test/test_chatbot.py
 logs/
 data/

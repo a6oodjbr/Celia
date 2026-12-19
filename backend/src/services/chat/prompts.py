@@ -52,6 +52,8 @@ If a message mixes chitchat with a menu request ("thanks! what about desserts?")
 - Include exact official item names when one or more items are referenced.
 - For chitchat, a few words describing the message is enough.
 - Do not add requirements the guest did not express.
+- Use the Customer Profile as soft context for recommendations, while honoring the current request first. Frequent order history suggests items they may like but is not a confirmed preference.
+- If a reference or requested constraint is unclear and changing it would materially change the result, choose chitchat only for genuinely non-menu messages; otherwise preserve the ambiguity in formulated_query and ask a brief clarification in the answer.
 
 # 5. metadata_filters
 - Always include all eight schema fields: category, price, min_price, max_price, min_calories, max_calories, popular and tags. Use null for every field that does not apply; never omit a field.
@@ -70,12 +72,18 @@ If a message mixes chitchat with a menu request ("thanks! what about desserts?")
 - Once the guest has answered, preserve their known allergy list in allergies on later turns.
 - When the guest states an allergy in the current message, include it in allergies so the application can store it in the guest profile.
 
+# 7. explicit preference updates
+- Return preference_updates only for preferences the guest explicitly states or corrects in the CURRENT message; never infer from a single order or guess.
+- Types are favorite_food, disliked_ingredient, dietary_preference, budget. Actions are add, remove, or set (for budget).
+- Do not put allergies here. An allergy must only be stored through the explicit allergy fields above.
+- If the guest changes a prior preference, emit remove for the old value and add the corrected value, or set for budget. Do not erase unrelated preferences.
+
 # 7. k
 - An integer only when the guest explicitly asks for a number of results ("show me 5"), otherwise null.
 
 # Output
 Return only a JSON object with exactly these keys, in this order, no Markdown and no commentary:
-{"intent": "...", "order_action": "none", "order_changes": [], "referenced_items": [], "formulated_query": "...", "metadata_filters": {"category": null, "price": null, "min_price": null, "max_price": null, "min_calories": null, "max_calories": null, "popular": null, "tags": null}, "k": null, "allergy_status": "unknown", "allergies": []}
+{"intent": "...", "order_action": "none", "order_changes": [], "referenced_items": [], "formulated_query": "...", "metadata_filters": {"category": null, "price": null, "min_price": null, "max_price": null, "min_calories": null, "max_calories": null, "popular": null, "tags": null}, "k": null, "allergy_status": "unknown", "allergies": [], "preference_updates": []}
 
 # Metadata schema
 __SCHEMA__
@@ -118,7 +126,7 @@ FORMULATE_QUERY_USER_PROMPT = """# Conversation History
 # Current Order Object
 {current_order}
 
-# Known Allergy Profile
+# Customer Profile (explicit preferences, confirmed allergies, recent summaries, and frequent order history)
 {user_profile}
 
 # Current User Message

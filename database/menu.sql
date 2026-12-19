@@ -115,6 +115,12 @@ create table if not exists public.conversations (
     unique (user_id, session_id)
 );
 
+create table if not exists public.customer_preferences (
+    user_id text primary key,
+    preferences jsonb not null default '{}'::jsonb,
+    updated_at timestamptz not null default now()
+);
+
 create index if not exists conversations_user_id_idx
 on public.conversations (user_id, updated_at desc);
 
@@ -123,6 +129,7 @@ grant select, insert, update on table public.orders to service_role;
 grant select, insert, update, delete on table public.order_items to service_role;
 grant select, insert on table public.customer_profiles to service_role;
 grant select, insert, update on table public.conversations to service_role;
+grant select, insert, update on table public.customer_preferences to service_role;
 grant usage, select on sequence public.order_items_id_seq to service_role;
 
 create or replace function public.upsert_conversation(

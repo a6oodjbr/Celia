@@ -196,6 +196,19 @@ def _plan_response_schema() -> dict[str, object]:
                 "type": "array",
                 "items": {"type": "string"},
             },
+            "preference_updates": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "action": {"type": "string", "enum": ["add", "remove", "set"]},
+                        "kind": {"type": "string", "enum": ["favorite_food", "disliked_ingredient", "dietary_preference", "budget"]},
+                        "value": {"type": "string"},
+                    },
+                    "required": ["action", "kind", "value"],
+                    "additionalProperties": False,
+                },
+            },
         },
         "required": [
             "intent",
@@ -207,6 +220,7 @@ def _plan_response_schema() -> dict[str, object]:
             "k",
             "allergy_status",
             "allergies",
+            "preference_updates",
         ],
         "additionalProperties": False,
     }
@@ -403,6 +417,11 @@ class Chatbot:
         self.user_profile: dict[str, object] = {
             "allergies": [],
             "allergies_confirmed": False,
+            "favorite_foods": [],
+            "disliked_ingredients": [],
+            "dietary_preferences": [],
+            "budget": None,
+            "frequent_orders": [],
         }
         self.order_id: str | None = None
         self.history = ChatHistory()
@@ -416,6 +435,62 @@ class Chatbot:
         # about an item the guest already saw are answered from here instead of
         # hitting the database again.
         self._doc_cache: OrderedDict[str, dict] = OrderedDict()
+        self._load_customer_memory()
+
+    def _load_customer_memory(self) -> None:
+        """Load durable memory best-effort; guest or database failures are harmless."""
+        if not self.user_id or self.user_id.startswith("guest-"):
+            return
+        try:
+            from src.services.supabase.customer_memory import load_customer_memory
+
+            memory = load_customer_memory(self.user_id)
+            for key in ("favorite_foods", "disliked_ingredients", "dietary_preferences", "budget", "allergies", "allergies_confirmed", "frequent_orders", "recent_summaries"):
+                if key in memory:
+                    self.user_profile[key] = memory[key]
+        except Exception as exc:
+            logger.warning("Customer memory retrieval failed: %s", exc)
+
+    def _apply_preference_updates(self, updates: object) -> bool:
+        if not isinstance(updates, list):
+            return False
+        changed = False
+        keys = {"favorite_food": "favorite_foods", "disliked_ingredient": "disliked_ingredients", "dietary_preference": "dietary_preferences", "budget": "budget"}
+        for update in updates:
+            if not isinstance(update, dict) or update.get("kind") not in keys or not isinstance(update.get("value"), str):
+                continue
+            value = update["value"].strip()
+            action = update.get("action")
+            if not value or action not in {"add", "remove", "set"}:
+                continue
+            target = keys[update["kind"]]
+            if target == "budget":
+                new_value = value if action != "remove" else None
+                changed = changed or self.user_profile.get(target) != new_value
+                self.user_profile[target] = new_value
+                continue
+            current = self.user_profile.get(target)
+            current = current if isinstance(current, list) else []
+            normalized = value.casefold()
+            if action == "add" and normalized not in [str(item).casefold() for item in current]:
+                current.append(value)
+                changed = True
+            elif action == "remove":
+                filtered = [item for item in current if str(item).casefold() != normalized]
+                changed = changed or filtered != current
+                current = filtered
+            self.user_profile[target] = current
+        return changed
+
+    def _persist_customer_memory(self) -> None:
+        if not self.user_id or self.user_id.startswith("guest-"):
+            return
+        try:
+            from src.services.supabase.customer_memory import save_customer_memory
+
+            save_customer_memory(self.user_id, self.user_profile)
+        except Exception as exc:
+            logger.warning("Customer memory persistence failed: %s", exc)
 
     def set_allergies(self, allergies: list[str]) -> None:
         """Set the guest's allergy profile before starting a conversation."""
@@ -702,7 +777,22 @@ class Chatbot:
             "k": k,
             "allergy_status": allergy_status,
             "allergies": allergies,
+            "preference_updates": self._clean_preference_updates(result.get("preference_updates")),
         }
+
+    @staticmethod
+    def _clean_preference_updates(raw: object) -> list[dict[str, str]]:
+        if not isinstance(raw, list):
+            return []
+        allowed = {"favorite_food", "disliked_ingredient", "dietary_preference", "budget"}
+        output = []
+        for row in raw:
+            if not isinstance(row, dict):
+                continue
+            action, kind, value = row.get("action"), row.get("kind"), row.get("value")
+            if action in {"add", "remove", "set"} and kind in allowed and isinstance(value, str) and value.strip():
+                output.append({"action": action, "kind": kind, "value": value.strip()[:120]})
+        return output
 
     @staticmethod
     def _formulation_fallback(query: str) -> dict[str, object]:
@@ -717,7 +807,7 @@ class Chatbot:
             "allergies": [],
         }
 
-    def _update_allergies(self, plan: dict[str, object]) -> None:
+    def _update_allergies(self, plan: dict[str, object]) -> bool:
         status = plan.get("allergy_status")
         if status == "has_allergies":
             current = self._allergy_terms()
@@ -727,11 +817,16 @@ class Chatbot:
                 if isinstance(allergy, str) and allergy.strip()
             ]
             allergies = list(dict.fromkeys([*current, *reported]))
+            changed = self.user_profile.get("allergies") != allergies or self.user_profile.get("allergies_confirmed") != bool(allergies)
             self.user_profile["allergies"] = allergies
             self.user_profile["allergies_confirmed"] = bool(allergies)
+            return changed
         elif status == "no_allergies":
+            changed = self.user_profile.get("allergies") != [] or self.user_profile.get("allergies_confirmed") is not True
             self.user_profile["allergies"] = []
             self.user_profile["allergies_confirmed"] = True
+            return changed
+        return False
 
     def _allergy_terms(self) -> list[str]:
         allergies = self.user_profile.get("allergies", [])
@@ -755,8 +850,10 @@ class Chatbot:
         return safe_documents
 
     def _format_history(self) -> str:
+        stored = self.user_profile.get("recent_summaries", [])
+        stored_text = "\n".join(str(item) for item in stored if isinstance(item, str)) if isinstance(stored, list) else ""
         if not self.history.entries:
-            return "No previous conversation."
+            return "Previous session summaries:\n" + stored_text if stored_text else "No previous conversation."
         formatted_entries = []
         for entry in list(self.history.entries)[-_HISTORY_TURNS:]:
             formatted_entries.append(
@@ -774,7 +871,7 @@ class Chatbot:
                 formatted_entries.append(
                     f"Ranked menu items for that turn:\n{ranked_items}"
                 )
-        return "\n".join(formatted_entries)
+        return ("Previous session summaries:\n" + stored_text + "\n" if stored_text else "") + "\n".join(formatted_entries)
 
     def formulate_query(self, query: str) -> dict[str, object]:
         """Classify the guest's intent and build a structured retrieval plan."""
@@ -1123,6 +1220,26 @@ class Chatbot:
                     change["customizations"]
                 )
 
+    def _validate_order_changes(self, changes: list[OrderChange]) -> list[OrderChange]:
+        """Require exact menu item matches and menu-supported customizations."""
+        validated: list[OrderChange] = []
+        for change in changes:
+            docs = self._lookup_cached([change["name"]])
+            if docs is None:
+                try:
+                    docs, _ = self._search_menu(change["name"], {}, 5)
+                except Exception as exc:
+                    logger.warning("Menu validation failed for order item: %s", exc)
+                    continue
+            document = next((doc for doc in docs if _normalize_name(str(doc.get("name", ""))) == _normalize_name(change["name"])), None)
+            if document is None:
+                continue
+            allowed = json.dumps(document.get("customizations", []), ensure_ascii=False).casefold()
+            if any(value.casefold() not in allowed for value in change["customizations"]):
+                continue
+            validated.append({**change, "name": str(document["name"])})
+        return validated
+
     def _resolve_vague_order_reference(
         self, query: str, changes: list[OrderChange]
     ) -> list[OrderChange]:
@@ -1171,7 +1288,7 @@ class Chatbot:
         )
         if arabic_characters > latin_characters:
             return f"تم تأكيد طلبك: {summary}."
-        return f"Your order is confirmed: {summary}."
+        return f"Your order was submitted and is awaiting acceptance: {summary}."
 
     def chat(self, query: str) -> str:
         """Plan the turn, retrieve only if needed, and generate the answer."""
@@ -1193,7 +1310,10 @@ class Chatbot:
             plan = self._formulation_fallback(query)
         self.last_intent = str(plan["intent"])
         self.last_formulated_query = str(plan["formulated_query"])
-        self._update_allergies(plan)
+        profile_changed = self._update_allergies(plan)
+        profile_changed = self._apply_preference_updates(plan.get("preference_updates")) or profile_changed
+        if profile_changed:
+            self._persist_customer_memory()
         logger.debug("Plan: %s", plan)
 
         order_action_value = plan.get("order_action")
@@ -1205,6 +1325,10 @@ class Chatbot:
             query, order_changes
         )
         order_changes = _normalize_implicit_add_quantity(query, order_changes)
+        if order_action in {"update", "submit"} and order_changes:
+            order_changes = self._validate_order_changes(order_changes)
+            if not order_changes:
+                order_action = "none"
         if order_changes:
             plan = dict(plan)
             plan["order_changes"] = order_changes
@@ -1223,6 +1347,12 @@ class Chatbot:
             if current_items:
                 if self.user_id:
                     self.order_id = self.order_saver(self.user_id, current_items)
+                else:
+                    self.order["status"] = "draft"
+                    answer = "I can prepare that order, but I need your customer account to submit it."
+                    self.history.add(query, answer, formulated_query=self.last_formulated_query)
+                    self.persist_conversation()
+                    return answer
                 self.order["status"] = "sent"
                 self.last_retrieval_skipped = True
                 answer = self._order_confirmation(current_items, query)
