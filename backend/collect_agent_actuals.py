@@ -17,7 +17,7 @@ from src.services.evaluation.agent_evaluation import collect_case_actuals, load_
 
 ROOT_DIR = Path(__file__).resolve().parent
 DEFAULT_INPUT = ROOT_DIR / "data/agent_evaluation/celia_agent_evaluation_dataset.jsonl"
-DEFAULT_OUTPUT = ROOT_DIR / "data/agent_evaluation/celia_agent_actuals.jsonl"
+DEFAULT_OUTPUT = ROOT_DIR / "data/agent_evaluation/agent_actuals.jsonl"
 
 
 def evaluation_api_keys() -> list[str]:
