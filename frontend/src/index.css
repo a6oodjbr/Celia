@@ -551,6 +551,11 @@
   letter-spacing: -0.045em;
   margin: 13px 0 18px;
 }
+.customer-greeting {
+  color: var(--rose) !important;
+  font-weight: 600 !important;
+  margin-bottom: 6px;
+}
 .welcome h1 em {
   color: var(--rose);
   font-weight: 500;
@@ -1955,6 +1960,10 @@
 .auth-input { display: block; width: 100%; height: 45px; margin-top: 10px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: transparent; color: var(--ink); outline: none; }
 .auth-input:first-of-type { margin-top: 24px; }
 .auth-error { color: #b64b45 !important; font-size: 11px !important; }
+.account-summary { display: grid; justify-items: center; gap: 5px; margin: 24px 0 18px; padding: 20px 12px; border: 1px solid var(--line); border-radius: 14px; }
+.account-summary-avatar { width: 54px; height: 54px; display: grid; place-items: center; margin-bottom: 4px; border-radius: 50%; background: var(--blush); color: #704c55; font-weight: 700; }
+.account-summary strong { font-size: 17px; }
+.account-summary span { color: var(--muted); font-size: 11px; }
 
 /* Admin */
 .admin-shell {

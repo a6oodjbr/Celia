@@ -48,28 +48,42 @@ def _response(row: dict[str, object]) -> CustomerResponse:
 def signup(payload: CustomerDetails) -> CustomerResponse:
     phone = _phone(payload.phone)
     client = create_supabase_client()
-    existing = client.table("customer_profiles").select("id").eq("phone", phone).maybe_single().execute().data
-    if existing:
+    existing_response = (
+        client.table("customer_profiles")
+        .select("id")
+        .eq("phone", phone)
+        .limit(1)
+        .execute()
+    )
+    if existing_response and existing_response.data:
         raise HTTPException(status_code=409, detail="That phone number is already registered.")
     try:
         row = client.table("customer_profiles").insert({
             "name": payload.name.strip(),
             "phone": phone,
             "birth_date_hash": _birth_date_hash(payload.birth_date),
-        }).select("id,name,phone").execute().data
+        }).select("id,name,phone").execute()
     except Exception as exc:
         if "duplicate" in str(exc).lower() or "unique" in str(exc).lower():
             raise HTTPException(status_code=409, detail="That phone number is already registered.") from exc
         raise
-    if not row:
+    if not row or not row.data:
         raise HTTPException(status_code=503, detail="Unable to create the account.")
-    return _response(row[0])
+    return _response(row.data[0])
 
 
 @router.post("/signin", response_model=CustomerResponse)
 def signin(payload: CustomerCredentials) -> CustomerResponse:
     phone = _phone(payload.phone)
-    row = create_supabase_client().table("customer_profiles").select("id,name,phone,birth_date_hash").eq("phone", phone).maybe_single().execute().data
+    response = (
+        create_supabase_client()
+        .table("customer_profiles")
+        .select("id,name,phone,birth_date_hash")
+        .eq("phone", phone)
+        .limit(1)
+        .execute()
+    )
+    row = response.data[0] if response and response.data else None
     if not row or row.get("birth_date_hash") != _birth_date_hash(payload.birth_date):
         raise HTTPException(status_code=401, detail="Phone number or birth date is incorrect.")
     return _response(row)

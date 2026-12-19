@@ -87,6 +87,9 @@ const customizationPrice = (item: MenuItem, selections: Record<string, string[]>
 
 const roundedPrice = (price: number) => Math.round(price);
 
+const initialsFor = (name: string) => name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join("") || "G";
+const maskPhone = (phone: string) => phone.length > 4 ? `${"•".repeat(Math.max(0, phone.length - 4))}${phone.slice(-4)}` : phone;
+
 const renderMarkdownInline = (value: string, keyPrefix: string): ReactNode[] => {
   const tokenPattern = /(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_)/g;
   const parts = value.split(tokenPattern);
@@ -291,6 +294,7 @@ export function CustomerApp({
   const [authForm, setAuthForm] = useState({ name: "", phone: "", birth_date: "" });
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
+  const [authGreeting, setAuthGreeting] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [popularOnly, setPopularOnly] = useState(false);
@@ -317,8 +321,8 @@ export function CustomerApp({
       from: "lily",
       text:
         lang === "ar"
-          ? "مرحباً، أنا ليلي. ماذا ترغب أن تتناول اليوم؟"
-          : "Hi, I?m Lily. What are you in the mood for today?",
+          ? "مرحباً، أنا ليلي. أساعدك في اختيار وجبتك—اسألني عن البرغر، الخيارات من دون جبن، المشروبات أو أطباق اليوم."
+          : "Hi, I’m Lily. I can help you find something you’ll love—ask me about burgers, no-cheese options, drinks, or today’s favorites.",
     },
   ]);
   const [typing, setTyping] = useState(false);
@@ -326,12 +330,18 @@ export function CustomerApp({
   const guestId = useState(() => `guest-${crypto.randomUUID()}`)[0];
   const userId = profile?.id || guestId;
   const sessionId = `table-${table}`;
+  const displayName = profile?.name || guestName;
+  const accountInitials = initialsFor(displayName);
+  const hasIdentity = Boolean(profile || guestName.trim());
   useEffect(() => {
     if (profile) setLoginOpen(false);
   }, [profile]);
   const finishAuth = (next: CustomerProfile | null) => {
+    const name = next?.name || guestName.trim() || "guest";
     setProfile(next);
     if (next) sessionStorage.setItem("celia-customer", JSON.stringify(next));
+    setAuthGreeting(`Welcome to Celia, ${name}!`);
+    setOrderNotification({ message: `Welcome to Celia, ${name}!`, persistent: true });
     setLoginOpen(false);
     setAuthMode("choice");
     setAuthError("");
@@ -347,6 +357,13 @@ export function CustomerApp({
     } catch (error) {
       setAuthError(error instanceof Error ? error.message.replace(/^API request failed \(\d+\)$/, "Unable to complete that request.") : "Unable to complete that request.");
     } finally { setAuthLoading(false); }
+  };
+  const signOut = () => {
+    setProfile(null);
+    setGuestName("");
+    sessionStorage.removeItem("celia-customer");
+    setAuthMode("choice");
+    setAuthGreeting("");
   };
   const refreshOrders = async (showLoading = true) => {
     if (showLoading) setOrdersLoading(true);
@@ -608,9 +625,9 @@ export function CustomerApp({
     setChatMessages((m) => [...m, { from: "user", text }]);
     setTyping(true);
     void askLilyApi({
-      user_id: `customer-table-${table}`,
+      user_id: userId,
       message: text,
-      session_id: `table-${table}`,
+      session_id: sessionId,
     })
       .then((response) => {
         const chatOrder = cartLinesFromChatOrder(response.order_items || []);
@@ -682,8 +699,8 @@ export function CustomerApp({
           </span>
           <UtilityButtons {...{ lang, setLang, dark, setDark }} />
           <button className="bag-btn desktop-header-bag" onClick={() => setCartOpen(true)} aria-label="Open order"><Icon name="bag" /><b>{count}</b></button>
-          <button className="account-dot" onClick={() => setLoginOpen(true)}>
-            SM
+          <button className="account-dot" onClick={() => setLoginOpen(true)} aria-label={displayName ? `Account for ${displayName}` : "Open account"} title={displayName || "Account"}>
+            {accountInitials}
           </button>
         </div>
       </header>
@@ -705,6 +722,7 @@ export function CustomerApp({
         {menuTab === "menu" && <>
         <section className="welcome">
           <div>
+            {authGreeting && <p className="customer-greeting">{authGreeting}</p>}
             <p className="eyebrow">
               {lang === "ar" ? `???? ????? ? ????? ${table}` : `GOOD EVENING ? TABLE ${table}`}
             </p>
@@ -1244,7 +1262,7 @@ export function CustomerApp({
             )}
             {chatMessages.length === 1 && (
               <div className="suggestions">
-                {["What?s your signature dish?", "Something light", "No dairy"].map((s) => (
+                {["Do you have burgers?", "Something with no cheese", "What drinks do you have?"].map((s) => (
                   <button key={s} onClick={() => askLily(s)}>
                     {s}
                   </button>
@@ -1392,12 +1410,24 @@ export function CustomerApp({
       {loginOpen && (
         <div className="modal-layer" onMouseDown={() => profile && setLoginOpen(false)}>
           <div className="login-modal" onMouseDown={(e) => e.stopPropagation()}>
-            {profile && <button className="modal-close" onClick={() => setLoginOpen(false)}>
+            {hasIdentity && <button className="modal-close" onClick={() => setLoginOpen(false)}>
               <Icon name="close" />
             </button>}
             <Logo />
             <p className="eyebrow">WELCOME TO CELIA</p>
-            {authMode === "choice" && <>
+            {authMode === "choice" && hasIdentity && <>
+              <p className="eyebrow">YOUR CELIA ACCOUNT</p>
+              <h2>{profile ? "Your account" : "Your guest visit"}</h2>
+              <div className="account-summary">
+                <div className="account-summary-avatar">{accountInitials}</div>
+                <strong>{displayName}</strong>
+                <span>{profile ? maskPhone(profile.phone) : "Guest account · this visit only"}</span>
+              </div>
+              <p>{profile ? "Your orders, favorites, and dining preferences are connected to this account." : "Your name is only used during this visit. Only your orders are saved."}</p>
+              <button className="primary-btn" onClick={() => { setOrdersOpen(true); setLoginOpen(false); void refreshOrders(); }}>View my orders</button>
+              <button className="text-btn" onClick={signOut}>{profile ? "Sign out" : "Start over"}</button>
+            </>}
+            {authMode === "choice" && !hasIdentity && <>
               <h2>How would you like to continue?</h2>
               <p>Sign in to keep your orders and preferences together, or continue as a guest.</p>
               <div className="auth-choice-grid">
