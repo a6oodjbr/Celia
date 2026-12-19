@@ -26,7 +26,16 @@ type BackendMenuItem = {
   updated_at?: string;
 };
 
+const inFlightGets = new Map<string, Promise<unknown>>();
+
 const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
+  const method = (init?.method || "GET").toUpperCase();
+  const key = `${method}:${path}`;
+  if (method === "GET") {
+    const existing = inFlightGets.get(key);
+    if (existing) return existing as Promise<T>;
+  }
+  const pending = (async () => {
   const response = await fetch(`${API_URL}${path}`, {
     headers: { "Content-Type": "application/json" },
     ...init,
@@ -41,12 +50,20 @@ const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
     }
     throw new Error(detail || `API request failed (${response.status})`);
   }
+  if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
+  })();
+  if (method === "GET") {
+    inFlightGets.set(key, pending);
+    void pending.finally(() => {
+      if (inFlightGets.get(key) === pending) inFlightGets.delete(key);
+    }).catch(() => undefined);
+  }
+  return pending;
 };
 
-export async function getMenu(): Promise<MenuItem[]> {
-  const rows = await request<BackendMenuItem[]>("/api/menu/items");
-  return rows.map((item, index) => ({
+function mapMenuItem(item: BackendMenuItem, index: number): MenuItem {
+  return {
     id: stableMenuId(item.id || item.name || String(index)),
     backendId: item.id,
     name: item.name || "Menu item",
@@ -64,7 +81,22 @@ export async function getMenu(): Promise<MenuItem[]> {
     available: true,
     rating: item.popular ? 4.9 : 4.5,
     time: "15 min",
-  }));
+  };
+}
+
+export async function getMenu(): Promise<MenuItem[]> {
+  const rows = await request<BackendMenuItem[]>("/api/menu/items");
+  return rows.map(mapMenuItem);
+}
+
+export function applyMenuEvent(items: MenuItem[], event: { action?: string; item?: BackendMenuItem }): MenuItem[] {
+  const row = event.item;
+  if (!row?.id) return items;
+  const existing = items.findIndex((item) => item.backendId === row.id);
+  if (event.action === "deleted") return existing < 0 ? items : items.filter((item) => item.backendId !== row.id);
+  const mapped = mapMenuItem(row, items.length);
+  if (existing < 0) return [...items, mapped];
+  return items.map((item, index) => index === existing ? mapped : item);
 }
 
 export async function getFavorites(userId: string): Promise<string[]> {

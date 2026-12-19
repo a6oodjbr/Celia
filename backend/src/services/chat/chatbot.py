@@ -162,9 +162,7 @@ def _plan_response_schema() -> dict[str, object]:
                             ],
                         },
                         "name": {"type": "string"},
-                        "quantity": _nullable_schema(
-                            {"type": "integer", "minimum": 1}
-                        ),
+                        "quantity": _nullable_schema({"type": "integer", "minimum": 1}),
                         "customizations": {
                             "type": "array",
                             "items": {"type": "string"},
@@ -202,7 +200,15 @@ def _plan_response_schema() -> dict[str, object]:
                     "type": "object",
                     "properties": {
                         "action": {"type": "string", "enum": ["add", "remove", "set"]},
-                        "kind": {"type": "string", "enum": ["favorite_food", "disliked_ingredient", "dietary_preference", "budget"]},
+                        "kind": {
+                            "type": "string",
+                            "enum": [
+                                "favorite_food",
+                                "disliked_ingredient",
+                                "dietary_preference",
+                                "budget",
+                            ],
+                        },
                         "value": {"type": "string"},
                     },
                     "required": ["action", "kind", "value"],
@@ -326,7 +332,8 @@ def _clean_order_changes(raw: object) -> list[OrderChange] | None:
         customizations = change.get("customizations")
         if (
             not isinstance(action, str)
-            or action not in {
+            or action
+            not in {
                 "add",
                 "set_quantity",
                 "remove",
@@ -343,9 +350,7 @@ def _clean_order_changes(raw: object) -> list[OrderChange] | None:
             return None
         needs_quantity = action in {"add", "set_quantity"}
         if needs_quantity and (
-            isinstance(quantity, bool)
-            or not isinstance(quantity, int)
-            or quantity <= 0
+            isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0
         ):
             return None
         if not needs_quantity and quantity is not None:
@@ -355,17 +360,19 @@ def _clean_order_changes(raw: object) -> list[OrderChange] | None:
                 "action": action,
                 "name": name.strip(),
                 "quantity": quantity,
-                "customizations": [
-                    value.strip() for value in customizations
-                ],
+                "customizations": [value.strip() for value in customizations],
             }
         )
     return clean
 
 
-def _normalize_implicit_add_quantity(query: str, changes: list[OrderChange]) -> list[OrderChange]:
+def _normalize_implicit_add_quantity(
+    query: str, changes: list[OrderChange]
+) -> list[OrderChange]:
     """Treat natural-language additions as increments, not replacement totals."""
-    if not re.search(r"\b(?:another\s+(?:one|single)|one\s+more|another)\b", query, re.IGNORECASE):
+    if not re.search(
+        r"\b(?:another\s+(?:one|single)|one\s+more|another)\b", query, re.IGNORECASE
+    ):
         return changes
     normalized: list[OrderChange] = []
     for change in changes:
@@ -445,7 +452,16 @@ class Chatbot:
             from src.services.supabase.customer_memory import load_customer_memory
 
             memory = load_customer_memory(self.user_id)
-            for key in ("favorite_foods", "disliked_ingredients", "dietary_preferences", "budget", "allergies", "allergies_confirmed", "frequent_orders", "recent_summaries"):
+            for key in (
+                "favorite_foods",
+                "disliked_ingredients",
+                "dietary_preferences",
+                "budget",
+                "allergies",
+                "allergies_confirmed",
+                "frequent_orders",
+                "recent_summaries",
+            ):
                 if key in memory:
                     self.user_profile[key] = memory[key]
         except Exception as exc:
@@ -455,9 +471,18 @@ class Chatbot:
         if not isinstance(updates, list):
             return False
         changed = False
-        keys = {"favorite_food": "favorite_foods", "disliked_ingredient": "disliked_ingredients", "dietary_preference": "dietary_preferences", "budget": "budget"}
+        keys = {
+            "favorite_food": "favorite_foods",
+            "disliked_ingredient": "disliked_ingredients",
+            "dietary_preference": "dietary_preferences",
+            "budget": "budget",
+        }
         for update in updates:
-            if not isinstance(update, dict) or update.get("kind") not in keys or not isinstance(update.get("value"), str):
+            if (
+                not isinstance(update, dict)
+                or update.get("kind") not in keys
+                or not isinstance(update.get("value"), str)
+            ):
                 continue
             value = update["value"].strip()
             action = update.get("action")
@@ -472,11 +497,15 @@ class Chatbot:
             current = self.user_profile.get(target)
             current = current if isinstance(current, list) else []
             normalized = value.casefold()
-            if action == "add" and normalized not in [str(item).casefold() for item in current]:
+            if action == "add" and normalized not in [
+                str(item).casefold() for item in current
+            ]:
                 current.append(value)
                 changed = True
             elif action == "remove":
-                filtered = [item for item in current if str(item).casefold() != normalized]
+                filtered = [
+                    item for item in current if str(item).casefold() != normalized
+                ]
                 changed = changed or filtered != current
                 current = filtered
             self.user_profile[target] = current
@@ -521,8 +550,7 @@ class Chatbot:
             summary_parts.append("Topics: " + "; ".join(topics[-5:]) + ".")
         if self.order["items"]:
             order_summary = "; ".join(
-                f"{item['quantity']} x {item['name']}"
-                for item in self.order["items"]
+                f"{item['quantity']} x {item['name']}" for item in self.order["items"]
             )
             summary_parts.append(f"Current order: {order_summary}.")
         return " ".join(summary_parts)[:2000] or "Conversation started."
@@ -531,7 +559,11 @@ class Chatbot:
         """Persist the current summary without interrupting the chat response."""
         # Guests may place orders, but their conversation, preferences, and
         # allergy details must not become durable customer data.
-        if not self.user_id or self.user_id.startswith("guest-") or not self.history.entries:
+        if (
+            not self.user_id
+            or self.user_id.startswith("guest-")
+            or not self.history.entries
+        ):
             return
         self.conversation_summary = self._build_conversation_summary()
         try:
@@ -777,21 +809,35 @@ class Chatbot:
             "k": k,
             "allergy_status": allergy_status,
             "allergies": allergies,
-            "preference_updates": self._clean_preference_updates(result.get("preference_updates")),
+            "preference_updates": self._clean_preference_updates(
+                result.get("preference_updates")
+            ),
         }
 
     @staticmethod
     def _clean_preference_updates(raw: object) -> list[dict[str, str]]:
         if not isinstance(raw, list):
             return []
-        allowed = {"favorite_food", "disliked_ingredient", "dietary_preference", "budget"}
+        allowed = {
+            "favorite_food",
+            "disliked_ingredient",
+            "dietary_preference",
+            "budget",
+        }
         output = []
         for row in raw:
             if not isinstance(row, dict):
                 continue
             action, kind, value = row.get("action"), row.get("kind"), row.get("value")
-            if action in {"add", "remove", "set"} and kind in allowed and isinstance(value, str) and value.strip():
-                output.append({"action": action, "kind": kind, "value": value.strip()[:120]})
+            if (
+                action in {"add", "remove", "set"}
+                and kind in allowed
+                and isinstance(value, str)
+                and value.strip()
+            ):
+                output.append(
+                    {"action": action, "kind": kind, "value": value.strip()[:120]}
+                )
         return output
 
     @staticmethod
@@ -817,12 +863,19 @@ class Chatbot:
                 if isinstance(allergy, str) and allergy.strip()
             ]
             allergies = list(dict.fromkeys([*current, *reported]))
-            changed = self.user_profile.get("allergies") != allergies or self.user_profile.get("allergies_confirmed") != bool(allergies)
+            changed = self.user_profile.get(
+                "allergies"
+            ) != allergies or self.user_profile.get("allergies_confirmed") != bool(
+                allergies
+            )
             self.user_profile["allergies"] = allergies
             self.user_profile["allergies_confirmed"] = bool(allergies)
             return changed
         elif status == "no_allergies":
-            changed = self.user_profile.get("allergies") != [] or self.user_profile.get("allergies_confirmed") is not True
+            changed = (
+                self.user_profile.get("allergies") != []
+                or self.user_profile.get("allergies_confirmed") is not True
+            )
             self.user_profile["allergies"] = []
             self.user_profile["allergies_confirmed"] = True
             return changed
@@ -851,9 +904,17 @@ class Chatbot:
 
     def _format_history(self) -> str:
         stored = self.user_profile.get("recent_summaries", [])
-        stored_text = "\n".join(str(item) for item in stored if isinstance(item, str)) if isinstance(stored, list) else ""
+        stored_text = (
+            "\n".join(str(item) for item in stored if isinstance(item, str))
+            if isinstance(stored, list)
+            else ""
+        )
         if not self.history.entries:
-            return "Previous session summaries:\n" + stored_text if stored_text else "No previous conversation."
+            return (
+                "Previous session summaries:\n" + stored_text
+                if stored_text
+                else "No previous conversation."
+            )
         formatted_entries = []
         for entry in list(self.history.entries)[-_HISTORY_TURNS:]:
             formatted_entries.append(
@@ -871,7 +932,9 @@ class Chatbot:
                 formatted_entries.append(
                     f"Ranked menu items for that turn:\n{ranked_items}"
                 )
-        return ("Previous session summaries:\n" + stored_text + "\n" if stored_text else "") + "\n".join(formatted_entries)
+        return (
+            "Previous session summaries:\n" + stored_text + "\n" if stored_text else ""
+        ) + "\n".join(formatted_entries)
 
     def formulate_query(self, query: str) -> dict[str, object]:
         """Classify the guest's intent and build a structured retrieval plan."""
@@ -885,12 +948,8 @@ class Chatbot:
                     "role": "user",
                     "content": FORMULATE_QUERY_USER_PROMPT.format(
                         conversation_history=self._format_history(),
-                        current_order=json.dumps(
-                            self.order, ensure_ascii=False
-                        ),
-                        user_profile=json.dumps(
-                            self.user_profile, ensure_ascii=False
-                        ),
+                        current_order=json.dumps(self.order, ensure_ascii=False),
+                        user_profile=json.dumps(self.user_profile, ensure_ascii=False),
                         user_query=query,
                     ),
                 },
@@ -1051,9 +1110,7 @@ class Chatbot:
         return tuple(name for _, name in sorted(enumerate(unique), key=position))
 
     @staticmethod
-    def _recommendations_in_answer(
-        documents: list[dict], answer: str
-    ) -> list[dict]:
+    def _recommendations_in_answer(documents: list[dict], answer: str) -> list[dict]:
         """Show only cards whose official names the answer actually mentions."""
         answer_lower = answer.casefold()
         return [
@@ -1081,7 +1138,9 @@ class Chatbot:
             except (TypeError, ValueError):
                 continue
             if calories_value > 0:
-                estimates.append({"id": str(item_id), "calories": min(calories_value, 10000)})
+                estimates.append(
+                    {"id": str(item_id), "calories": min(calories_value, 10000)}
+                )
         return {"estimates": estimates}
 
     def _estimate_missing_calories(self, documents: list[dict]) -> list[dict]:
@@ -1091,7 +1150,10 @@ class Chatbot:
             for document in documents
             if document.get("id")
             and (not document.get("calories") or int(document.get("calories", 0)) <= 0)
-            and any(document.get(field) for field in ("category", "description", "ingredients", "tags"))
+            and any(
+                document.get(field)
+                for field in ("category", "description", "ingredients", "tags")
+            )
         ]
         if not candidates:
             return documents
@@ -1116,7 +1178,11 @@ class Chatbot:
                         "type": "object",
                         "properties": {
                             "id": {"type": "string"},
-                            "calories": {"type": "integer", "minimum": 1, "maximum": 10000},
+                            "calories": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 10000,
+                            },
                         },
                         "required": ["id", "calories"],
                         "additionalProperties": False,
@@ -1130,9 +1196,12 @@ class Chatbot:
             result = self._create_json_result(
                 [
                     {"role": "system", "content": CALORIE_ESTIMATION_SYSTEM_PROMPT},
-                    {"role": "user", "content": CALORIE_ESTIMATION_USER_PROMPT.format(
-                        menu_records=json.dumps(metadata, ensure_ascii=False)
-                    )},
+                    {
+                        "role": "user",
+                        "content": CALORIE_ESTIMATION_USER_PROMPT.format(
+                            menu_records=json.dumps(metadata, ensure_ascii=False)
+                        ),
+                    },
                 ],
                 "calorie estimation",
                 schema,
@@ -1148,8 +1217,7 @@ class Chatbot:
         estimates = {
             str(entry["id"]): int(entry["calories"])
             for entry in result["estimates"]
-            if isinstance(entry, dict)
-            and str(entry.get("id")) in allowed_ids
+            if isinstance(entry, dict) and str(entry.get("id")) in allowed_ids
         }
         if not estimates:
             return documents
@@ -1163,13 +1231,17 @@ class Chatbot:
             document["calories_estimation_method"] = "llm"
             try:
                 client = create_supabase_client()
-                client.table("menu_items").update({
-                    "calories": calories,
-                    "calories_estimation_method": "llm",
-                    "updated_at": datetime.now(timezone.utc).isoformat(),
-                }).eq("id", item_id).execute()
+                client.table("menu_items").update(
+                    {
+                        "calories": calories,
+                        "calories_estimation_method": "llm",
+                        "updated_at": datetime.now(timezone.utc).isoformat(),
+                    }
+                ).eq("id", item_id).execute()
             except Exception as exc:
-                logger.warning("Unable to persist estimated calories for %s: %s", item_id, exc)
+                logger.warning(
+                    "Unable to persist estimated calories for %s: %s", item_id, exc
+                )
         return documents
 
     def _apply_order_changes(self, changes: list[OrderChange]) -> None:
@@ -1211,9 +1283,7 @@ class Chatbot:
                     items[matching_indices[-1]]["quantity"] = quantity
             elif action == "remove":
                 items[:] = [
-                    item
-                    for item in items
-                    if _normalize_name(item["name"]) != name_key
+                    item for item in items if _normalize_name(item["name"]) != name_key
                 ]
             elif action == "set_customizations" and matching_indices:
                 items[matching_indices[-1]]["customizations"] = list(
@@ -1231,11 +1301,23 @@ class Chatbot:
                 except Exception as exc:
                     logger.warning("Menu validation failed for order item: %s", exc)
                     continue
-            document = next((doc for doc in docs if _normalize_name(str(doc.get("name", ""))) == _normalize_name(change["name"])), None)
+            document = next(
+                (
+                    doc
+                    for doc in docs
+                    if _normalize_name(str(doc.get("name", "")))
+                    == _normalize_name(change["name"])
+                ),
+                None,
+            )
             if document is None:
                 continue
-            allowed = json.dumps(document.get("customizations", []), ensure_ascii=False).casefold()
-            if any(value.casefold() not in allowed for value in change["customizations"]):
+            allowed = json.dumps(
+                document.get("customizations", []), ensure_ascii=False
+            ).casefold()
+            if any(
+                value.casefold() not in allowed for value in change["customizations"]
+            ):
                 continue
             validated.append({**change, "name": str(document["name"])})
         return validated
@@ -1248,12 +1330,8 @@ class Chatbot:
         if not self.history.entries:
             return changes
         query_key = _normalize_name(query)
-        known_names = [
-            item["name"] for item in self.order["items"]
-        ] + [
-            name
-            for entry in self.history.entries
-            for name in entry.menu_items
+        known_names = [item["name"] for item in self.order["items"]] + [
+            name for entry in self.history.entries for name in entry.menu_items
         ]
         if any(
             _normalize_name(name) in query_key
@@ -1261,15 +1339,10 @@ class Chatbot:
             if _normalize_name(name)
         ):
             return changes
-        recent_items = list(
-            dict.fromkeys(self.history.entries[-1].menu_items)
-        )
+        recent_items = list(dict.fromkeys(self.history.entries[-1].menu_items))
         if len(recent_items) != 1:
             return changes
-        return [
-            {**change, "name": recent_items[0]}
-            for change in changes
-        ]
+        return [{**change, "name": recent_items[0]} for change in changes]
 
     @staticmethod
     def _order_confirmation(items: list[OrderItem], query: str) -> str:
@@ -1311,7 +1384,10 @@ class Chatbot:
         self.last_intent = str(plan["intent"])
         self.last_formulated_query = str(plan["formulated_query"])
         profile_changed = self._update_allergies(plan)
-        profile_changed = self._apply_preference_updates(plan.get("preference_updates")) or profile_changed
+        profile_changed = (
+            self._apply_preference_updates(plan.get("preference_updates"))
+            or profile_changed
+        )
         if profile_changed:
             self._persist_customer_memory()
         logger.debug("Plan: %s", plan)
@@ -1321,9 +1397,7 @@ class Chatbot:
             order_action_value if isinstance(order_action_value, str) else "none"
         )
         order_changes = _clean_order_changes(plan.get("order_changes")) or []
-        order_changes = self._resolve_vague_order_reference(
-            query, order_changes
-        )
+        order_changes = self._resolve_vague_order_reference(query, order_changes)
         order_changes = _normalize_implicit_add_quantity(query, order_changes)
         if order_action in {"update", "submit"} and order_changes:
             order_changes = self._validate_order_changes(order_changes)
@@ -1350,7 +1424,9 @@ class Chatbot:
                 else:
                     self.order["status"] = "draft"
                     answer = "I can prepare that order, but I need your customer account to submit it."
-                    self.history.add(query, answer, formulated_query=self.last_formulated_query)
+                    self.history.add(
+                        query, answer, formulated_query=self.last_formulated_query
+                    )
                     self.persist_conversation()
                     return answer
                 self.order["status"] = "sent"
@@ -1465,9 +1541,7 @@ class Chatbot:
                     formulated_query=formulated_query_text,
                     context_note=context_note or "None",
                     current_order=json.dumps(self.order, ensure_ascii=False),
-                    user_profile=json.dumps(
-                        self.user_profile, ensure_ascii=False
-                    ),
+                    user_profile=json.dumps(self.user_profile, ensure_ascii=False),
                     retrieved_documents=retrieved_documents_text,
                 ),
             },

@@ -7,7 +7,7 @@ import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
 import type { Customer, Order } from "../../types/admin";
 import type { MenuItem } from "../../types/menu";
-import { adminUpdateOrderItems, createAdminOrder, createMenuItem, getAdminAnalytics, getAllOrders, getMenu, getOrderWebSocketUrl, removeMenuItem, updateMenuItem, updateOrderStatus, type AdminAnalytics, type CustomerOrder, type MenuItemPayload } from "../../services/api";
+import { adminUpdateOrderItems, createAdminOrder, createMenuItem, getAdminAnalytics, getAllOrders, getOrderWebSocketUrl, removeMenuItem, updateMenuItem, updateOrderStatus, type AdminAnalytics, type CustomerOrder, type MenuItemPayload } from "../../services/api";
 import QRCode from "qrcode";
 
 const adminNav = [
@@ -73,6 +73,9 @@ export function AdminApp({
   const [page, setPage] = useState("Overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [orderList, setOrderList] = useState<Order[]>([]);
+  const [analyticsRefreshVersion, setAnalyticsRefreshVersion] = useState(0);
+  const [analyticsPeriod, setAnalyticsPeriod] = useState("7d");
+  const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
   const customerList: Customer[] = [];
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [menuList, setMenuList] = useState(menuItems);
@@ -88,6 +91,12 @@ export function AdminApp({
   const [menuDraft, setMenuDraft] = useState<MenuItem | null>(null);
   const [customizationsText, setCustomizationsText] = useState("[]");
   useEffect(() => setMenuList(menuItems), [menuItems]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void getAdminAnalytics(analyticsPeriod).then(setAnalytics).catch(console.error);
+    }, analyticsRefreshVersion === 0 ? 0 : 150);
+    return () => window.clearTimeout(timer);
+  }, [analyticsPeriod, analyticsRefreshVersion]);
   useEffect(() => {
     setMenuDraft(itemEditor);
     setCustomizationsText(JSON.stringify(itemEditor?.customizations || [], null, 2));
@@ -116,26 +125,41 @@ export function AdminApp({
     let socket: WebSocket | null = null;
     let reconnectTimer = 0;
     let disposed = false;
+    let attempts = 0;
+    let connectedBefore = false;
     const connect = () => {
       if (disposed) return;
       socket = new WebSocket(getOrderWebSocketUrl("/api/orders/ws/admin"));
+      socket.onopen = () => {
+        const wasReconnect = connectedBefore;
+        connectedBefore = true;
+        attempts = 0;
+        if (wasReconnect) {
+          void loadOrders();
+          setAnalyticsRefreshVersion((version) => version + 1);
+        }
+      };
       socket.onmessage = (event) => {
         try {
           const message = JSON.parse(event.data) as { type?: string; order?: CustomerOrder };
-          if (message.type !== "order.new" || !message.order) return;
+          if (!(message.type === "order.new" || message.type === "order.updated") || !message.order) return;
           const mapped = mapAdminOrder(message.order, menuItems);
-          playNotificationSound("new-order");
-          setNotice(`There is a new order: ${mapped.id}`);
-          window.setTimeout(() => setNotice(""), 30 * 60 * 1000);
+          if (message.type === "order.new") {
+            playNotificationSound("new-order");
+            setNotice(`There is a new order: ${mapped.id}`);
+            window.setTimeout(() => setNotice(""), 30 * 60 * 1000);
+          }
           setOrderList((list) => [mapped, ...list.filter((order) => order.id !== mapped.id)]);
           setSelectedOrder((current) => current?.id === mapped.id ? mapped : current);
+          setAnalyticsRefreshVersion((version) => version + 1);
         } catch (error) {
           console.error("Invalid order realtime event", error);
         }
       };
       socket.onclose = () => {
-        if (!disposed) reconnectTimer = window.setTimeout(connect, 2000);
+        if (!disposed) reconnectTimer = window.setTimeout(connect, Math.min(1000 * 2 ** attempts++, 30000));
       };
+      socket.onerror = () => socket?.close();
     };
     connect();
     return () => {
@@ -201,7 +225,6 @@ export function AdminApp({
     try {
       if (menuDraft.backendId) await updateMenuItem(menuDraft.backendId, payload);
       else await createMenuItem(payload);
-      setMenuList(await getMenu());
       setItemEditor(null);
       setNotice("Menu updated and published to customers.");
       setTimeout(() => setNotice(""), 2500);
@@ -214,7 +237,6 @@ export function AdminApp({
     if (!menuDraft?.backendId) return;
     try {
       await removeMenuItem(menuDraft.backendId);
-      setMenuList(await getMenu());
       setItemEditor(null);
       setNotice("Menu item removed and hidden from customers.");
       setTimeout(() => setNotice(""), 2500);
@@ -227,7 +249,6 @@ export function AdminApp({
     if (!newOrderTable.trim() || !newOrderItems.length) return;
     try {
       await createAdminOrder(`customer-table-${newOrderTable.trim()}`, newOrderItems.map(({ item, quantity, customizations }) => ({ name: item.name, quantity, customizations })));
-      await loadOrders();
       setNewOrderOpen(false);
       setNewOrderItems([]);
       setNotice("Order created successfully.");
@@ -300,7 +321,7 @@ export function AdminApp({
             {notice}
           </div>
         )}
-        {page === "Overview" && <Dashboard setPage={setPage} menuItems={menuItems} orders={orderList} />}
+        {page === "Overview" && <Dashboard setPage={setPage} menuItems={menuItems} orders={orderList} period={analyticsPeriod} setPeriod={setAnalyticsPeriod} analytics={analytics} />}
         {page === "Orders" && <OrdersPage orders={orderList} menuItems={menuList} onSelect={setSelectedOrder} onNewOrder={() => setNewOrderOpen(true)} />}
         {page === "Menu" && (
           <MenuPage items={menuList} setItems={setMenuList} onEdit={setItemEditor} onAdd={() => setItemEditor(blankMenuItem())} />
@@ -503,29 +524,18 @@ function Dashboard({
   setPage,
   menuItems,
   orders,
+  period,
+  setPeriod,
+  analytics,
 }: {
   setPage: (p: string) => void;
   menuItems: MenuItem[];
   orders: Order[];
+  period: string;
+  setPeriod: (period: string) => void;
+  analytics: AdminAnalytics | null;
 }) {
-  const [period, setPeriod] = useState("7d");
-  const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
   const [hoveredPoint, setHoveredPoint] = useState<number | null>(null);
-  const loadAnalytics = () => getAdminAnalytics(period).then(setAnalytics).catch(console.error);
-  useEffect(() => { void loadAnalytics(); }, [period]);
-  useEffect(() => {
-    let socket: WebSocket | null = null;
-    let reconnect = 0;
-    let disposed = false;
-    const connect = () => {
-      if (disposed) return;
-      socket = new WebSocket(getOrderWebSocketUrl("/api/orders/ws/admin"));
-      socket.onmessage = () => void loadAnalytics();
-      socket.onclose = () => { if (!disposed) reconnect = window.setTimeout(connect, 2000); };
-    };
-    connect();
-    return () => { disposed = true; window.clearTimeout(reconnect); socket?.close(); };
-  }, [period]);
   const status = analytics?.status_counts || {};
   const cards = [
     ["Total orders", String(analytics?.total_orders ?? 0), "Live period", "orders"],

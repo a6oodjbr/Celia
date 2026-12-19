@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../../components/Icon";
 import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
@@ -279,6 +279,8 @@ export function CustomerApp({
   menuItems: MenuItem[];
 }) {
   const table = new URLSearchParams(window.location.search).get("table") || "5";
+  const menuItemsRef = useRef(menuItems);
+  useEffect(() => { menuItemsRef.current = menuItems; }, [menuItems]);
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<MenuItem | null>(null);
@@ -322,7 +324,7 @@ export function CustomerApp({
       text:
         lang === "ar"
           ? "مرحباً، أنا ليلي. أساعدك في اختيار وجبتك—اسألني عن البرغر، الخيارات من دون جبن، المشروبات أو أطباق اليوم."
-          : "Hi, I’m Lily. I can help you find something you’ll love—ask me about burgers, no-cheese options, drinks, or today’s favorites.",
+          : "Hi, I’m Lily! Let me help you find something delicious. What are you craving today?",
     },
   ]);
   const [typing, setTyping] = useState(false);
@@ -378,18 +380,45 @@ export function CustomerApp({
       if (showLoading) setOrdersLoading(false);
     }
   };
+  const refreshFavorites = async () => {
+    if (!profile) return;
+    try {
+      const ids = await getFavorites(userId);
+      setFavoriteIds(menuItemsRef.current.filter((item) => item.backendId && ids.includes(item.backendId)).map((item) => item.id));
+    } catch (error) {
+      console.error("Unable to refresh favorites", error);
+    }
+  };
 
   useEffect(() => {
     void refreshOrders();
     let socket: WebSocket | null = null;
     let reconnectTimer = 0;
     let disposed = false;
+    let attempts = 0;
+    let connectedBefore = false;
     const connect = () => {
       if (disposed) return;
       socket = new WebSocket(getOrderWebSocketUrl(`/api/orders/ws/${encodeURIComponent(userId)}`));
+      socket.onopen = () => {
+        const wasReconnect = connectedBefore;
+        connectedBefore = true;
+        attempts = 0;
+        if (wasReconnect) {
+          void refreshOrders(false);
+          void refreshFavorites();
+        }
+      };
       socket.onmessage = (event) => {
         try {
-          const message = JSON.parse(event.data) as { type?: string; order?: CustomerOrder };
+          const message = JSON.parse(event.data) as { type?: string; order?: CustomerOrder; menu_item_id?: string; action?: "added" | "removed" };
+          if (message.type === "favorite.updated" && message.menu_item_id) {
+            const item = menuItemsRef.current.find((candidate) => candidate.backendId === message.menu_item_id);
+            if (item) setFavoriteIds((current) => message.action === "added"
+              ? current.includes(item.id) ? current : [...current, item.id]
+              : current.filter((id) => id !== item.id));
+            return;
+          }
           if (!(["order.updated", "order.new"].includes(message.type || "")) || !message.order) return;
           setOrders((current) => {
             const previous = current.find((order) => order.id === message.order?.id);
@@ -412,8 +441,9 @@ export function CustomerApp({
         }
       };
       socket.onclose = () => {
-        if (!disposed) reconnectTimer = window.setTimeout(connect, 2000);
+        if (!disposed) reconnectTimer = window.setTimeout(connect, Math.min(1000 * 2 ** attempts++, 30000));
       };
+      socket.onerror = () => socket?.close();
     };
     connect();
     return () => {
@@ -433,10 +463,8 @@ export function CustomerApp({
       setFavoriteIds([]);
       return;
     }
-    void getFavorites(userId).then((ids) => {
-      setFavoriteIds(menuItems.filter((item) => item.backendId && ids.includes(item.backendId)).map((item) => item.id));
-    }).catch(() => undefined);
-  }, [menuItems, profile, userId]);
+    void refreshFavorites();
+  }, [profile?.id, userId]);
 
   const toggleFavorite = (item: MenuItem) => {
     const isFavorite = favoriteIds.includes(item.id);
@@ -589,7 +617,6 @@ export function CustomerApp({
     try {
       if (editingOrderId) await updateOrder(userId, editingOrderId, items);
       else await submitOrder(userId, sessionId, items);
-      await refreshOrders();
       setConfirmed(true);
     } catch (error) {
       console.error(error);
@@ -634,7 +661,6 @@ export function CustomerApp({
         if (response.order_status === "sent") {
           setCart([]);
           setConfirmed(true);
-          void refreshOrders(false);
         } else if (chatOrder.length) {
           setCart(chatOrder);
           setConfirmed(false);
@@ -673,6 +699,14 @@ export function CustomerApp({
   const currentOrders = orders.filter((order) => !["completed", "cancelled"].includes(order.status));
   const previousOrders = orders.filter((order) => ["completed", "cancelled"].includes(order.status));
   const activeCurrentOrder = currentOrders.find((order) => order.id === expandedOrderId);
+  const cancelCustomerOrder = async (order: CustomerOrder) => {
+    try {
+      await cancelOrder(userId, order.id);
+      setOrders((current) => current.map((entry) => entry.id === order.id ? { ...entry, status: "cancelled" } : entry));
+    } catch (error) {
+      console.error("Unable to cancel order", error);
+    }
+  };
   return (
     <div className="customer-shell">
       {customerNavOpen && <button className="customer-nav-backdrop" aria-label="Close navigation" onClick={() => setCustomerNavOpen(false)} />}
@@ -688,7 +722,7 @@ export function CustomerApp({
         }}>
           <button className={`nav-link ${menuTab === "favorites" ? "active" : ""}`} onClick={() => { setMenuTab("favorites"); setCustomerNavOpen(false); }}>Favorites{favoriteIds.length ? ` (${favoriteIds.length})` : ""}</button>
           <button className={`nav-link ${menuTab === "menu" ? "active" : ""}`} onClick={() => { setMenuTab("menu"); setCustomerNavOpen(false); }}>{lang === "ar" ? "القائمة" : "Menu"}</button>
-           <button className="nav-link" onClick={() => { setOrdersOpen(true); setCustomerNavOpen(false); void refreshOrders(); }}>
+           <button className="nav-link" onClick={() => { setOrdersOpen(true); setCustomerNavOpen(false); }}>
             {lang === "ar" ? "طلباتي" : "My orders"}
           </button>
         </nav>
@@ -708,7 +742,7 @@ export function CustomerApp({
         <div className="customer-mobile-utilities"><button className="lang-btn" onClick={() => setLang(lang === "en" ? "ar" : "en")}><Icon name="globe" size={17} />{lang === "en" ? "ع" : "EN"}</button></div>
         <button className={`nav-link ${menuTab === "favorites" ? "active" : ""}`} onClick={() => { setMenuTab("favorites"); setCustomerNavOpen(false); }}>Favorites{favoriteIds.length ? ` (${favoriteIds.length})` : ""}</button>
         <button className={`nav-link ${menuTab === "menu" ? "active" : ""}`} onClick={() => { setMenuTab("menu"); setCustomerNavOpen(false); }}>{lang === "ar" ? "القائمة" : "Menu"}</button>
-        <button className="nav-link" onClick={() => { setOrdersOpen(true); setCustomerNavOpen(false); void refreshOrders(); }}>{lang === "ar" ? "طلباتي" : "My orders"}</button>
+        <button className="nav-link" onClick={() => { setOrdersOpen(true); setCustomerNavOpen(false); }}>{lang === "ar" ? "طلباتي" : "My orders"}</button>
       </aside>}
 
       {orderNotification && (
@@ -1156,7 +1190,6 @@ export function CustomerApp({
                     setCart([]);
                     setCartOpen(false);
                     setOrdersOpen(true);
-                     void refreshOrders();
                   }}
                 >
                   Track my order
@@ -1333,7 +1366,7 @@ export function CustomerApp({
                   }).filter((line): line is CartLine => Boolean(line));
                   setCart(lines); setEditingOrderId(order.id); setOrdersOpen(false); setCartOpen(true);
                 }}
-                onCancel={() => void cancelOrder(userId, order.id).then(() => refreshOrders())}
+                onCancel={() => void cancelCustomerOrder(order)}
               />
             ))}
             {false && ordersTab === "current" && activeCurrentOrder && <div className="current-order">
@@ -1373,7 +1406,7 @@ export function CustomerApp({
                 }}>Modify order</button>
                 <button className="danger" disabled={activeCurrentOrder.status !== "sent"} onClick={() => {
                   const order = activeCurrentOrder;
-                  if (order) void cancelOrder(userId, order.id).then(() => refreshOrders());
+                  if (order) void cancelCustomerOrder(order);
                 }}>Cancel order</button>
               </div>
             </div>}
@@ -1424,7 +1457,7 @@ export function CustomerApp({
                 <span>{profile ? maskPhone(profile.phone) : "Guest account · this visit only"}</span>
               </div>
               <p>{profile ? "Your orders, favorites, and dining preferences are connected to this account." : "Your name is only used during this visit. Only your orders are saved."}</p>
-              <button className="primary-btn" onClick={() => { setOrdersOpen(true); setLoginOpen(false); void refreshOrders(); }}>View my orders</button>
+              <button className="primary-btn" onClick={() => { setOrdersOpen(true); setLoginOpen(false); }}>View my orders</button>
               <button className="text-btn" onClick={signOut}>{profile ? "Sign out" : "Start over"}</button>
             </>}
             {authMode === "choice" && !hasIdentity && <>

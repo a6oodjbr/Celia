@@ -51,6 +51,13 @@ class OrderRealtime:
             except Exception:
                 self.disconnect(websocket, str(order["user_id"]))
 
+    async def publish_customer_event(self, user_id: str, payload: dict[str, object]) -> None:
+        for websocket in list(self.customers.get(user_id, set())):
+            try:
+                await websocket.send_json(payload)
+            except Exception:
+                self.disconnect(websocket, user_id)
+
 
 realtime = OrderRealtime()
 
@@ -60,6 +67,10 @@ def publish_order(order: dict[str, object], event_type: str = "order.updated") -
         asyncio.get_running_loop().create_task(realtime.publish(order, event_type))
     except RuntimeError:
         logger.debug("No event loop available for order notification")
+
+
+async def publish_customer_event(user_id: str, payload: dict[str, object]) -> None:
+    await realtime.publish_customer_event(user_id, payload)
 
 
 class OrderResponse(BaseModel):
