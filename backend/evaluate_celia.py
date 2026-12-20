@@ -25,8 +25,8 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 DATA_DIR = BACKEND_DIR / "data" / "celia_evaluation"
-DEFAULT_CASES = DATA_DIR / "evaluation_groundtruth.json"
-DEFAULT_OUTPUT_DIR = DATA_DIR / "results"
+DEFAULT_CASES = DATA_DIR / "groundtruth" / "evaluation_groundtruth.json"
+DEFAULT_OUTPUT_DIR = DATA_DIR / "runs" 
 
 
 def _json_default(value: Any) -> str:
