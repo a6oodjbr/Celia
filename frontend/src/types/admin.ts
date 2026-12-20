@@ -7,6 +7,7 @@ export type Order = {
   items: string;
   total: number;
   status: string;
+  day: string;
   time: string;
   orderItems: { name: string; quantity: number; customizations: string[] }[];
 };

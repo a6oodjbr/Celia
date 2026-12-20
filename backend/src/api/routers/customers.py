@@ -48,6 +48,13 @@ def _phone(value: str) -> str:
     return normalized
 
 
+def customer_id_for_phone(value: str) -> str | None:
+    """Resolve an admin-entered number using the same format as sign-in."""
+    rows = (create_supabase_client().table("customer_profiles")
+            .select("id").eq("phone", _phone(value)).limit(1).execute().data)
+    return str(rows[0]["id"]) if rows else None
+
+
 def _birth_date_hash(value: date) -> str:
     return hashlib.sha256(value.isoformat().encode("utf-8")).hexdigest()
 
@@ -63,15 +70,22 @@ def _response(row: dict[str, object]) -> CustomerResponse:
     return CustomerResponse(token=token, id=str(row["id"]), name=str(row["name"]), phone=str(row["phone"]))
 
 
+def session_customer_id(token: str) -> str | None:
+    with _lock:
+        session = _sessions.get(token)
+        if not session or session[1] <= monotonic():
+            _sessions.pop(token, None)
+            return None
+        return session[0]
+
+
 @router.post("/session", response_model=CustomerResponse | None)
 def restore_session(payload: SessionRequest) -> CustomerResponse | None:
-    with _lock:
-        session = _sessions.get(payload.token)
-        if not session or session[1] <= monotonic():
-            _sessions.pop(payload.token, None)
-            return None
+    customer_id = session_customer_id(payload.token)
+    if not customer_id:
+        return None
     rows = (create_supabase_client().table("customer_profiles")
-            .select("id,name,phone").eq("id", session[0]).limit(1).execute().data)
+            .select("id,name,phone").eq("id", customer_id).limit(1).execute().data)
     if not rows:
         signout(payload)
         return None

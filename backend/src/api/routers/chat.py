@@ -35,6 +35,8 @@ class ChatResponse(BaseModel):
 
 def _order_items_with_menu_ids(items: list[dict[str, object]]) -> list[dict[str, object]]:
     """Attach the canonical menu id so clients never have to identify items by price/name."""
+    if not items:
+        return []
     try:
         menu_items = get_all_menu_items()
     except Exception:
@@ -76,6 +78,7 @@ async def chat(request: ChatRequest, table: int = Depends(require_table)) -> Cha
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except Exception as exc:
+        logger.exception("Chat request failed")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="The chat service is temporarily unavailable.",

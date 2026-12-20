@@ -161,7 +161,7 @@ export default function App() {
       <h2>{ar ? "دخول الإدارة" : "Admin access"}</h2>
       <input className="auth-input" type="password" name="pin" inputMode="numeric" required autoFocus placeholder={ar ? "رمز الدخول" : "Admin PIN"} />
       {error && <p role="alert">{error}</p>}
-      <button className="primary-btn">{ar ? "دخول" : "Unlock"}</button>
+      <button type="submit" className="primary-btn">{ar ? "دخول" : "Unlock"}</button>
     </form>
   </main></Language.Provider>;
   if (menuError) return <SplashScreen ar={ar} onRetry={() => setMenuRetry((attempt) => attempt + 1)} />;

@@ -118,17 +118,22 @@ def list_orders(user_id: str) -> list[dict[str, object]]:
     return orders
 
 
-def list_all_orders() -> list[dict[str, object]]:
+def list_all_orders(start: datetime | None = None, end: datetime | None = None) -> list[dict[str, object]]:
     client = create_supabase_client()
-    orders = list(client.table("orders").select("id,user_id,status,submitted_at,estimated_minutes,table_number").order("submitted_at", desc=True).execute().data or [])
-    order_ids = [str(order["id"]) for order in orders]
-    items = client.table("order_items").select("id,order_id,name,quantity,customizations").in_("order_id", order_ids).execute().data or [] if order_ids else []
-    items_by_order: dict[str, list[dict[str, object]]] = {order_id: [] for order_id in order_ids}
-    for item in items:
-        items_by_order.setdefault(str(item["order_id"]), []).append(dict(item))
-    for order in orders:
-        order["order_items"] = items_by_order.get(str(order["id"]), [])
-    return orders
+    orders = []
+    # Fetch the related items with each page to avoid a long list of IDs in the URL.
+    while True:
+        query = client.table("orders").select(
+            "id,user_id,status,submitted_at,estimated_minutes,table_number,"
+            "order_items(id,order_id,name,quantity,customizations)"
+        )
+        if start and end:
+            query = query.gte("submitted_at", start.isoformat()).lt("submitted_at", end.isoformat())
+        page = (query.order("submitted_at", desc=True).order("id")
+                .range(len(orders), len(orders) + 499).execute()).data or []
+        orders.extend(page)
+        if len(page) < 500:
+            return orders
 
 
 def update_order_status(order_id: str, new_status: str, estimated_minutes: int | None = None) -> dict[str, object]:

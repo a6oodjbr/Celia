@@ -1,3 +1,4 @@
+import DatePicker from "../../components/DatePicker";
 import { useText, translate, categoryLabel, useMenuName } from "../../language";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../../components/Icon";
@@ -5,7 +6,7 @@ import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
 import type { MenuItem } from "../../types/menu";
 import { restoreCustomer, signOutCustomer, tableToken, addFavorite, askLily as askLilyApi, cancelOrder, getFavorites, getOrderHistory, getOrderWebSocketUrl, removeFavorite, signInCustomer, signUpCustomer, submitOrder, updateOrder, type CustomerOrder, type CustomerProfile } from "../../services/api";
-import { speakOrder, playNotificationSound } from "../../services/notifications";
+import { playNotificationSound } from "../../services/notifications";
 
 
 
@@ -422,6 +423,7 @@ export function CustomerApp({
       socket = new WebSocket(getOrderWebSocketUrl(`/api/orders/ws/${encodeURIComponent(userId)}`));
       socket.onopen = () => {
         socket?.send(tableToken);
+        if (profile) socket?.send(profile.token);
         attempts = 0;
         void refreshOrders();
         void refreshFavorites();
@@ -444,9 +446,9 @@ export function CustomerApp({
           const label = translate(next.status[0].toUpperCase() + next.status.slice(1), locale);
           const eta = next.estimated_minutes && ["confirmed", "preparing"].includes(next.status)
             ? " · " + next.estimated_minutes + " " + translate("minutes", locale) : "";
-          const text = translate("Order status", locale) + " · " + label + eta;
+          const tableLabel = next.table_number ? translate("Table", locale) + " " + next.table_number + " · " : "";
+          const text = tableLabel + "#" + next.id.slice(0, 8) + " · " + label + eta;
           playNotificationSound(next.status === "ready" ? "ready" : "status");
-          speakOrder(text, locale);
           setOrderNotification({ message: text, persistent: next.status === "ready" });
           setOrders(current => [next, ...current.filter(order => order.id !== next.id)]);
         } catch (error) {
@@ -454,6 +456,8 @@ export function CustomerApp({
         }
       };
       socket.onclose = event => {
+        if (disposed) return;
+        if (event.code === 4401) { signOut(); return; }
         if (event.code === 4403) { location.reload(); return; }
         if (!disposed) reconnectTimer = window.setTimeout(connect, Math.min(1000 * 2 ** attempts++, 30000));
       };
@@ -466,7 +470,7 @@ export function CustomerApp({
       window.clearTimeout(reconnectTimer);
       socket?.close();
     };
-  }, [userId, hasIdentity, table]);
+  }, [userId, hasIdentity, table, profile?.token]);
 
   useEffect(() => {
     if (!orderNotification || orderNotification.persistent) return;
@@ -1434,7 +1438,7 @@ export function CustomerApp({
               <p>{t(authMode === "signup" ? "Save your orders, preferences, and allergies for next time." : "Use your phone number and birth date to continue.")}</p>
               {authMode === "signup" && <input className="auth-input" placeholder={t("Your name")} value={authForm.name} onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })} />}
               <input className="auth-input" type="tel" placeholder={t("Phone number")} value={authForm.phone} onChange={(e) => setAuthForm({ ...authForm, phone: e.target.value })} />
-              <input className="auth-input" type="date" aria-label={t("Birth date")} value={authForm.birth_date} onChange={(e) => setAuthForm({ ...authForm, birth_date: e.target.value })} />
+              <DatePicker clearable label={t("Birth date")} value={authForm.birth_date} onChange={birth_date => setAuthForm({ ...authForm, birth_date })} />
               {authError && <p className="auth-error">{t(authError)}</p>}
               <button className="primary-btn" disabled={authLoading || !authForm.phone || !authForm.birth_date || (authMode === "signup" && !authForm.name.trim())} onClick={() => void submitAuth()}>{t(authLoading ? "Please wait…" : "Continue")} <Icon name="arrow" size={18} /></button>
               <button className="text-btn" onClick={() => { setAuthMode("choice"); setAuthError(""); }}>{t("Back")}</button>

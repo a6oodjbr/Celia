@@ -723,9 +723,9 @@ class Chatbot:
     # ------------------------------------------------------------------ #
     # Planning
     # ------------------------------------------------------------------ #
-    @staticmethod
+    @classmethod
     def _normalize_plan(
-        result: dict[str, object], user_query: str
+        cls, result: dict[str, object], user_query: str
     ) -> dict[str, object]:
         """Turn whatever the model returned into a safe plan. Never raises."""
         intent = result.get("intent")
@@ -812,7 +812,7 @@ class Chatbot:
             "k": k,
             "allergy_status": allergy_status,
             "allergies": allergies,
-            "preference_updates": self._clean_preference_updates(
+            "preference_updates": cls._clean_preference_updates(
                 result.get("preference_updates")
             ),
         }

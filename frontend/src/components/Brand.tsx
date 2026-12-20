@@ -35,10 +35,10 @@ export function UtilityButtons({
   const t = useText();
   return (
     <div className="utility-buttons">
-      <button className="icon-btn" onClick={() => setDark(!dark)} aria-label={t("Toggle color mode")}>
+      <button type="button" className="icon-btn" onClick={() => setDark(!dark)} aria-label={t("Toggle color mode")}>
         <Icon name={dark ? "sun" : "moon"} size={18} />
       </button>
-      <button className="lang-btn" onClick={() => setLang(lang === "en" ? "ar" : "en")}>
+      <button type="button" className="lang-btn" onClick={() => setLang(lang === "en" ? "ar" : "en")}>
         <Icon name="globe" size={17} />
         {lang === "en" ? "ع" : "EN"}
       </button>

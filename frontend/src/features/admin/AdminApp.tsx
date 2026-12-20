@@ -1,3 +1,4 @@
+import DatePicker, { localDay, useToday } from "../../components/DatePicker";
 import { useText, translate, Language, useMenuName, categoryLabel } from "../../language";
 import { useEffect, useState, useRef, useContext } from "react";
 import type { Dispatch } from "react";
@@ -8,7 +9,7 @@ import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
 import type { Order } from "../../types/admin";
 import type { MenuItem } from "../../types/menu";
-import { listTables, addTable, type DiningTable, adminToken, adminUpdateOrderItems, createAdminOrder, createMenuItem, getAdminAnalytics, getAllOrders, getOrderWebSocketUrl, removeMenuItem, updateMenuItem, updateOrderStatus, type AdminAnalytics, type CustomerOrder, type MenuItemPayload } from "../../services/api";
+import { listTables, addTable, type DiningTable, adminToken, adminUpdateOrderItems, createAdminOrder, createMenuItem, getAdminAnalytics, getOrdersForDay, getOrderWebSocketUrl, removeMenuItem, updateMenuItem, updateOrderStatus, type AdminAnalytics, type CustomerOrder, type MenuItemPayload } from "../../services/api";
 import QRCode from "qrcode";
 
 const workflow = ["Sent", "Confirmed", "Preparing", "Ready", "Completed"];
@@ -41,6 +42,7 @@ function mapAdminOrder(order: CustomerOrder, menuItems: MenuItem[] = []): Order 
     items: order.order_items.map((item) => `${item.name} × ${item.quantity}`).join(", "),
     total,
     status: order.status.charAt(0).toUpperCase() + order.status.slice(1),
+    day: localDay(new Date(order.submitted_at)),
     time: new Date(order.submitted_at).toLocaleString(),
     orderItems: order.order_items,
   };
@@ -81,14 +83,27 @@ export function AdminApp({
   const t = useText();
   const menuName = useMenuName(menuItems);
   const [connected, setConnected] = useState(false);
-  const revision = useRef(0);
+  const today = useToday();
+  const [historyDay, setHistoryDay] = useState("");
+  const day = historyDay || today;
+  const [loadedDay, setLoadedDay] = useState("");
+  const [ordersError, setOrdersError] = useState(false);
+  const [reload, setReload] = useState(0);
+  const pendingUpdates = useRef(new Set<string>());
   const menuRef = useRef(menuItems);
   menuRef.current = menuItems;
   const [minutes, setMinutes] = useState(15);
   const [creating, setCreating] = useState(false);
   const [page, setPage] = useState("Overview");
+  const navigate = (next: string) => {
+    setHistoryDay("");
+    setPage(next);
+    setMobileNavOpen(false);
+  };
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [orderList, setOrderList] = useState<Order[]>([]);
+  const todaysOrders = orderList.filter(order => order.day === today);
+  const selectedOrders = historyDay ? orderList.filter(order => order.day === day) : todaysOrders;
   const [analyticsRefreshVersion, setAnalyticsRefreshVersion] = useState(0);
   const [analyticsPeriod, setAnalyticsPeriod] = useState("7d");
   const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
@@ -99,10 +114,21 @@ export function AdminApp({
   const [notice, setNotice] = useState("");
   const [newOrderOpen, setNewOrderOpen] = useState(false);
   const [customerCode, setCustomerCode] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [orderError, setOrderError] = useState("");
+  const clearRecipient = () => {
+    setCustomerPhone("");
+    setCustomerCode("");
+    setOrderError("");
+  };
   const [newOrderTable, setNewOrderTable] = useState("");
   const [newOrderItems, setNewOrderItems] = useState<AdminDraftItem[]>([]);
   const [tables, setTables] = useState<DiningTable[]>([]);
-  const [tableError, setTableError] = useState(false);
+  const [tableError, setTableError] = useState("");
+  const reportTableError = (error: unknown) => {
+    setTableError(error instanceof Error && error.message.includes("database/table_qr.sql")
+      ? error.message : "Could not load tables.");
+  };
   const [savingTable, setSavingTable] = useState(false);
   const [loadingTables, setLoadingTables] = useState(true);
   const loadTables = async () => {
@@ -111,8 +137,8 @@ export function AdminApp({
       const rows = await listTables();
       setTables(rows);
       setNewOrderTable(current => current || String(rows[0]?.table_number ?? ""));
-      setTableError(false);
-    } catch { setTableError(true); }
+      setTableError("");
+    } catch (error) { reportTableError(error); }
     finally { setLoadingTables(false); }
   };
   useEffect(() => { void loadTables(); }, []);
@@ -122,12 +148,12 @@ export function AdminApp({
       const row = await addTable();
       setTables(current => [...current, row]);
       setNewOrderTable(current => current || String(row.table_number));
-    } catch { setTableError(true); }
+    } catch (error) { reportTableError(error); }
     finally { setSavingTable(false); }
   };
   const openCart = () => {
     if (tables.length) setNewOrderOpen(true);
-    else setPage("QR & tables");
+    else navigate("QR & tables");
   };
   const [editingOrder, setEditingOrder] = useState(false);
   const [editingOrderItems, setEditingOrderItems] = useState<Order["orderItems"]>([]);
@@ -150,14 +176,28 @@ export function AdminApp({
     setEditingOrder(false);
     setEditingOrderItems(selectedOrder?.orderItems || []);
   }, [selectedOrder?.id, selectedOrder?.minutes]);
-  const loadOrders = (version = revision.current) => getAllOrders().then((rows) => {
-    if (version !== revision.current) return;
-    const mapped = rows.map(order => mapAdminOrder(order, menuRef.current));
-    setOrderList(mapped);
-    setSelectedOrder((current) => current ? mapped.find((order) => order.id === current.id) || current : current);
-  }).catch(console.error);
   useEffect(() => {
-    void loadOrders();
+    let active = true;
+    const changed = new Set<string>();
+    pendingUpdates.current = changed;
+    setOrdersError(false);
+    void getOrdersForDay(day).then(rows => {
+      if (!active) return;
+      const snapshot = rows.map(row => mapAdminOrder(row, menuRef.current));
+      // An event can arrive between starting the query and receiving its response.
+      const updates = new Set(changed);
+      setOrderList(current => [
+        ...current.filter(order => (order.day === today && day !== today) || (order.day === day && updates.has(order.id))),
+        ...snapshot.filter(order => order.day === day && !updates.has(order.id)),
+      ]);
+      setSelectedOrder(current => current && !updates.has(current.id)
+        ? snapshot.find(order => order.id === current.id) || current : current);
+      setLoadedDay(day);
+    }).catch(() => { if (active) setOrdersError(true); });
+    return () => { active = false; };
+  }, [day, today, reload]);
+
+  useEffect(() => {
     let socket: WebSocket | null = null;
     let reconnectTimer = 0;
     let disposed = false;
@@ -170,14 +210,14 @@ export function AdminApp({
         socket?.send(adminToken);
         setConnected(true);
         attempts = 0;
-        void loadOrders();
+        setReload(version => version + 1);
         setAnalyticsRefreshVersion(version => version + 1);
       };
       socket.onmessage = (event) => {
         try {
           const message = JSON.parse(event.data) as { type?: string; order?: CustomerOrder };
           if (!(message.type === "order.new" || message.type === "order.updated") || !message.order) return;
-          revision.current++;
+          pendingUpdates.current.add(message.order.id);
           const mapped = mapAdminOrder(message.order, menuRef.current);
           playNotificationSound(message.type === "order.new" ? "new-order" : "status");
           setNotice("#" + mapped.id.slice(0, 8) + " · " + translate(mapped.status, document.documentElement.lang));
@@ -284,16 +324,18 @@ export function AdminApp({
     if (creating || !newOrderTable.trim() || !newOrderItems.length) return;
     try {
       setCreating(true);
-      const created = await createAdminOrder(Number(newOrderTable), newOrderItems.map(({ item, quantity, customizations }) => ({ name: item.name, quantity, customizations })), customerCode);
+      setOrderError("");
+      const created = await createAdminOrder(Number(newOrderTable), newOrderItems.map(({ item, quantity, customizations }) => ({ name: item.name, quantity, customizations })), customerCode, customerPhone);
       setOrderList(list => [mapAdminOrder(created, menuItems), ...list.filter(o => o.id !== created.id)]);
       setNewOrderOpen(false);
       setNewOrderItems([]);
-      setCustomerCode("");
-      setNotice("Order created successfully.");
+      clearRecipient();
+      setNotice(customerPhone.trim() || customerCode.trim() ? "Order linked. The customer will receive a Ready alert in the app." : "Order created successfully.");
       window.setTimeout(() => setNotice(""), 2500);
     } catch (error) {
       console.error(error);
-      setNotice(error instanceof Error && error.message.includes("customer code") ? error.message : "Unable to create this order.");
+      const message = error instanceof Error ? error.message : "";
+      setOrderError(/phone number|customer code/i.test(message) ? message : "Unable to create this order.");
     } finally { setCreating(false); }
   };
   return (
@@ -301,7 +343,7 @@ export function AdminApp({
       {mobileNavOpen && <button className="admin-nav-backdrop" aria-label={t("Close navigation")} onClick={() => setMobileNavOpen(false)} />}
       {mobileNavOpen && <aside className="admin-mobile-drawer">
         <Logo />
-        <nav>{adminNav.map(([icon, label]) => <button key={label} className={page === label ? "active" : ""} onClick={() => { setPage(label); setMobileNavOpen(false); }}><Icon name={icon} /><span>{t(label)}</span>{label === "Orders" && <b>{orderList.filter((order) => !["Completed", "Cancelled"].includes(order.status)).length}</b>}</button>)}</nav>
+        <nav>{adminNav.map(([icon, label]) => <button key={label} className={page === label ? "active" : ""} onClick={() => { navigate(label); }}><Icon name={icon} /><span>{t(label)}</span>{label === "Orders" && <b>{todaysOrders.filter((order) => !["Completed", "Cancelled"].includes(order.status)).length}</b>}</button>)}</nav>
       </aside>}
       <aside className="admin-sidebar">
         <Logo />
@@ -310,11 +352,11 @@ export function AdminApp({
             <button
               key={label}
               className={page === label ? "active" : ""}
-              onClick={() => { setPage(label); setMobileNavOpen(false); }}
+              onClick={() => { navigate(label); }}
             >
               <Icon name={icon} />
               <span>{t(label)}</span>
-              {label === "Orders" && <b>{orderList.filter((order) => !["Completed", "Cancelled"].includes(order.status)).length}</b>}
+              {label === "Orders" && <b>{todaysOrders.filter((order) => !["Completed", "Cancelled"].includes(order.status)).length}</b>}
             </button>
           ))}
         </nav>
@@ -338,8 +380,18 @@ export function AdminApp({
             {t(notice)}
           </div>
         )}
-        {page === "Overview" && <Dashboard connected={connected} onSelect={setSelectedOrder} setPage={setPage} menuItems={menuItems} orders={orderList} period={analyticsPeriod} setPeriod={setAnalyticsPeriod} analytics={analytics} />}
-        {page === "Orders" && <OrdersPage orders={orderList} menuItems={menuList} onSelect={setSelectedOrder} onNewOrder={openCart} />}
+        {page === "Overview" && <Dashboard connected={connected} onSelect={setSelectedOrder} setPage={navigate} menuItems={menuItems} orders={todaysOrders} period={analyticsPeriod} setPeriod={setAnalyticsPeriod} analytics={analytics} />}
+        {page === "Orders" && <OrdersPage
+          day={day}
+          onDayChange={value => setHistoryDay(value === today ? "" : value)}
+          orders={selectedOrders}
+          loading={loadedDay !== day}
+          failed={ordersError}
+          onRetry={() => setReload(version => version + 1)}
+          menuItems={menuList}
+          onSelect={setSelectedOrder}
+          onNewOrder={openCart}
+        />}
         {page === "Menu" && (
           <MenuPage items={menuList} setItems={setMenuList} onEdit={setItemEditor} onAdd={() => setItemEditor(blankMenuItem())} />
         )}
@@ -347,10 +399,12 @@ export function AdminApp({
       </main>
       {newOrderOpen && (
         <AdminNewOrderModal
-          customerCode={customerCode} setCustomerCode={setCustomerCode}
+          customerCode={customerCode} setCustomerCode={value => { setOrderError(""); setCustomerCode(value); }}
+          customerPhone={customerPhone} setCustomerPhone={value => { setOrderError(""); setCustomerPhone(value); }}
+          orderError={orderError}
           table={newOrderTable}
           tables={tables.map(row => row.table_number)}
-          setTable={value => { setCustomerCode(""); setNewOrderTable(value); }}
+          setTable={value => { clearRecipient(); setNewOrderTable(value); }}
           menuItems={menuList}
           draftItems={newOrderItems}
           setDraftItems={setNewOrderItems}
@@ -797,6 +851,7 @@ function OrderTable({
   );
 }
 function OrdersPage({
+  day, onDayChange, loading, failed, onRetry,
   orders: list,
   menuItems,
   onSelect,
@@ -806,6 +861,11 @@ function OrdersPage({
   menuItems: MenuItem[];
   onSelect: (o: Order) => void;
   onNewOrder: () => void;
+  day: string;
+  onDayChange: (value: string) => void;
+  loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
 }) {
   const t = useText();
   const [filter, setFilter] = useState("All");
@@ -814,11 +874,12 @@ function OrdersPage({
     [order.id, order.customer, order.table, order.items].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <div className="page-content">
-      <div className="page-toolbar">
+      <div className="page-toolbar orders-toolbar">
         <label className="admin-search">
           <Icon name="search" size={18} />
           <input value={search} onChange={event => setSearch(event.target.value)} placeholder={t("Search order, customer or table...")} />
         </label>
+        <DatePicker label={t("Order date")} value={day} onChange={onDayChange} />
         <button className="primary-small" onClick={onNewOrder}>{t("+ New order")}</button>
       </div>
       <div className="order-filter-tabs">
@@ -836,14 +897,16 @@ function OrdersPage({
         )}
       </div>
       <section className="panel orders-panel">
-        <OrderTable orders={filtered} menuItems={menuItems} onSelect={onSelect} />
+        {failed ? <p role="alert">{t("Could not load orders.")} <button onClick={onRetry}>{t("Try again")}</button></p>
+          : loading ? <p role="status">{t("Loading orders")}</p>
+          : <OrderTable orders={filtered} menuItems={menuItems} onSelect={onSelect} />}
       </section>
     </div>
   );
 }
 
 function AdminNewOrderModal({
-  customerCode, setCustomerCode,
+  customerCode, setCustomerCode, customerPhone, setCustomerPhone, orderError,
   creating,
   table,
   tables,
@@ -854,6 +917,9 @@ function AdminNewOrderModal({
   onClose,
   onCreate,
 }: {
+  customerPhone: string;
+  setCustomerPhone: (phone: string) => void;
+  orderError: string;
   customerCode: string;
   setCustomerCode: (code: string) => void;
   table: string;
@@ -890,10 +956,27 @@ function AdminNewOrderModal({
           <div><p className="eyebrow">{t("NEW ORDER")}</p><h2>{t("Create order")}</h2></div>
           <button onClick={onClose}><Icon name="close" /></button>
         </div>
-        <label className="admin-table-field"><span>{t("Table")}</span><select value={table} onChange={(event) => setTable(event.target.value)}>{tables.map((tableNumber) => <option key={tableNumber} value={String(tableNumber)}>{t("Table")} {tableNumber}</option>)}</select></label>
-        <label className="admin-table-field"><span>{t("Customer code (optional)")}</span>
-          <input maxLength={8} dir="ltr" value={customerCode} onChange={event => setCustomerCode(event.target.value.trim())} />
-        </label>
+        <div className="order-recipient">
+          <label className="admin-table-field">
+            <span>{t("Table")}</span>
+            <select value={table} disabled={creating} onChange={event => setTable(event.target.value)}>
+              {tables.map(n => <option key={n} value={n}>{t("Table")} {n}</option>)}
+            </select>
+          </label>
+          <label className="admin-table-field">
+            <span>{t("Registered phone (optional)")}</span>
+            <input type="tel" autoComplete="off" maxLength={30} dir="ltr" value={customerPhone}
+              disabled={creating || Boolean(customerCode)} onChange={event => setCustomerPhone(event.target.value)} />
+          </label>
+          <span>{t("or")}</span>
+          <label className="admin-table-field">
+            <span>{t("Customer code (optional)")}</span>
+            <input maxLength={8} dir="ltr" value={customerCode} disabled={creating || Boolean(customerPhone.trim())}
+              onChange={event => setCustomerCode(event.target.value.trim())} />
+          </label>
+        </div>
+        <p className="recipient-help">{t("Enter a phone number or guest code for an in-app Ready alert. Leave both blank for a table-only order.")}</p>
+        {orderError && <p role="alert" className="recipient-error">{t(orderError)}</p>}
         <div className="admin-new-order-layout">
           <section>
             <h3>{t("Available menu")}</h3>
@@ -1088,7 +1171,7 @@ function TableQrCard({ table_number: table, token }: DiningTable) {
 function QrPage({ tables, busy, failed, onAdd, onRetry }: {
   tables: DiningTable[];
   busy: boolean;
-  failed: boolean;
+  failed: string;
   onAdd: () => void;
   onRetry: () => void;
 }) {
@@ -1100,9 +1183,9 @@ function QrPage({ tables, busy, failed, onAdd, onRetry }: {
           <p>{tables.length} {t("dining tables")}</p>
           <small>{t("Each table has a unique ordering link")}</small>
         </div>
-        <button className="primary-small" disabled={busy || failed} onClick={onAdd}>{t("+ Add table")}</button>
+        <button className="primary-small" disabled={busy || Boolean(failed)} onClick={onAdd}>{t("+ Add table")}</button>
       </div>
-      {failed && <p role="alert">{t("Could not load tables.")} <button onClick={onRetry}>{t("Try again")}</button></p>}
+      {failed && <p role="alert">{t(failed)} <button onClick={onRetry}>{t("Try again")}</button></p>}
       {!busy && !failed && !tables.length && <p>{t("Add a table to generate its QR code.")}</p>}
       <div className="qr-grid">
         {tables.map((table) => <TableQrCard key={table.table_number} {...table} />)}

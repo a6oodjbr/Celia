@@ -35,10 +35,3 @@ function enableAudio() {
 }
 window.addEventListener("pointerdown", enableAudio, { once: true });
 window.addEventListener("keydown", enableAudio, { once: true });
-
-export function speakOrder(message: string, lang: string) {
-  if (!("speechSynthesis" in window)) return;
-  const speech = new SpeechSynthesisUtterance(message);
-  speech.lang = lang === "ar" ? "ar-SA" : "en-US";
-  window.speechSynthesis.speak(speech);
-}

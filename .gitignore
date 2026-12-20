@@ -224,5 +224,7 @@ test/
 !backend/test/
 backend/test/*
 !backend/test/test_chatbot.py
+!backend/test/test_chat_endpoint.py
+!backend/test/test_live_orders.py
 logs/
 data/

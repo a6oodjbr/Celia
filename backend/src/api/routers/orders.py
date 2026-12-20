@@ -3,9 +3,11 @@
 import logging
 import asyncio
 from collections import defaultdict
+from datetime import datetime, timedelta
 from src.api import admin_auth
 from fastapi.concurrency import run_in_threadpool
-from src.api.routers.tables import check_session, require_table, resolve_table, registry
+from src.api.routers.customers import customer_id_for_phone, session_customer_id
+from src.api.routers.tables import check_session, require_table, resolve_table, registry, table_access
 from fastapi import Depends, APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect, status
 from pydantic import BaseModel, Field
 
@@ -30,6 +32,7 @@ class OrderRealtime:
         self.customers: dict[str, set[WebSocket]] = defaultdict(set)
         self.admins: set[WebSocket] = set()
         self.tables: dict[WebSocket, int] = {}
+        self.sessions: dict[WebSocket, str] = {}
 
     async def customer_connect(self, user_id: str, websocket: WebSocket) -> None:
         self.customers[user_id].add(websocket)
@@ -44,10 +47,16 @@ class OrderRealtime:
                 del self.customers[user_id]
         self.admins.discard(websocket)
         self.tables.pop(websocket, None)
+        self.sessions.pop(websocket, None)
 
     async def publish(self, order: dict[str, object], event_type: str = "order.updated") -> None:
         payload = {"type": event_type, "order": order}
-        targets = list(self.admins) + list(self.customers.get(str(order["user_id"]), set()))
+        user_id = str(order["user_id"])
+        targets = list(self.admins) + [
+            socket for socket in self.customers.get(user_id, ())
+            if (not order.get("table_number") or self.tables.get(socket) == order["table_number"])
+            and (user_id.startswith("guest-") or session_customer_id(self.sessions.get(socket, "")) == user_id)
+        ]
         for websocket in targets:
             try:
                 await websocket.send_json(payload)
@@ -108,7 +117,7 @@ class PersistedOrderResponse(BaseModel):
 class AdminOrderCreate(BaseModel):
     table_number: int = Field(ge=1)
     customer_code: str = Field(default="", max_length=8)
-    user_id: str = Field(min_length=1)
+    customer_phone: str = Field(default="", max_length=30)
     items: list[OrderItemUpdate] = Field(min_length=1)
 
 
@@ -147,9 +156,18 @@ async def customer_order_events(websocket: WebSocket, user_id: str) -> None:
     try:
         token = await asyncio.wait_for(websocket.receive_text(), timeout=10)
         table = await run_in_threadpool(resolve_table, token)
+        if not user_id.startswith("guest-"):
+            session_token = await asyncio.wait_for(websocket.receive_text(), timeout=10)
+            if session_customer_id(session_token) != user_id:
+                await websocket.close(code=4401)
+                return
+            realtime.sessions[websocket] = session_token
     except WebSocketDisconnect:
         return
-    except (asyncio.TimeoutError, HTTPException):
+    except HTTPException as exc:
+        await websocket.close(code=1013 if exc.status_code == 503 else 4403)
+        return
+    except asyncio.TimeoutError:
         await websocket.close(code=4403)
         return
     await realtime.customer_connect(user_id, websocket)
@@ -181,9 +199,13 @@ def _response(user_id: str, session_id: str) -> OrderResponse:
 
 
 @router.get("", response_model=list[PersistedOrderResponse], dependencies=[Depends(admin_auth.require_admin)])
-def all_orders() -> list[PersistedOrderResponse]:
+def all_orders(start: datetime | None = None, end: datetime | None = None) -> list[PersistedOrderResponse]:
+    if start is not None or end is not None:
+        if (not start or not end or not start.tzinfo or not end.tzinfo
+                or not timedelta(0) < end - start <= timedelta(hours=26)):
+            raise HTTPException(400, "Provide an ordered pair of timezone-aware day boundaries.")
     try:
-        return [_persisted_response(order) for order in list_all_orders()]
+        return [_persisted_response(order) for order in list_all_orders(start, end)]
     except Exception as exc:
         logger.exception("Unable to list all orders")
         raise HTTPException(status_code=503, detail="The order service is temporarily unavailable.") from exc
@@ -203,10 +225,24 @@ def admin_analytics(period: str = Query(default="7d")) -> dict[str, object]:
 @router.post("/admin", response_model=PersistedOrderResponse, dependencies=[Depends(admin_auth.require_admin)])
 async def create_admin_order(payload: AdminOrderCreate) -> PersistedOrderResponse:
     try:
-        if not registry().select("table_number").eq("table_number", payload.table_number).limit(1).execute().data:
+        with table_access(admin=True):
+            exists = registry().select("table_number").eq("table_number", payload.table_number).limit(1).execute().data
+        if not exists:
             raise ValueError("Unknown table.")
         user_id = f"customer-table-{payload.table_number}"
-        if payload.customer_code:
+        phone = payload.customer_phone.strip()
+        if phone and payload.customer_code:
+            raise ValueError("Choose a phone number or customer code.")
+        if phone:
+            customer = await run_in_threadpool(customer_id_for_phone, phone)
+            if not customer or not any(
+                realtime.tables.get(socket) == payload.table_number
+                and session_customer_id(realtime.sessions.get(socket, "")) == customer
+                for socket in realtime.customers.get(customer, ())
+            ):
+                raise ValueError("Check the phone number and ask the customer to sign in at this table.")
+            user_id = customer
+        elif payload.customer_code:
             matches = [
                 customer for customer, sockets in realtime.customers.items()
                 if customer[-8:].lower() == payload.customer_code.lower()
@@ -221,6 +257,8 @@ async def create_admin_order(payload: AdminOrderCreate) -> PersistedOrderRespons
         order = update_order_status(order_id, "confirmed")
         publish_order(order, "order.new")
         return _persisted_response(order)
+    except HTTPException:
+        raise
     except (ValueError, LookupError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:

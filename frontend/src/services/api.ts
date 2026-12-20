@@ -220,11 +220,16 @@ export type CustomerOrder = { estimated_minutes?: number; table_number?: number;
 export async function getOrderHistory(userId: string): Promise<CustomerOrder[]> {
   return request<CustomerOrder[]>(`/api/orders/${encodeURIComponent(userId)}/history`);
 }
-export async function getAllOrders(): Promise<CustomerOrder[]> {
-  return request<CustomerOrder[]>("/api/orders");
+export async function getOrdersForDay(day: string): Promise<CustomerOrder[]> {
+  // Local midnight to local midnight also covers 23- and 25-hour days.
+  const start = new Date(day + "T00:00:00");
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  const range = new URLSearchParams({ start: start.toISOString(), end: end.toISOString() });
+  return request<CustomerOrder[]>("/api/orders?" + range);
 }
-export async function createAdminOrder(table: number, items: CustomerOrderItem[], customerCode: string): Promise<CustomerOrder> {
-  return request<CustomerOrder>("/api/orders/admin", { method: "POST", body: JSON.stringify({ user_id: "customer-table-" + table, table_number: table, customer_code: customerCode.trim(), items }) });
+export async function createAdminOrder(table: number, items: CustomerOrderItem[], customerCode: string, customerPhone: string): Promise<CustomerOrder> {
+  return request<CustomerOrder>("/api/orders/admin", { method: "POST", body: JSON.stringify({ table_number: table, customer_code: customerCode.trim(), customer_phone: customerPhone.trim(), items }) });
 }
 
 export type AdminAnalytics = {

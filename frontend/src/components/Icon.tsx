@@ -22,6 +22,7 @@ export type IconName =
   | "send"
   | "close"
   | "chevron"
+  | "calendar"
   | "clock"
   | "star"
   | "more"
@@ -33,6 +34,12 @@ export type IconName =
   | "phone";
 
 const paths: Record<IconName, ReactNode> = {
+  calendar: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="3" />
+      <path d="M7 3v4M17 3v4M3 10h18M7 14h2m3 0h2m-7 3h2" />
+    </>
+  ),
   home: (
     <>
       <path d="m3 11 9-8 9 8" />
