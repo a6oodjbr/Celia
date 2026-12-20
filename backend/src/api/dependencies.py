@@ -1,8 +1,10 @@
 """Shared API dependencies and in-process chatbot sessions."""
 
+from functools import partial
 from threading import Lock
 
 from src.services.chat import Chatbot
+from src.services.supabase.orders import save_order
 
 
 class ChatbotSessions:
@@ -20,7 +22,11 @@ class ChatbotSessions:
         key = (user_id.strip(), session_id.strip())
         with self._lock:
             if key not in self._bots:
-                self._bots[key] = Chatbot(user_id=key[0], session_id=key[1])
+                self._bots[key] = Chatbot(
+                    user_id=key[0],
+                    session_id=key[1],
+                    order_saver=partial(save_order, session_id=key[1]),
+                )
             return self._bots[key]
 
 

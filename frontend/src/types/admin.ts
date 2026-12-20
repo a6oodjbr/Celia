@@ -1,6 +1,7 @@
 export type Order = {
   id: string;
   table: number;
+  minutes?: number;
   customer: string;
   phone: string;
   items: string;

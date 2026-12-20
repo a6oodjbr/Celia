@@ -7,6 +7,8 @@ from src.services.supabase.embeddings import warm_up_model
 
 
 if __name__ == "__main__":
+    print("Loading the model... one moment, please.")
+    warm_up_model()
     allergy_answer = input(
         "Before we begin, do you have any food allergies? "
         "Enter them separated by commas, or type 'none': "
@@ -19,8 +21,6 @@ if __name__ == "__main__":
     user_id = input("User ID: ").strip()
     if not user_id:
         raise SystemExit("A user ID is required to submit an order.")
-    print("Loading the menu... one moment, please.")
-    warm_up_model()
     chatbot = Chatbot(user_id=user_id)
     chatbot.set_allergies(allergies)
     print("\nWelcome to Celia! I’m here to help you choose something delicious.")

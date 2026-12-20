@@ -17,7 +17,7 @@ def get_admin_analytics(period: str = "7d") -> dict[str, object]:
     now = datetime.now(timezone.utc)
     start = now - periods[period]
     client = create_supabase_client()
-    orders = client.table("orders").select("id,user_id,status,submitted_at").gte("submitted_at", start.isoformat()).order("submitted_at").execute().data or []
+    orders = client.table("orders").select("id,user_id,status,submitted_at,estimated_minutes,table_number").gte("submitted_at", start.isoformat()).order("submitted_at").execute().data or []
     order_ids = [str(order["id"]) for order in orders]
     items = client.table("order_items").select("order_id,name,quantity").in_("order_id", order_ids).execute().data or [] if order_ids else []
     menu_rows = client.table("menu_items").select("name,price").execute().data or []
@@ -61,7 +61,7 @@ class OrderItemData(TypedDict):
     customizations: list[str]
 
 
-def save_order(user_id: str, items: Sequence[OrderItemData]) -> str:
+def save_order(user_id: str, items: Sequence[OrderItemData], session_id: str = '') -> str:
     """Persist a submitted order and return its database ID.
 
     The database function inserts the order header and all item snapshots in a
@@ -74,10 +74,13 @@ def save_order(user_id: str, items: Sequence[OrderItemData]) -> str:
     if not items:
         raise ValueError("An order must contain at least one item.")
 
+    table = session_id.removeprefix("table-")
+    has_table = session_id.startswith("table-") and table.isdecimal()
     response = create_supabase_client().rpc(
-        "create_order",
+        "create_table_order" if has_table else "create_order",
         {
             "p_user_id": normalized_user_id,
+            **({"p_table": int(table)} if has_table else {}),
             "p_items": [dict(item) for item in items],
         },
     ).execute()
@@ -94,7 +97,7 @@ def list_orders(user_id: str) -> list[dict[str, object]]:
     client = create_supabase_client()
     orders = list(
         client.table("orders")
-        .select("id,user_id,status,submitted_at")
+        .select("id,user_id,status,submitted_at,estimated_minutes,table_number")
         .eq("user_id", normalized_user_id)
         .order("submitted_at", desc=True)
         .execute()
@@ -117,7 +120,7 @@ def list_orders(user_id: str) -> list[dict[str, object]]:
 
 def list_all_orders() -> list[dict[str, object]]:
     client = create_supabase_client()
-    orders = list(client.table("orders").select("id,user_id,status,submitted_at").order("submitted_at", desc=True).execute().data or [])
+    orders = list(client.table("orders").select("id,user_id,status,submitted_at,estimated_minutes,table_number").order("submitted_at", desc=True).execute().data or [])
     order_ids = [str(order["id"]) for order in orders]
     items = client.table("order_items").select("id,order_id,name,quantity,customizations").in_("order_id", order_ids).execute().data or [] if order_ids else []
     items_by_order: dict[str, list[dict[str, object]]] = {order_id: [] for order_id in order_ids}
@@ -128,23 +131,31 @@ def list_all_orders() -> list[dict[str, object]]:
     return orders
 
 
-def update_order_status(order_id: str, new_status: str) -> dict[str, object]:
+def update_order_status(order_id: str, new_status: str, estimated_minutes: int | None = None) -> dict[str, object]:
     """Update an order's workflow status and return the complete order."""
     allowed_statuses = {"sent", "confirmed", "preparing", "ready", "completed", "cancelled"}
     if new_status not in allowed_statuses:
         raise ValueError("Unsupported order status.")
     client = create_supabase_client()
-    updated = (
-        client.table("orders")
-        .update({"status": new_status})
-        .eq("id", order_id)
-        .execute()
-    ).data or []
+    changes = {"status": new_status}
+    if estimated_minutes is not None:
+        changes["estimated_minutes"] = estimated_minutes
+    allowed_from = {
+        "confirmed": ["sent", "confirmed"],
+        "preparing": ["confirmed", "preparing"],
+        "ready": ["preparing"],
+        "completed": ["ready"],
+        "cancelled": ["sent", "confirmed", "preparing", "ready"],
+    }
+    if new_status not in allowed_from:
+        raise ValueError("Cannot revert an order to sent.")
+    updated = (client.table("orders").update(changes).eq("id", order_id)
+               .in_("status", allowed_from[new_status]).execute()).data or []
     if not updated:
         raise LookupError("Order not found.")
     order = (
         client.table("orders")
-        .select("id,user_id,status,submitted_at,order_items(id,name,quantity,customizations)")
+        .select("id,user_id,status,submitted_at,estimated_minutes,table_number,order_items(id,name,quantity,customizations)")
         .eq("id", order_id)
         .maybe_single()
         .execute()
@@ -175,14 +186,14 @@ def admin_update_order_items(order_id: str, items: Sequence[OrderItemData]) -> d
         [{"order_id": order_id, **dict(item)} for item in items]
     ).execute()
     rows = client.table("orders").select(
-        "id,user_id,status,submitted_at,order_items(id,name,quantity,customizations)"
+        "id,user_id,status,submitted_at,estimated_minutes,table_number,order_items(id,name,quantity,customizations)"
     ).eq("id", order_id).execute().data or []
     if not rows:
         raise LookupError("Order not found.")
     return rows[0]
 
 
-def update_order(order_id: str, user_id: str, items: Sequence[OrderItemData]) -> dict[str, object]:
+def update_order(order_id: str, user_id: str, items: Sequence[OrderItemData], table: int) -> dict[str, object]:
     if not items:
         raise ValueError("An order must contain at least one item.")
     client = create_supabase_client()
@@ -191,6 +202,7 @@ def update_order(order_id: str, user_id: str, items: Sequence[OrderItemData]) ->
         .select("id,status")
         .eq("id", order_id)
         .eq("user_id", user_id.strip())
+        .eq("table_number", table)
         .maybe_single()
         .execute()
     ).data
@@ -203,18 +215,19 @@ def update_order(order_id: str, user_id: str, items: Sequence[OrderItemData]) ->
         [{"order_id": order_id, **dict(item)} for item in items]
     ).execute()
     rows = client.table("orders").select(
-        "id,user_id,status,submitted_at,order_items(id,name,quantity,customizations)"
+        "id,user_id,status,submitted_at,estimated_minutes,table_number,order_items(id,name,quantity,customizations)"
     ).eq("id", order_id).eq("user_id", user_id.strip()).execute().data or []
     return rows[0]
 
 
-def delete_order(order_id: str, user_id: str) -> None:
+def delete_order(order_id: str, user_id: str, table: int) -> None:
     client = create_supabase_client()
     current = (
         client.table("orders")
         .select("id,status")
         .eq("id", order_id)
         .eq("user_id", user_id.strip())
+        .eq("table_number", table)
         .maybe_single()
         .execute()
     ).data
@@ -222,4 +235,8 @@ def delete_order(order_id: str, user_id: str) -> None:
         raise LookupError("Order not found.")
     if current["status"] in {"confirmed", "preparing", "ready", "completed", "cancelled"}:
         raise PermissionError("This order can no longer be deleted.")
-    client.table("orders").update({"status": "cancelled"}).eq("id", order_id).eq("user_id", user_id.strip()).execute()
+    cancelled = (client.table("orders").update({"status": "cancelled"})
+                 .eq("id", order_id).eq("user_id", user_id.strip())
+                 .eq("status", "sent").execute()).data
+    if not cancelled:
+        raise PermissionError("This order can no longer be cancelled.")

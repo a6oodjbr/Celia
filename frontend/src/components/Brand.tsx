@@ -1,15 +1,18 @@
+import { useText } from "../language";
 import { Icon } from "./Icon";
 
+export function LogoMark({ className = "brand-mark", alt = "" }: { className?: string; alt?: string }) {
+  return <img className={className} src={import.meta.env.BASE_URL + "celia-logo.svg"} alt={alt} />;
+}
+
 export function Logo({ compact = false }: { compact?: boolean }) {
+  const t = useText();
   return (
     <div className="brand">
-      <span className="brand-mark">
-        <span>C</span>
-        <i>✦</i>
-      </span>
+      <LogoMark alt={compact ? "Celia" : ""} />
       {!compact && (
         <span className="brand-name">
-          Celia<small>A smarter dining experience</small>
+          Celia<small>{t("A smarter dining experience")}</small>
         </span>
       )}
     </div>
@@ -29,9 +32,10 @@ export function UtilityButtons({
   dark: boolean;
   setDark: (v: boolean) => void;
 }) {
+  const t = useText();
   return (
     <div className="utility-buttons">
-      <button className="icon-btn" onClick={() => setDark(!dark)} aria-label="Toggle color mode">
+      <button className="icon-btn" onClick={() => setDark(!dark)} aria-label={t("Toggle color mode")}>
         <Icon name={dark ? "sun" : "moon"} size={18} />
       </button>
       <button className="lang-btn" onClick={() => setLang(lang === "en" ? "ar" : "en")}>

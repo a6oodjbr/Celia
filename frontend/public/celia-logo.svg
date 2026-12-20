@@ -1,5 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Celia">
-  <circle cx="50" cy="50" r="46" fill="#fbf7f2" stroke="#a8565d" stroke-width="3"/>
-  <path d="M67 29c-8-7-20-9-30-4-13 6-19 20-15 33 4 13 17 22 31 21 9 0 17-4 23-11" fill="none" stroke="#a8565d" stroke-width="7" stroke-linecap="round"/>
-  <path d="m69 15 2.5 7.5L79 25l-7.5 2.5L69 35l-2.5-7.5L59 25l7.5-2.5Z" fill="#a8565d"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="760" viewBox="365 103 760 760" role="img" aria-labelledby="title">
+  <title id="title">Celia — ribbon chef C logo</title>
+  <defs>
+    <linearGradient id="hat" x1="590" y1="210" x2="827" y2="374" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFE3DF"/>
+      <stop offset=".32" stop-color="#F9C9CB"/>
+      <stop offset=".68" stop-color="#E68AA0"/>
+      <stop offset="1" stop-color="#A63860"/>
+    </linearGradient>
+    <linearGradient id="hatFold" x1="610" y1="441" x2="804" y2="329" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#DB819A"/>
+      <stop offset=".38" stop-color="#FFCFD2"/>
+      <stop offset=".74" stop-color="#F1A3B4"/>
+      <stop offset="1" stop-color="#B74B70"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="629" y1="766" x2="902" y2="409" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C24E77"/>
+      <stop offset=".25" stop-color="#DC7794"/>
+      <stop offset=".55" stop-color="#F4AAB8"/>
+      <stop offset=".78" stop-color="#FFCED0"/>
+      <stop offset="1" stop-color="#ECA0B1"/>
+    </linearGradient>
+    <linearGradient id="upper" x1="584" y1="611" x2="936" y2="408" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F5A2B3"/>
+      <stop offset=".48" stop-color="#FFD6D5"/>
+      <stop offset=".8" stop-color="#FBC0C7"/>
+      <stop offset="1" stop-color="#E8A0B2"/>
+    </linearGradient>
+    <linearGradient id="lower" x1="597" y1="744" x2="971" y2="652" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#BD4971"/>
+      <stop offset=".42" stop-color="#EAA1B2"/>
+      <stop offset=".72" stop-color="#FFD2D1"/>
+      <stop offset="1" stop-color="#EDA7B7"/>
+    </linearGradient>
+    <linearGradient id="under" x1="655" y1="803" x2="859" y2="759" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A5325B"/>
+      <stop offset=".6" stop-color="#BA5074"/>
+      <stop offset="1" stop-color="#A83B61"/>
+    </linearGradient>
+    <linearGradient id="sparkle" x1="841" y1="548" x2="887" y2="610" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD1D3"/>
+      <stop offset="1" stop-color="#DB839D"/>
+    </linearGradient>
+  </defs>
+  <!-- Chef's toque, fashioned from a curling ribbon. -->
+  <path fill="url(#hat)" d="M594 426 C551 431 513 404 508 361 C501 302 544 257 596 248 C610 245 622 245 634 246 C650 193 707 151 759 154 C823 155 872 203 872 265 C872 310 848 348 811 371 C798 378 787 371 790 356 C792 341 801 330 812 318 C825 304 832 284 830 262 C828 221 792 194 755 194 C703 193 652 239 651 289 C650 296 651 303 653 309 C641 297 626 292 611 292 C572 292 541 325 539 362 C535 392 552 417 594 426 Z"/>
+  <path fill="url(#hatFold)" d="M569 405 C586 396 606 408 613 420 C635 384 671 356 712 339 C752 323 785 327 809 311 C793 326 794 351 811 383 C783 370 756 367 728 376 C679 391 636 431 617 485 C611 453 609 423 587 410 C580 406 574 405 569 405 Z"/>
+  <!-- Continuous C-shaped ribbon with an integrated fork. -->
+  <path fill="url(#ribbon)" stroke="#F0A8B8" stroke-width=".75" d="M876 517 C902 508 919 484 919 460 C920 430 895 412 866 412 C804 408 744 463 705 516 C667 567 647 620 650 665 C651 712 679 745 709 755 C755 771 808 754 831 718 C842 697 854 685 881 663 L940 622 C947 617 949 622 944 627 L886 683 C875 694 877 701 885 698 C889 696 897 688 902 683 L955 632 C962 626 966 632 960 638 L909 698 C899 710 898 715 904 713 C909 711 916 706 923 698 L971 645 C977 638 981 642 975 650 C958 681 935 711 918 730 C887 765 827 797 772 809 C706 823 650 802 611 766 C571 727 555 680 562 627 C569 554 620 478 688 435 C759 390 828 374 879 382 C935 389 973 421 974 461 C975 498 942 528 908 528 C897 528 882 523 876 519 Z"/>
+  <!-- Lit front face sweeping round the upper loop. -->
+  <path fill="url(#upper)" d="M562 648 C565 573 619 479 688 435 C759 390 828 374 879 382 C935 389 973 421 974 461 C975 498 942 528 908 528 C897 528 882 523 876 519 L876 517 C902 508 919 484 919 460 C920 430 895 412 866 412 C818 410 759 442 705 481 C644 525 586 580 562 648 Z"/>
+  <path fill="none" stroke="#FFE0DD" stroke-opacity=".85" stroke-width="2.2" stroke-linecap="round" d="M564 627 C577 550 627 477 688 435 C757 391 827 374 879 382 C929 388 964 415 972 448"/>
+  <path fill="none" stroke="#FBD3D7" stroke-opacity=".7" stroke-width="2" stroke-linecap="round" d="M877 517 C903 505 919 481 919 460 C919 432 897 414 867 413 C819 410 761 442 705 481"/>
+  <!-- Rear ribbon visible below the bright lower fold. -->
+  <path fill="url(#under)" d="M566 677 C577 728 611 768 647 791 C682 812 725 818 772 809 C828 798 883 770 918 730 C864 767 804 778 744 767 C669 757 598 732 566 677 Z"/>
+  <path fill="url(#lower)" d="M566 677 C585 723 649 746 709 755 C755 771 808 754 831 718 C842 697 854 685 881 663 L940 622 C947 617 949 622 944 627 L886 683 C875 694 877 701 885 698 C889 696 897 688 902 683 L955 632 C962 626 966 632 960 638 L909 698 C899 710 898 715 904 713 C909 711 916 706 923 698 L971 645 C977 638 981 642 975 650 C958 681 935 711 918 730 C871 766 808 778 744 767 C667 754 599 735 566 677 Z"/>
+  <path stroke="#FFD4D8" stroke-width="2" stroke-opacity=".75" fill="none" stroke-linecap="round" d="M568 681 C593 727 665 752 744 767 C808 778 871 766 918 730"/>
+  <path fill="url(#sparkle)" d="M868 546 C872 566 880 573 899 578 C881 581 872 590 868 611 C863 590 854 582 835 578 C855 574 863 566 868 546 Z"/>
 </svg>

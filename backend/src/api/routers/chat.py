@@ -2,7 +2,8 @@
 
 import logging
 
-from fastapi import APIRouter, HTTPException, status
+from src.api.routers.tables import check_session, require_table
+from fastapi import Depends, APIRouter, HTTPException, status
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
@@ -54,7 +55,8 @@ def _order_items_with_menu_ids(items: list[dict[str, object]]) -> list[dict[str,
 
 
 @router.post("", response_model=ChatResponse)
-async def chat(request: ChatRequest) -> ChatResponse:
+async def chat(request: ChatRequest, table: int = Depends(require_table)) -> ChatResponse:
+    check_session(table, request.session_id)
     try:
         def process_message():
             chatbot = sessions.get(request.user_id, request.session_id)

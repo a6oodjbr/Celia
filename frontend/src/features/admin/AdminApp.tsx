@@ -1,21 +1,28 @@
-import { useEffect, useState } from "react";
+import { useText, translate, Language, useMenuName, categoryLabel } from "../../language";
+import { useEffect, useState, useRef, useContext } from "react";
 import type { Dispatch } from "react";
 import { Icon } from "../../components/Icon";
 import { playNotificationSound } from "../../services/notifications";
 import type { IconName } from "../../components/Icon";
 import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
-import type { Customer, Order } from "../../types/admin";
+import type { Order } from "../../types/admin";
 import type { MenuItem } from "../../types/menu";
-import { adminUpdateOrderItems, createAdminOrder, createMenuItem, getAdminAnalytics, getAllOrders, getOrderWebSocketUrl, removeMenuItem, updateMenuItem, updateOrderStatus, type AdminAnalytics, type CustomerOrder, type MenuItemPayload } from "../../services/api";
+import { listTables, addTable, type DiningTable, adminToken, adminUpdateOrderItems, createAdminOrder, createMenuItem, getAdminAnalytics, getAllOrders, getOrderWebSocketUrl, removeMenuItem, updateMenuItem, updateOrderStatus, type AdminAnalytics, type CustomerOrder, type MenuItemPayload } from "../../services/api";
 import QRCode from "qrcode";
+
+const workflow = ["Sent", "Confirmed", "Preparing", "Ready", "Completed"];
+function canAdvance(current: string, next: string) {
+  const index = workflow.indexOf(current);
+  return index >= 0 && current !== "Completed" && (next === "Cancelled" || next === workflow[index + 1]);
+}
 
 const adminNav = [
   ["home", "Overview"],
   ["orders", "Orders"],
   ["menu", "Menu"],
   ["qr", "QR & tables"],
-  ["users", "Customers"],
+
 ] as [IconName, string][];
 
 type AdminDraftItem = { item: MenuItem; quantity: number; customizations: string[] };
@@ -27,7 +34,8 @@ function mapAdminOrder(order: CustomerOrder, menuItems: MenuItem[] = []): Order 
   }, 0);
   return {
     id: order.id,
-    table: Number(order.user_id.match(/table-(\d+)/)?.[1] || 0),
+    minutes: order.estimated_minutes,
+    table: order.table_number || Number(order.user_id.match(/table-(\d+)/)?.[1] || 0),
     customer: order.user_id,
     phone: "—",
     items: order.order_items.map((item) => `${item.name} × ${item.quantity}`).join(", "),
@@ -70,53 +78,81 @@ export function AdminApp({
   setDark: (v: boolean) => void;
   menuItems: MenuItem[];
 }) {
+  const t = useText();
+  const menuName = useMenuName(menuItems);
+  const [connected, setConnected] = useState(false);
+  const revision = useRef(0);
+  const menuRef = useRef(menuItems);
+  menuRef.current = menuItems;
+  const [minutes, setMinutes] = useState(15);
+  const [creating, setCreating] = useState(false);
   const [page, setPage] = useState("Overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [orderList, setOrderList] = useState<Order[]>([]);
   const [analyticsRefreshVersion, setAnalyticsRefreshVersion] = useState(0);
   const [analyticsPeriod, setAnalyticsPeriod] = useState("7d");
   const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
-  const customerList: Customer[] = [];
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [menuList, setMenuList] = useState(menuItems);
   const menuCategories = Array.from(new Set(["Mains", "Starters", "Desserts", ...menuList.map((item) => item.category)])).sort();
   const [itemEditor, setItemEditor] = useState<MenuItem | null>(null);
   const [notice, setNotice] = useState("");
   const [newOrderOpen, setNewOrderOpen] = useState(false);
-  const [newOrderTable, setNewOrderTable] = useState("5");
+  const [customerCode, setCustomerCode] = useState("");
+  const [newOrderTable, setNewOrderTable] = useState("");
   const [newOrderItems, setNewOrderItems] = useState<AdminDraftItem[]>([]);
-  const [tables, setTables] = useState(() => Array.from({ length: 12 }, (_, index) => index + 1));
+  const [tables, setTables] = useState<DiningTable[]>([]);
+  const [tableError, setTableError] = useState(false);
+  const [savingTable, setSavingTable] = useState(false);
+  const [loadingTables, setLoadingTables] = useState(true);
+  const loadTables = async () => {
+    setLoadingTables(true);
+    try {
+      const rows = await listTables();
+      setTables(rows);
+      setNewOrderTable(current => current || String(rows[0]?.table_number ?? ""));
+      setTableError(false);
+    } catch { setTableError(true); }
+    finally { setLoadingTables(false); }
+  };
+  useEffect(() => { void loadTables(); }, []);
+  const createTable = async () => {
+    setSavingTable(true);
+    try {
+      const row = await addTable();
+      setTables(current => [...current, row]);
+      setNewOrderTable(current => current || String(row.table_number));
+    } catch { setTableError(true); }
+    finally { setSavingTable(false); }
+  };
+  const openCart = () => {
+    if (tables.length) setNewOrderOpen(true);
+    else setPage("QR & tables");
+  };
   const [editingOrder, setEditingOrder] = useState(false);
   const [editingOrderItems, setEditingOrderItems] = useState<Order["orderItems"]>([]);
   const [menuDraft, setMenuDraft] = useState<MenuItem | null>(null);
   const [customizationsText, setCustomizationsText] = useState("[]");
   useEffect(() => setMenuList(menuItems), [menuItems]);
   useEffect(() => {
+    let active = true;
     const timer = window.setTimeout(() => {
-      void getAdminAnalytics(analyticsPeriod).then(setAnalytics).catch(console.error);
+      void getAdminAnalytics(analyticsPeriod).then(result => { if (active) setAnalytics(result); }).catch(console.error);
     }, analyticsRefreshVersion === 0 ? 0 : 150);
-    return () => window.clearTimeout(timer);
+    return () => { active = false; window.clearTimeout(timer); };
   }, [analyticsPeriod, analyticsRefreshVersion]);
   useEffect(() => {
     setMenuDraft(itemEditor);
     setCustomizationsText(JSON.stringify(itemEditor?.customizations || [], null, 2));
   }, [itemEditor]);
   useEffect(() => {
+    setMinutes(selectedOrder?.minutes || 15);
     setEditingOrder(false);
     setEditingOrderItems(selectedOrder?.orderItems || []);
-  }, [selectedOrder?.id]);
-  const loadOrders = () => getAllOrders().then((rows) => {
-    const mapped = rows.map((order) => ({
-      id: order.id,
-      table: Number(order.user_id.match(/table-(\d+)/)?.[1] || 0),
-      customer: order.user_id,
-      phone: "—",
-      items: order.order_items.map((item) => `${item.name} × ${item.quantity}`).join(", "),
-      total: order.order_items.reduce((sum, item) => sum + (menuItems.find((menu) => menu.name.toLowerCase() === item.name.toLowerCase())?.price || 0) * item.quantity, 0),
-      status: order.status.charAt(0).toUpperCase() + order.status.slice(1),
-      time: new Date(order.submitted_at).toLocaleString(),
-      orderItems: order.order_items,
-    }));
+  }, [selectedOrder?.id, selectedOrder?.minutes]);
+  const loadOrders = (version = revision.current) => getAllOrders().then((rows) => {
+    if (version !== revision.current) return;
+    const mapped = rows.map(order => mapAdminOrder(order, menuRef.current));
     setOrderList(mapped);
     setSelectedOrder((current) => current ? mapped.find((order) => order.id === current.id) || current : current);
   }).catch(console.error);
@@ -126,29 +162,25 @@ export function AdminApp({
     let reconnectTimer = 0;
     let disposed = false;
     let attempts = 0;
-    let connectedBefore = false;
+
     const connect = () => {
       if (disposed) return;
       socket = new WebSocket(getOrderWebSocketUrl("/api/orders/ws/admin"));
       socket.onopen = () => {
-        const wasReconnect = connectedBefore;
-        connectedBefore = true;
+        socket?.send(adminToken);
+        setConnected(true);
         attempts = 0;
-        if (wasReconnect) {
-          void loadOrders();
-          setAnalyticsRefreshVersion((version) => version + 1);
-        }
+        void loadOrders();
+        setAnalyticsRefreshVersion(version => version + 1);
       };
       socket.onmessage = (event) => {
         try {
           const message = JSON.parse(event.data) as { type?: string; order?: CustomerOrder };
           if (!(message.type === "order.new" || message.type === "order.updated") || !message.order) return;
-          const mapped = mapAdminOrder(message.order, menuItems);
-          if (message.type === "order.new") {
-            playNotificationSound("new-order");
-            setNotice(`There is a new order: ${mapped.id}`);
-            window.setTimeout(() => setNotice(""), 30 * 60 * 1000);
-          }
+          revision.current++;
+          const mapped = mapAdminOrder(message.order, menuRef.current);
+          playNotificationSound(message.type === "order.new" ? "new-order" : "status");
+          setNotice("#" + mapped.id.slice(0, 8) + " · " + translate(mapped.status, document.documentElement.lang));
           setOrderList((list) => [mapped, ...list.filter((order) => order.id !== mapped.id)]);
           setSelectedOrder((current) => current?.id === mapped.id ? mapped : current);
           setAnalyticsRefreshVersion((version) => version + 1);
@@ -156,7 +188,9 @@ export function AdminApp({
           console.error("Invalid order realtime event", error);
         }
       };
-      socket.onclose = () => {
+      socket.onclose = event => {
+        setConnected(false);
+        if (event.code === 4401) { window.location.reload(); return; }
         if (!disposed) reconnectTimer = window.setTimeout(connect, Math.min(1000 * 2 ** attempts++, 30000));
       };
       socket.onerror = () => socket?.close();
@@ -170,11 +204,11 @@ export function AdminApp({
   }, []);
   const updateStatus = async (id: string, status: string) => {
     try {
-      const updated = await updateOrderStatus(id, status.toLowerCase());
-      const nextStatus = updated.status.charAt(0).toUpperCase() + updated.status.slice(1);
-      setOrderList((list) => list.map((o) => (o.id === id ? { ...o, status: nextStatus } : o)));
-      setSelectedOrder((o) => (o?.id === id ? { ...o, status: nextStatus } : o));
-      setNotice(`${id} updated to ${nextStatus}`);
+      const updated = await updateOrderStatus(id, status.toLowerCase(), ["Preparing", "Confirmed"].includes(status) ? minutes : undefined);
+      const mapped = mapAdminOrder(updated, menuItems);
+      setOrderList(list => list.map(o => o.id === id ? mapped : o));
+      setSelectedOrder(o => o?.id === id ? mapped : o);
+      setNotice(t(mapped.status));
       setTimeout(() => setNotice(""), 2200);
     } catch (error) {
       console.error(error);
@@ -212,6 +246,7 @@ export function AdminApp({
     }
     const payload: MenuItemPayload = {
       name: menuDraft.name.trim(),
+      name_ar: menuDraft.nameAr, description_ar: menuDraft.descriptionAr,
       category: menuDraft.category,
       description: menuDraft.description,
       price: menuDraft.price,
@@ -246,26 +281,29 @@ export function AdminApp({
     }
   };
   const createNewOrder = async () => {
-    if (!newOrderTable.trim() || !newOrderItems.length) return;
+    if (creating || !newOrderTable.trim() || !newOrderItems.length) return;
     try {
-      await createAdminOrder(`customer-table-${newOrderTable.trim()}`, newOrderItems.map(({ item, quantity, customizations }) => ({ name: item.name, quantity, customizations })));
+      setCreating(true);
+      const created = await createAdminOrder(Number(newOrderTable), newOrderItems.map(({ item, quantity, customizations }) => ({ name: item.name, quantity, customizations })), customerCode);
+      setOrderList(list => [mapAdminOrder(created, menuItems), ...list.filter(o => o.id !== created.id)]);
       setNewOrderOpen(false);
       setNewOrderItems([]);
+      setCustomerCode("");
       setNotice("Order created successfully.");
       window.setTimeout(() => setNotice(""), 2500);
     } catch (error) {
       console.error(error);
-      setNotice("Unable to create this order.");
-    }
+      setNotice(error instanceof Error && error.message.includes("customer code") ? error.message : "Unable to create this order.");
+    } finally { setCreating(false); }
   };
   return (
     <div className="admin-shell">
-      {mobileNavOpen && <button className="admin-nav-backdrop" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />}
+      {mobileNavOpen && <button className="admin-nav-backdrop" aria-label={t("Close navigation")} onClick={() => setMobileNavOpen(false)} />}
       {mobileNavOpen && <aside className="admin-mobile-drawer">
         <Logo />
-        <nav>{adminNav.map(([icon, label]) => <button key={label} className={page === label ? "active" : ""} onClick={() => { setPage(label); setMobileNavOpen(false); }}><Icon name={icon} /><span>{label}</span>{label === "Orders" && <b>{orderList.filter((order) => !["Completed", "Cancelled"].includes(order.status)).length}</b>}</button>)}</nav>
+        <nav>{adminNav.map(([icon, label]) => <button key={label} className={page === label ? "active" : ""} onClick={() => { setPage(label); setMobileNavOpen(false); }}><Icon name={icon} /><span>{t(label)}</span>{label === "Orders" && <b>{orderList.filter((order) => !["Completed", "Cancelled"].includes(order.status)).length}</b>}</button>)}</nav>
       </aside>}
-      <aside className={`admin-sidebar ${mobileNavOpen ? "open" : ""}`}>
+      <aside className="admin-sidebar">
         <Logo />
         <nav>
           {adminNav.map(([icon, label]) => (
@@ -275,69 +313,49 @@ export function AdminApp({
               onClick={() => { setPage(label); setMobileNavOpen(false); }}
             >
               <Icon name={icon} />
-              <span>{label}</span>
+              <span>{t(label)}</span>
               {label === "Orders" && <b>{orderList.filter((order) => !["Completed", "Cancelled"].includes(order.status)).length}</b>}
             </button>
           ))}
         </nav>
-        <div className="sidebar-bottom">
-          <button>
-            <Icon name="settings" />
-            <span>Settings</span>
-          </button>
-          <div className="admin-user">
-            <span>LA</span>
-            <div>
-              <b>Layla Ahmed</b>
-              <small>Administrator</small>
-            </div>
-            <Icon name="more" size={17} />
-          </div>
-        </div>
       </aside>
       <main className="admin-main">
         <header className="admin-header">
           <div>
-            <button className="admin-mobile-menu" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Icon name="menu" size={21} /></button>
-            <p className="eyebrow">CELIA RESTAURANT</p>
-            <h1>{page}</h1>
+            <button className="admin-mobile-menu" aria-label={t("Open navigation")} onClick={() => setMobileNavOpen(true)}><Icon name="menu" size={21} /></button>
+            <p className="eyebrow">{t("CELIA RESTAURANT")}</p>
+            <h1>{t(page)}</h1>
           </div>
           <div className="admin-actions">
             <UtilityButtons {...{ lang, setLang, dark, setDark }} />
-            <button className="icon-btn bell-admin"><Icon name="bell" size={19} /></button>
-            <button
-              className="open-customer"
-              onClick={() => {
-                window.location.href = customerUrl(5);
-              }}
-            >
-              Customer view <Icon name="arrow" size={16} />
-            </button>
+            <button className="icon-btn" aria-label={t("Cart")} onClick={openCart}><Icon name="bag" />{newOrderItems.reduce((n, item) => n + item.quantity, 0)}</button>
+            <button className="lang-btn" onClick={() => window.location.reload()}>{t("Lock")}</button>
           </div>
         </header>
         {notice && (
           <div className="admin-notice">
-            <span>?</span>
-            {notice}
+            <button onClick={() => setNotice("")}>×</button>
+            {t(notice)}
           </div>
         )}
-        {page === "Overview" && <Dashboard setPage={setPage} menuItems={menuItems} orders={orderList} period={analyticsPeriod} setPeriod={setAnalyticsPeriod} analytics={analytics} />}
-        {page === "Orders" && <OrdersPage orders={orderList} menuItems={menuList} onSelect={setSelectedOrder} onNewOrder={() => setNewOrderOpen(true)} />}
+        {page === "Overview" && <Dashboard connected={connected} onSelect={setSelectedOrder} setPage={setPage} menuItems={menuItems} orders={orderList} period={analyticsPeriod} setPeriod={setAnalyticsPeriod} analytics={analytics} />}
+        {page === "Orders" && <OrdersPage orders={orderList} menuItems={menuList} onSelect={setSelectedOrder} onNewOrder={openCart} />}
         {page === "Menu" && (
           <MenuPage items={menuList} setItems={setMenuList} onEdit={setItemEditor} onAdd={() => setItemEditor(blankMenuItem())} />
         )}
-        {page === "QR & tables" && <QrPage tables={tables} setTables={setTables} />}
-        {page === "Customers" && <CustomersPage customers={customerList} />}
+        {page === "QR & tables" && <QrPage tables={tables} busy={loadingTables || savingTable} failed={tableError} onAdd={createTable} onRetry={loadTables} />}
       </main>
       {newOrderOpen && (
         <AdminNewOrderModal
+          customerCode={customerCode} setCustomerCode={setCustomerCode}
           table={newOrderTable}
-          tables={tables}
-          setTable={setNewOrderTable}
+          tables={tables.map(row => row.table_number)}
+          setTable={value => { setCustomerCode(""); setNewOrderTable(value); }}
           menuItems={menuList}
           draftItems={newOrderItems}
           setDraftItems={setNewOrderItems}
-          onClose={() => { setNewOrderOpen(false); setNewOrderItems([]); }}
+          onClose={() => setNewOrderOpen(false)}
+          creating={creating}
           onCreate={() => void createNewOrder()}
         />
       )}
@@ -346,7 +364,7 @@ export function AdminApp({
           <aside className="order-drawer" onMouseDown={(e) => e.stopPropagation()}>
             <div className="drawer-head">
               <div>
-                <p className="eyebrow">ORDER DETAILS</p>
+                <p className="eyebrow">{t("ORDER DETAILS")}</p>
                 <h2>{selectedOrder.id}</h2>
               </div>
               <button onClick={() => setSelectedOrder(null)}>
@@ -355,15 +373,15 @@ export function AdminApp({
             </div>
             <div className="order-detail-meta">
               <span>
-                <small>Table</small>
+                <small>{t("Table")}</small>
                 <b>{selectedOrder.table}</b>
               </span>
               <span>
-                <small>Placed</small>
+                <small>{t("Placed")}</small>
                 <b>{selectedOrder.time}</b>
               </span>
               <span>
-                <small>Total</small>
+                <small>{t("Total")}</small>
                 <b>$ {Math.round(selectedOrder.total)}</b>
               </span>
             </div>
@@ -379,44 +397,46 @@ export function AdminApp({
                 <b>{selectedOrder.customer}</b>
                 <small>{selectedOrder.phone}</small>
               </div>
-              <button>
-                <Icon name="phone" size={17} />
-              </button>
+
             </div>
-            <h3>Order items</h3>
+            <h3>{t("Order items")}</h3>
             <div className="detail-items">
               {(editingOrder ? editingOrderItems : selectedOrder.orderItems).map((item, index) => (
                 <div key={`${item.name}-${index}`}>
                   <img src={menuItems.find((menuItem) => menuItem.name === item.name)?.image || "/assets/celia-salmon.png"} />
                   <span>
-                    <b>{item.name}</b>
-                    <small>{item.customizations?.join(", ") || "No customizations"}</small>
+                    <b>{menuName(item.name)}</b>
+                    <small>{item.customizations?.map(t).join(", ") || t("No customizations")}</small>
                   </span>
                   {editingOrder ? (
                     <span className="admin-order-quantity">
                       <button onClick={() => setEditingOrderItems((items) => items.map((entry, itemIndex) => itemIndex === index ? { ...entry, quantity: Math.max(1, entry.quantity - 1) } : entry))}>−</button>
                       <strong>{item.quantity}</strong>
                       <button onClick={() => setEditingOrderItems((items) => items.map((entry, itemIndex) => itemIndex === index ? { ...entry, quantity: Math.min(100, entry.quantity + 1) } : entry))}>+</button>
-                      <button className="remove-order-item" disabled={editingOrderItems.length <= 1} onClick={() => setEditingOrderItems((items) => items.filter((_, itemIndex) => itemIndex !== index))}>Remove</button>
+                      <button className="remove-order-item" disabled={editingOrderItems.length <= 1} onClick={() => setEditingOrderItems((items) => items.filter((_, itemIndex) => itemIndex !== index))}>{t("Remove")}</button>
                     </span>
                   ) : <strong>× {item.quantity}</strong>}
                 </div>
               ))}
             </div>
-            <label className="notes">
-              <span>Special instructions</span>
-              <p>No special instructions</p>
-            </label>
+            {["Sent", "Confirmed", "Preparing"].includes(selectedOrder.status) && <label className="admin-table-field">
+              <span>{t("Estimated minutes")}</span>
+              <select value={minutes} onChange={e => setMinutes(Number(e.target.value))}>
+                {Array.from({length: 48}, (_, i) => (i+1)*5).map(n => <option key={n}>{n}</option>)}
+              </select>
+              {selectedOrder.status !== "Sent" && <button onClick={() => updateStatus(selectedOrder.id, selectedOrder.status)}>{t("Save time")}</button>}
+            </label>}
             <div className="status-editor">
-              <span>Update status</span>
+              <span>{t("Update status")} · {t(selectedOrder.status)}</span>
               <div>
-                {["Sent", "Confirmed", "Preparing", "Ready", "Completed", "Cancelled"].map((s) => (
+                {[...workflow, "Cancelled"].map((s) => (
                   <button
+                    disabled={!canAdvance(selectedOrder.status, s)}
                     className={selectedOrder.status === s ? "active" : ""}
                     onClick={() => updateStatus(selectedOrder.id, s)}
                     key={s}
                   >
-                    {s}
+                    {t(s === "Confirmed" && selectedOrder.status === "Sent" ? "Accept" : s)}
                   </button>
                 ))}
               </div>
@@ -424,12 +444,12 @@ export function AdminApp({
             <div className="drawer-footer">
               {editingOrder ? (
                 <>
-                  <button onClick={() => { setEditingOrder(false); setEditingOrderItems(selectedOrder.orderItems); }}>Discard</button>
-                  <button className="primary-small" onClick={() => void saveEditedOrder()}>Save changes</button>
+                  <button onClick={() => { setEditingOrder(false); setEditingOrderItems(selectedOrder.orderItems); }}>{t("Discard")}</button>
+                  <button className="primary-small" onClick={() => void saveEditedOrder()}>{t("Save changes")}</button>
                 </>
-              ) : <button disabled={selectedOrder.status === "Completed" || selectedOrder.status === "Cancelled"} onClick={() => setEditingOrder(true)}>
+              ) : <button disabled={selectedOrder.status === "Completed" || selectedOrder.status === "Cancelled"} onClick={() => {setEditingOrderItems(selectedOrder.orderItems); setEditingOrder(true)}}>
                 <Icon name="edit" size={17} />
-                Edit order
+                {t("Edit order")}
               </button>}
             </div>
           </aside>
@@ -440,8 +460,8 @@ export function AdminApp({
           <div className="edit-item-modal" onMouseDown={(e) => e.stopPropagation()}>
             <div className="drawer-head">
               <div>
-                <p className="eyebrow">MENU ITEM</p>
-                <h2>Edit dish</h2>
+                <p className="eyebrow">{t("MENU ITEM")}</p>
+                <h2>{t("Edit dish")}</h2>
               </div>
               <button onClick={() => setItemEditor(null)}>
                 <Icon name="close" />
@@ -450,29 +470,35 @@ export function AdminApp({
             <img className="editor-image" src={menuDraft.image || "/assets/celia-salmon.png"} alt={menuDraft.name || "Food item preview"} />
             <div className="form-grid">
               <label>
-                <span>Title / name</span>
+                <span>{t("Title / name")}</span>
                 <input required minLength={1} value={menuDraft.name} onChange={(event) => setMenuDraft({ ...menuDraft, name: event.target.value })} />
               </label>
               <label className="wide">
-                <span>Description</span>
+                <span>الاسم بالعربية</span>
+                <input dir="rtl" value={menuDraft.nameAr} onChange={e => setMenuDraft({...menuDraft, nameAr: e.target.value})} />
+              </label>
+              <label><span>الوصف بالعربية</span>
+                <textarea dir="rtl" value={menuDraft.descriptionAr} onChange={e => setMenuDraft({...menuDraft, descriptionAr: e.target.value})} />
+              </label>
+              <label><span>{t("Description")}</span>
                 <textarea value={menuDraft.description} onChange={(event) => setMenuDraft({ ...menuDraft, description: event.target.value })} />
               </label>
               <label>
-                <span>Price ($)</span>
+                <span>{t("Price ($)")}</span>
                 <input type="number" min="0" step="0.01" value={menuDraft.price} onChange={(event) => setMenuDraft({ ...menuDraft, price: Math.max(0, Number(event.target.value) || 0) })} />
               </label>
               <label>
-                <span>Calories</span>
+                <span>{t("Calories")}</span>
                 <input type="number" min="0" step="1" value={menuDraft.calories || 0} onChange={(event) => setMenuDraft({ ...menuDraft, calories: Math.max(0, Number(event.target.value) || 0) })} />
               </label>
               <label>
-                <span>Category</span>
+                <span>{t("Category")}</span>
                 <select value={menuDraft.category} onChange={(event) => setMenuDraft({ ...menuDraft, category: event.target.value })}>
                   {menuCategories.map((category) => <option key={category}>{category}</option>)}
                 </select>
               </label>
               <label className="wide">
-                <span>Image URL</span>
+                <span>{t("Image URL")}</span>
                 <input type="url" value={menuDraft.image} onChange={(event) => setMenuDraft({ ...menuDraft, image: event.target.value })} placeholder="https://..." />
                 <input type="file" accept="image/*" onChange={(event) => {
                   const file = event.target.files?.[0];
@@ -483,15 +509,15 @@ export function AdminApp({
                 }} />
               </label>
               <label>
-                <span>Ingredients</span>
+                <span>{t("Ingredients")}</span>
                 <input value={(menuDraft.ingredients || []).join(", ")} onChange={(event) => setMenuDraft({ ...menuDraft, ingredients: event.target.value.split(",").map((value) => value.trim()).filter(Boolean) })} placeholder="Ingredient 1, Ingredient 2" />
               </label>
               <label>
-                <span>Tags</span>
+                <span>{t("Tags")}</span>
                 <input value={(menuDraft.tags || []).join(", ")} onChange={(event) => setMenuDraft({ ...menuDraft, tags: event.target.value.split(",").map((value) => value.trim()).filter(Boolean) })} placeholder="spicy, popular" />
               </label>
               <label className="wide">
-                <span>Customizations (JSON)</span>
+                <span>{t("Customizations (JSON)")}</span>
                 <textarea
                   value={customizationsText}
                   onChange={(event) => {
@@ -506,13 +532,13 @@ export function AdminApp({
               </label>
               <label className="form-checkbox">
                 <input type="checkbox" checked={Boolean(menuDraft.popular)} onChange={(event) => setMenuDraft({ ...menuDraft, popular: event.target.checked })} />
-                <span>Popular item</span>
+                <span>{t("Popular item")}</span>
               </label>
             </div>
             <button className="primary-btn" onClick={() => void saveMenuItem()}>
-              Save changes
+              {t("Save changes")}
             </button>
-            {menuDraft.backendId && <button className="danger menu-delete-button" onClick={() => void deleteMenuItem()}>Delete item</button>}
+            {menuDraft.backendId && <button className="danger menu-delete-button" onClick={() => void deleteMenuItem()}>{t("Delete item")}</button>}
           </div>
         </div>
       )}
@@ -521,6 +547,8 @@ export function AdminApp({
 }
 
 function Dashboard({
+  connected,
+  onSelect,
   setPage,
   menuItems,
   orders,
@@ -528,6 +556,8 @@ function Dashboard({
   setPeriod,
   analytics,
 }: {
+  onSelect: (order: Order) => void;
+  connected: boolean;
   setPage: (p: string) => void;
   menuItems: MenuItem[];
   orders: Order[];
@@ -535,6 +565,8 @@ function Dashboard({
   setPeriod: (period: string) => void;
   analytics: AdminAnalytics | null;
 }) {
+  const t = useText();
+  const lang = useContext(Language);
   const [hoveredPoint, setHoveredPoint] = useState<number | null>(null);
   const status = analytics?.status_counts || {};
   const cards = [
@@ -556,13 +588,14 @@ function Dashboard({
   const completedEnd = ((status.completed ?? 0) / totalStatus) * 100;
   const preparingEnd = completedEnd + ((status.preparing ?? 0) / totalStatus) * 100;
   const readyEnd = preparingEnd + ((status.ready ?? 0) / totalStatus) * 100;
-  const pendingEnd = readyEnd + ((status.sent ?? 0) / totalStatus) * 100;
+  const confirmedEnd = readyEnd + ((status.confirmed ?? 0) / totalStatus) * 100;
+  const pendingEnd = confirmedEnd + ((status.sent ?? 0) / totalStatus) * 100;
   return (
     <div className="dashboard-content">
       <div className="date-row">
-        <span>Tuesday, 28 May</span>
+        <span>{new Date().toLocaleDateString(lang, { dateStyle: "long" })}</span>
         <div className="live-dot">
-          <i></i>Live service
+          <i></i>{t(connected ? "Live service" : "Reconnecting…")}
         </div>
       </div>
       <section className="metric-grid">
@@ -571,9 +604,9 @@ function Dashboard({
             <div className={`metric-icon c${i}`}>
               <Icon name={icon} />
             </div>
-            <span>{label}</span>
+            <span>{t(label)}</span>
             <strong>{value}</strong>
-            <small className={i === 1 ? "attention" : ""}>{detail}</small>
+            <small className={i === 1 ? "attention" : ""}>{t(detail)}</small>
           </article>
         ))}
       </section>
@@ -581,19 +614,19 @@ function Dashboard({
         <article className="panel revenue-panel">
           <div className="panel-head">
             <div>
-              <p className="eyebrow">PERFORMANCE</p>
-              <h2>Revenue overview</h2>
+              <p className="eyebrow">{t("PERFORMANCE")}</p>
+              <h2>{t("Revenue overview")}</h2>
             </div>
             <select value={period} onChange={(event) => setPeriod(event.target.value)}>
-              <option value="24h">Last 24 hours</option><option value="7d">Last 7 days</option><option value="2w">Last 2 weeks</option><option value="month">Last month</option><option value="year">Last year</option>
+              <option value="24h">{t("Last 24 hours")}</option><option value="7d">{t("Last 7 days")}</option><option value="2w">{t("Last 2 weeks")}</option><option value="month">{t("Last month")}</option><option value="year">{t("Last year")}</option>
             </select>
           </div>
           <div className="revenue-total">
             <strong>$ {Math.round(analytics?.revenue ?? 0).toLocaleString()}</strong>
             <span>
-              <Icon name="trend" size={14} /> Live
+              <Icon name="trend" size={14} /> {t(connected ? "Live" : "Reconnecting…")}
             </span>
-            <small>from the selected period</small>
+            <small>{t("from the selected period")}</small>
           </div>
           <div className="chart">
             <div className="y-labels">
@@ -602,8 +635,8 @@ function Dashboard({
             <svg viewBox="0 0 620 190" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#c98291" stopOpacity=".3" />
-                  <stop offset="1" stopColor="#c98291" stopOpacity="0" />
+                  <stop offset="0" stopColor="var(--primary)" stopOpacity=".3" />
+                  <stop offset="1" stopColor="var(--primary)" stopOpacity="0" />
                 </linearGradient>
               </defs>
               <polyline className="area" points={`${points} 620,190 0,190`} />
@@ -635,44 +668,47 @@ function Dashboard({
         <article className="panel status-panel">
           <div className="panel-head">
             <div>
-              <p className="eyebrow">TODAY</p>
-              <h2>Order status</h2>
+              <p className="eyebrow">{t("TODAY")}</p>
+              <h2>{t("Order status")}</h2>
             </div>
             <button onClick={() => setPage("Orders")}>
               <Icon name="arrow" size={17} />
             </button>
           </div>
           <div className="donut-wrap">
-            <div className="donut" style={{ background: `conic-gradient(var(--rose) 0 ${completedEnd}%, #dfb093 ${completedEnd}% ${preparingEnd}%, #6b8eb4 ${preparingEnd}% ${readyEnd}%, #d9ad55 ${readyEnd}% ${pendingEnd}%, #d8ccca ${pendingEnd}%)` }}>
+            <div className="donut" style={{ background: `conic-gradient(var(--primary) 0 ${completedEnd}%, #dfb093 ${completedEnd}% ${preparingEnd}%, #6b8eb4 ${preparingEnd}% ${readyEnd}%, #849c7c ${readyEnd}% ${confirmedEnd}%, #d9ad55 ${confirmedEnd}% ${pendingEnd}%, #d8ccca ${pendingEnd}%)` }}>
               <span>
                 <strong>{analytics?.total_orders ?? 0}</strong>
-                <small>Total</small>
+                <small>{t("Total")}</small>
               </span>
             </div>
             <div className="donut-legend">
               <p>
                 <i className="rose"></i>
-                <span>Completed</span>
+                <span>{t("Completed")}</span>
                 <b>{status.completed ?? 0}</b>
               </p>
               <p>
                 <i className="peach"></i>
-                <span>Preparing</span>
+                <span>{t("Preparing")}</span>
                 <b>{status.preparing ?? 0}</b>
               </p>
               <p>
                 <i className="blue"></i>
-                <span>Ready</span>
+                <span>{t("Ready")}</span>
                 <b>{status.ready ?? 0}</b>
               </p>
               <p>
+                <i style={{background:"#849c7c"}}></i><span>{t("Confirmed")}</span><b>{status.confirmed ?? 0}</b>
+              </p>
+              <p>
                 <i className="gold"></i>
-                <span>Needs acceptance</span>
+                <span>{t("Needs acceptance")}</span>
                 <b>{status.sent ?? 0}</b>
               </p>
               <p>
                 <i className="gray"></i>
-                <span>Cancelled</span>
+                <span>{t("Cancelled")}</span>
                 <b>{status.cancelled ?? 0}</b>
               </p>
             </div>
@@ -682,24 +718,25 @@ function Dashboard({
       <section className="panel recent-panel">
         <div className="panel-head">
           <div>
-            <p className="eyebrow">LIVE ORDERS</p>
-            <h2>Recent orders</h2>
+            <p className="eyebrow">{t("LIVE ORDERS")}</p>
+            <h2>{t("Recent orders")}</h2>
           </div>
           <button className="text-button" onClick={() => setPage("Orders")}>
-            View all <Icon name="arrow" size={15} />
+            {t("View all")} <Icon name="arrow" size={15} />
           </button>
         </div>
-        <OrderTable orders={orders.slice(0, 4)} menuItems={menuItems} onSelect={() => setPage("Orders")} />
+        <OrderTable orders={orders.slice(0, 4)} menuItems={menuItems} onSelect={onSelect} />
       </section>
     </div>
   );
 }
 
 function Status({ value }: { value: string }) {
+  const t = useText();
   return (
     <span className={`status ${value.toLowerCase()}`}>
       <i></i>
-      {value}
+      {t(value)}
     </span>
   );
 }
@@ -712,21 +749,24 @@ function OrderTable({
   menuItems?: MenuItem[];
   onSelect: (o: Order) => void;
 }) {
+  const t = useText();
+  const menuName = useMenuName(menuItems);
   return (
     <div className="table-scroll">
       <table>
         <thead>
           <tr>
-            <th>Order</th>
-            <th>Table</th>
-            <th>Customer</th>
-            <th>Items</th>
-            <th>Status</th>
-            <th>Total</th>
+            <th>{t("Order")}</th>
+            <th>{t("Table")}</th>
+            <th>{t("Customer")}</th>
+            <th>{t("Items")}</th>
+            <th>{t("Status")}</th>
+            <th>{t("Total")}</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
+          {!list.length && <tr><td colSpan={7}>{t("No orders yet")}</td></tr>}
           {list.map((o) => (
             <tr key={o.id} onClick={() => onSelect(o)}>
               <td>
@@ -737,7 +777,7 @@ function OrderTable({
                 <span className="table-no">{o.table}</span>
               </td>
               <td>{o.customer}</td>
-              <td className="muted-cell">{o.items}</td>
+              <td className="muted-cell">{o.orderItems.map(line => menuName(line.name) + " × " + line.quantity).join(", ")}</td>
               <td>
                 <Status value={o.status} />
               </td>
@@ -745,7 +785,7 @@ function OrderTable({
                   <b>$ {Math.round(o.total || o.orderItems.reduce((sum, item) => sum + (menuItems.find((menu) => menu.name.toLowerCase() === item.name.toLowerCase())?.price || 0) * item.quantity, 0))}</b>
               </td>
               <td>
-                <button>
+                <button aria-label={t("ORDER DETAILS")} onClick={event => {event.stopPropagation(); onSelect(o)}}>
                   <Icon name="more" size={17} />
                 </button>
               </td>
@@ -767,23 +807,25 @@ function OrdersPage({
   onSelect: (o: Order) => void;
   onNewOrder: () => void;
 }) {
+  const t = useText();
   const [filter, setFilter] = useState("All");
-  const filtered = filter === "All" ? list : list.filter((o) => o.status === (filter === "Pending" ? "Sent" : filter));
+  const [search, setSearch] = useState("");
+  const filtered = list.filter(order => (filter === "All" || filter === order.status) &&
+    [order.id, order.customer, order.table, order.items].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <div className="page-content">
       <div className="page-toolbar">
         <label className="admin-search">
           <Icon name="search" size={18} />
-          <input placeholder="Search order, customer or table..." />
+          <input value={search} onChange={event => setSearch(event.target.value)} placeholder={t("Search order, customer or table...")} />
         </label>
-        <button className="filter-button">= Filters</button>
-        <button className="primary-small" onClick={onNewOrder}>+ New order</button>
+        <button className="primary-small" onClick={onNewOrder}>{t("+ New order")}</button>
       </div>
       <div className="order-filter-tabs">
         {["All", "Sent", "Confirmed", "Preparing", "Ready", "Completed", "Cancelled"].map(
           (x) => (
             <button className={filter === x ? "active" : ""} onClick={() => setFilter(x)} key={x}>
-              {x}
+              {t(x)}
               {(() => {
                 const status = x;
                 const count = x === "All" ? list.length : list.filter((order) => order.status === status).length;
@@ -801,6 +843,8 @@ function OrdersPage({
 }
 
 function AdminNewOrderModal({
+  customerCode, setCustomerCode,
+  creating,
   table,
   tables,
   setTable,
@@ -810,6 +854,8 @@ function AdminNewOrderModal({
   onClose,
   onCreate,
 }: {
+  customerCode: string;
+  setCustomerCode: (code: string) => void;
   table: string;
   tables: number[];
   setTable: (value: string) => void;
@@ -817,17 +863,14 @@ function AdminNewOrderModal({
   draftItems: AdminDraftItem[];
   setDraftItems: Dispatch<React.SetStateAction<AdminDraftItem[]>>;
   onClose: () => void;
+  creating: boolean;
   onCreate: () => void;
 }) {
+  const t = useText();
+  const menuName = useMenuName(menuItems);
   const [menuSearch, setMenuSearch] = useState("");
   const [customizingItem, setCustomizingItem] = useState<MenuItem | null>(null);
   const [customizationDraft, setCustomizationDraft] = useState<string[]>([]);
-  const addItem = (item: MenuItem) => setDraftItems((current) => {
-    const existing = current.find((entry) => entry.item.id === item.id);
-    return existing
-      ? current.map((entry) => entry.item.id === item.id ? { ...entry, quantity: Math.min(100, entry.quantity + 1) } : entry)
-      : [...current, { item, quantity: 1, customizations: [] }];
-  });
   const confirmCustomization = () => {
     if (!customizingItem) return;
     setDraftItems((current) => {
@@ -839,53 +882,60 @@ function AdminNewOrderModal({
     setCustomizingItem(null);
     setCustomizationDraft([]);
   };
-  const updateItem = (id: number, update: (item: AdminDraftItem) => AdminDraftItem) => setDraftItems((current) => current.map((entry) => entry.item.id === id ? update(entry) : entry));
+  const updateItem = (target: AdminDraftItem, update: (item: AdminDraftItem) => AdminDraftItem) => setDraftItems((current) => current.map((entry) => entry === target ? update(entry) : entry));
   return (
     <div className="modal-layer" onMouseDown={onClose}>
       <div className="admin-new-order-modal" onMouseDown={(event) => event.stopPropagation()}>
         <div className="drawer-head">
-          <div><p className="eyebrow">NEW ORDER</p><h2>Create order</h2></div>
+          <div><p className="eyebrow">{t("NEW ORDER")}</p><h2>{t("Create order")}</h2></div>
           <button onClick={onClose}><Icon name="close" /></button>
         </div>
-        <label className="admin-table-field"><span>Table</span><select value={table} onChange={(event) => setTable(event.target.value)}>{tables.map((tableNumber) => <option key={tableNumber} value={String(tableNumber)}>Table {tableNumber}</option>)}</select></label>
+        <label className="admin-table-field"><span>{t("Table")}</span><select value={table} onChange={(event) => setTable(event.target.value)}>{tables.map((tableNumber) => <option key={tableNumber} value={String(tableNumber)}>{t("Table")} {tableNumber}</option>)}</select></label>
+        <label className="admin-table-field"><span>{t("Customer code (optional)")}</span>
+          <input maxLength={8} dir="ltr" value={customerCode} onChange={event => setCustomerCode(event.target.value.trim())} />
+        </label>
         <div className="admin-new-order-layout">
           <section>
-            <h3>Available menu</h3>
-            <input className="admin-order-menu-search" value={menuSearch} onChange={(event) => setMenuSearch(event.target.value)} placeholder="Search available food..." />
+            <h3>{t("Available menu")}</h3>
+            <input className="admin-order-menu-search" value={menuSearch} onChange={(event) => setMenuSearch(event.target.value)} placeholder={t("Search available food...")} />
             <div className="admin-order-food-grid">
-              {menuItems.filter((item) => item.available && `${item.name} ${item.category}`.toLowerCase().includes(menuSearch.toLowerCase())).map((item) => (
-                <button className="admin-order-food-card" key={item.id} onClick={() => { setCustomizingItem(item); setCustomizationDraft([]); }}>
+              {menuItems.filter((item) => item.available && `${item.name} ${item.nameAr} ${item.category}`.toLowerCase().includes(menuSearch.toLowerCase())).map((item) => (
+                <button className="admin-order-food-card" key={item.id} onClick={() => { setCustomizingItem(item); setCustomizationDraft((item.customizations || []).flatMap(group => group.options.filter(option => option.default).map(option => group.name + ": " + option.name))); }}>
                   <img src={item.image} alt="" />
-                  <strong>{item.name}</strong>
+                  <strong>{menuName(item.name)}</strong>
                   <small>$ {item.price.toFixed(2)}</small>
-                  <span>Add</span>
+                  <span>{t("Add")}</span>
                 </button>
               ))}
             </div>
           </section>
           <section className="admin-order-cart">
-            <h3>Order items</h3>
-            {!draftItems.length && <p className="admin-empty-order">Select food from the menu.</p>}
+            <h3>{t("Order items")}</h3>
+            {!draftItems.length && <p className="admin-empty-order">{t("Select food from the menu.")}</p>}
             {draftItems.map((entry) => (
-              <div className="admin-draft-item" key={entry.item.id}>
+              <div className="admin-draft-item" key={JSON.stringify([entry.item.id, entry.customizations])}>
                 <img src={entry.item.image} alt="" />
-                <div><strong>{entry.item.name}</strong><small>$ {(entry.item.price * entry.quantity).toFixed(2)}</small></div>
-                <div className="admin-draft-quantity"><button onClick={() => updateItem(entry.item.id, (value) => ({ ...value, quantity: Math.max(1, value.quantity - 1) }))}>−</button><b>{entry.quantity}</b><button onClick={() => updateItem(entry.item.id, (value) => ({ ...value, quantity: Math.min(100, value.quantity + 1) }))}>+</button></div>
-                <button className="admin-remove-draft" onClick={() => setDraftItems((current) => current.filter((value) => value.item.id !== entry.item.id))}>Remove</button>
+                <div><strong>{menuName(entry.item.name)}</strong><small>{entry.customizations.join(', ')}</small><small>$ {(entry.item.price * entry.quantity).toFixed(2)}</small></div>
+                <div className="admin-draft-quantity"><button onClick={() => updateItem(entry, (value) => ({ ...value, quantity: Math.max(1, value.quantity - 1) }))}>−</button><b>{entry.quantity}</b><button onClick={() => updateItem(entry, (value) => ({ ...value, quantity: Math.min(100, value.quantity + 1) }))}>+</button></div>
+                <button className="admin-remove-draft" onClick={() => setDraftItems((current) => current.filter((value) => value !== entry))}>{t("Remove")}</button>
               </div>
             ))}
-            <button className="primary-btn" disabled={!draftItems.length || !table.trim()} onClick={onCreate}>Create order</button>
+            <b>{t("Total")} $ {draftItems.reduce((sum, line) => sum + line.quantity * line.item.price, 0).toFixed(2)}</b>
+            <button className="primary-btn" disabled={creating || !draftItems.length || !table.trim()} onClick={onCreate}>{t("Create order")}</button>
           </section>
         </div>
         {customizingItem && (
           <div className="admin-customization-layer" onMouseDown={() => setCustomizingItem(null)}>
             <div className="admin-customization-modal" onMouseDown={(event) => event.stopPropagation()}>
               <img src={customizingItem.image} alt="" />
-              <div><p className="eyebrow">CUSTOMIZE ITEM</p><h3>{customizingItem.name}</h3></div>
-              {(customizingItem.customizations || []).length === 0 ? <p className="admin-empty-order">This item has no customization options.</p> : (customizingItem.customizations || []).map((group) => (
-                <div className="admin-customization-options" key={group.id}><small>{group.name}</small>{group.options.map((option) => { const label = `${group.name}: ${option.name}`; return <button className={customizationDraft.includes(label) ? "active" : ""} key={option.id} onClick={() => setCustomizationDraft((current) => current.includes(label) ? current.filter((item) => item !== label) : [...current, label])}>{option.name}</button>; })}</div>
+              <div><p className="eyebrow">{t("CUSTOMIZE ITEM")}</p><h3>{menuName(customizingItem.name)}</h3></div>
+              {(customizingItem.customizations || []).length === 0 ? <p className="admin-empty-order">{t("This item has no customization options.")}</p> : (customizingItem.customizations || []).map((group) => (
+                <div className="admin-customization-options" key={group.id}><small>{t(group.name)}</small>{group.options.map((option) => { const label = `${group.name}: ${option.name}`; return <button className={customizationDraft.includes(label) ? "active" : ""} key={option.id} onClick={() => setCustomizationDraft((current) => current.includes(label) ? current.filter((item) => item !== label) : [...current.filter(value => group.maxSelections !== 1 || !value.startsWith(group.name + ": ")), label])}>{t(option.name)}</button>; })}</div>
               ))}
-              <div className="admin-customization-actions"><button onClick={() => setCustomizingItem(null)}>Cancel</button><button className="primary-small" onClick={confirmCustomization}>Add to order</button></div>
+              <div className="admin-customization-actions"><button onClick={() => setCustomizingItem(null)}>{t("Cancel")}</button><button className="primary-small" disabled={customizingItem.customizations?.some(group => {
+                const count = customizationDraft.filter(value => value.startsWith(group.name + ": ")).length;
+                return count < Math.max(group.required ? 1 : 0, group.minSelections || 0) || (group.maxSelections != null && count > group.maxSelections);
+              })} onClick={confirmCustomization}>{t("Add to order")}</button></div>
             </div>
           </div>
         )}
@@ -904,6 +954,8 @@ function MenuPage({
   onEdit: (i: MenuItem) => void;
   onAdd: () => void;
 }) {
+  const t = useText();
+  const lang = useContext(Language);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [page, setPage] = useState(1);
@@ -920,13 +972,13 @@ function MenuPage({
       <div className="page-toolbar">
         <label className="admin-search">
           <Icon name="search" size={18} />
-          <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search menu items..." />
+          <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder={t("Search menu items...")} />
         </label>
         <select className="menu-category-filter" value={category} onChange={(event) => { setCategory(event.target.value); setPage(1); }}>
-          {categories.map((itemCategory) => <option key={itemCategory} value={itemCategory}>{itemCategory}</option>)}
+          {categories.map((itemCategory) => <option key={itemCategory} value={itemCategory}>{categoryLabel(itemCategory, lang)}</option>)}
         </select>
         <button className="primary-small" onClick={onAdd}>
-          + Add item
+          {t("+ Add item")}
         </button>
       </div>
       <div className="menu-admin-grid">
@@ -934,27 +986,23 @@ function MenuPage({
           <article key={item.id}>
             <img src={item.image} />
             <div className="admin-food-info">
-              <span className="food-tag">{item.category}</span>
-              <button className="more-btn">
-                <Icon name="more" size={17} />
-              </button>
-              <h3>{item.name}</h3>
-              <p>{item.nameAr}</p>
+              <span className="food-tag">{categoryLabel(item.category, lang)}</span>
+
+              <h3>{lang === "ar" ? item.nameAr : item.name}</h3>
+              <p>{lang === "ar" ? item.name : item.nameAr}</p>
               <strong>$ {Math.round(item.price)}</strong>
               <div className="availability">
                 <span
                   className={item.available ? "on" : ""}
-                  onClick={() =>
-                    setItems((all) =>
-                      all.map((x) => (x.id === item.id ? { ...x, available: !x.available } : x)),
-                    )
-                  }
+                  onClick={() => item.backendId && void updateMenuItem(item.backendId, { available: !item.available })
+                    .then(() => setItems(all => all.map(x => x.id === item.id ? {...x, available: !item.available} : x)))
+                    .catch(() => window.alert(t("Unable to save this menu item.")))}
                 >
                   <i></i>
                 </span>
-                <small>{item.available ? "Available" : "Unavailable"}</small>
+                <small>{t(item.available ? "Available" : "Unavailable")}</small>
                 <button onClick={() => onEdit(item)}>
-                  <Icon name="edit" size={15} /> Edit
+                  <Icon name="edit" size={15} /> {t("Edit")}
                 </button>
               </div>
             </div>
@@ -962,27 +1010,28 @@ function MenuPage({
         ))}
       </div>
       <div className="admin-pagination">
-        <span>{filteredItems.length} items</span>
-        <button disabled={page === 1} onClick={() => setPage((current) => current - 1)}>Previous</button>
+        <span>{filteredItems.length} {t("items")}</span>
+        <button disabled={page === 1} onClick={() => setPage((current) => current - 1)}>{t("Previous")}</button>
         <b>{page} / {pageCount}</b>
-        <button disabled={page === pageCount} onClick={() => setPage((current) => current + 1)}>Next</button>
+        <button disabled={page === pageCount} onClick={() => setPage((current) => current + 1)}>{t("Next")}</button>
       </div>
     </div>
   );
 }
-function customerUrl(table: number) {
+function customerUrl(token: string) {
   const configuredUrl = import.meta.env.VITE_CUSTOMER_URL as string | undefined;
   const baseUrl = configuredUrl || (
     window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
       ? `${window.location.protocol}//${window.location.hostname}:5173`
       : window.location.origin
   );
-  return `${baseUrl.replace(/\/$/, "")}/?table=${table}`;
+  return `${baseUrl.replace(/\/$/, "")}/#qr=${encodeURIComponent(token)}`;
 }
 
-function TableQrCard({ table }: { table: number }) {
+function TableQrCard({ table_number: table, token }: DiningTable) {
+  const t = useText();
   const [src, setSrc] = useState("");
-  const url = customerUrl(table);
+  const url = customerUrl(token);
 
   useEffect(() => {
     let cancelled = false;
@@ -990,7 +1039,7 @@ function TableQrCard({ table }: { table: number }) {
       width: 240,
       margin: 1,
       errorCorrectionLevel: "M",
-      color: { dark: "#49383d", light: "#ffffff" },
+      color: { dark: "#482536", light: "#ffffff" },
     }).then((dataUrl) => {
       if (!cancelled) setSrc(dataUrl);
     }).catch(console.error);
@@ -1009,7 +1058,7 @@ function TableQrCard({ table }: { table: number }) {
     if (!src) return;
     const printWindow = window.open("", "_blank", "width=500,height=600");
     if (!printWindow) return;
-    printWindow.document.write(`<!doctype html><title>Table ${table} QR code</title><style>body{font-family:Arial;text-align:center;padding:32px}img{width:320px;max-width:100%}</style><h1>Table ${table}</h1><img src="${src}" alt="QR code for table ${table}"><p>${url}</p>`);
+    printWindow.document.write(`<!doctype html><title>Table ${table} QR code</title><style>body{font-family:Arial;text-align:center;padding:32px}img{width:320px;max-width:100%}</style><h1>Table ${table}</h1><img src="${src}" alt="QR code for table ${table}">`);
     printWindow.document.close();
     printWindow.focus();
     printWindow.onafterprint = () => printWindow.close();
@@ -1017,97 +1066,47 @@ function TableQrCard({ table }: { table: number }) {
   };
 
   return (
-    <article className={table === 5 ? "active" : ""}>
+    <article >
       <div className="qr-card-head">
-        <span>Table</span>
+        <span>{t("Table")}</span>
         <b>{String(table).padStart(2, "0")}</b>
-        <i>{table === 5 ? "Occupied" : "Available"}</i>
       </div>
       <div className="qr-code">
-        {src ? <img src={src} alt={`QR code for table ${table}`} /> : <span>Generating…</span>}
+        {src ? <img src={src} alt={`QR code for table ${table}`} /> : <span>{t("Generating…")}</span>}
       </div>
-      <small>{url}</small>
+
       <div>
         <button onClick={download} disabled={!src}>
-          <Icon name="download" size={15} /> Download
+          <Icon name="download" size={15} /> {t("Download")}
         </button>
-        <button onClick={print} disabled={!src}>Print</button>
+        <button onClick={print} disabled={!src}>{t("Print")}</button>
       </div>
     </article>
   );
 }
 
-function QrPage({ tables, setTables }: { tables: number[]; setTables: Dispatch<React.SetStateAction<number[]>> }) {
+function QrPage({ tables, busy, failed, onAdd, onRetry }: {
+  tables: DiningTable[];
+  busy: boolean;
+  failed: boolean;
+  onAdd: () => void;
+  onRetry: () => void;
+}) {
+  const t = useText();
   return (
     <div className="page-content">
       <div className="page-toolbar qr-toolbar">
         <div>
-          <p>{tables.length} dining tables</p>
-          <small>Each table has a unique ordering link</small>
+          <p>{tables.length} {t("dining tables")}</p>
+          <small>{t("Each table has a unique ordering link")}</small>
         </div>
-        <button className="primary-small" onClick={() => setTables((all) => [...all, all.length + 1])}>+ Add table</button>
+        <button className="primary-small" disabled={busy || failed} onClick={onAdd}>{t("+ Add table")}</button>
       </div>
+      {failed && <p role="alert">{t("Could not load tables.")} <button onClick={onRetry}>{t("Try again")}</button></p>}
+      {!busy && !failed && !tables.length && <p>{t("Add a table to generate its QR code.")}</p>}
       <div className="qr-grid">
-        {tables.map((table) => <TableQrCard key={table} table={table} />)}
+        {tables.map((table) => <TableQrCard key={table.table_number} {...table} />)}
       </div>
     </div>
   );
 }
-function CustomersPage({ customers }: { customers: Customer[] }) {
-  return (
-    <div className="page-content">
-      <div className="page-toolbar">
-        <label className="admin-search">
-          <Icon name="search" size={18} />
-          <input placeholder="Search by name or phone number..." />
-        </label>
-        <button className="filter-button">= Segments</button>
-      </div>
-      <section className="panel customer-list">
-        <table>
-          <thead>
-            <tr>
-              <th>Customer</th>
-              <th>Phone number</th>
-              <th>Orders</th>
-              <th>Total spent</th>
-              <th>Favorite</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {customers.map((c) => (
-              <tr key={c.phone}>
-                <td>
-                  <span className="customer-cell">
-                    <i>
-                      {c.name
-                        .split(" ")
-                        .map((x) => x[0])
-                        .slice(0, 2)
-                        .join("")}
-                    </i>
-                    <b>{c.name}</b>
-                  </span>
-                </td>
-                <td>{c.phone}</td>
-                <td>{c.orders}</td>
-                <td>
-                  <b>$ {Math.round(c.spent)}</b>
-                </td>
-                <td>{c.favorite}</td>
-                <td>
-                  <button>
-                    <Icon name="arrow" size={17} />
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-    </div>
-  );
-}
-
-

@@ -7,7 +7,8 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect, status
+from src.api import admin_auth
+from fastapi import Depends, APIRouter, HTTPException, WebSocket, WebSocketDisconnect, status
 from pydantic import BaseModel, Field
 
 from src.services.supabase.client import create_supabase_client
@@ -19,6 +20,9 @@ logger = logging.getLogger(__name__)
 
 
 class MenuItemPayload(BaseModel):
+    name_ar: str | None = None
+    description_ar: str | None = None
+    available: bool = True
     name: str | None = Field(default=None, min_length=1)
     category: str | None = Field(default=None, min_length=1)
     description: str | None = None
@@ -61,7 +65,7 @@ def _get_menu_items() -> list[dict[str, Any]]:
             create_supabase_client()
             .table("menu_items")
             .select(
-                "id,name,slug,category,description,price,calories,calories_estimation_method,price_estimation_method,image,ingredients,tags,popular,customizations,updated_at"
+                "id,name,slug,category,description,price,calories,calories_estimation_method,price_estimation_method,image,ingredients,tags,popular,customizations,updated_at,name_ar,description_ar,available"
             )
             .execute()
         )
@@ -104,6 +108,7 @@ def _menu_row(item_id: str, payload: MenuItemPayload) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail="name and category are required")
     row = {
         "id": item_id,
+        "name_ar": payload.name_ar, "description_ar": payload.description_ar, "available": payload.available,
         "name": payload.name.strip(),
         "slug": _slug(payload.name),
         "category": payload.category.strip(),
@@ -150,7 +155,7 @@ def get_all_menu_items() -> list[dict[str, Any]]:
     return _get_menu_items()
 
 
-@router.post("/items")
+@router.post("/items", dependencies=[Depends(admin_auth.require_admin)])
 async def create_menu_item(payload: MenuItemPayload) -> dict[str, Any]:
     if payload.name is None:
         raise HTTPException(status_code=422, detail="name is required")
@@ -164,7 +169,7 @@ async def create_menu_item(payload: MenuItemPayload) -> dict[str, Any]:
         raise HTTPException(status_code=503, detail="The menu service is temporarily unavailable.") from exc
 
 
-@router.patch("/items/{item_id}")
+@router.patch("/items/{item_id}", dependencies=[Depends(admin_auth.require_admin)])
 async def edit_menu_item(item_id: str, payload: MenuItemPayload) -> dict[str, Any]:
     try:
         client = create_supabase_client()
@@ -180,7 +185,7 @@ async def edit_menu_item(item_id: str, payload: MenuItemPayload) -> dict[str, An
         merged = {**current, **changes}
         update = {field: value for field, value in changes.items() if field in {
             "name", "category", "description", "price", "calories", "image",
-            "ingredients", "tags", "popular", "customizations",
+            "ingredients", "tags", "popular", "customizations", "name_ar", "description_ar", "available",
         }}
         if searchable_fields.intersection(changes):
             update["embedding"] = _item_embedding(merged)
@@ -195,7 +200,7 @@ async def edit_menu_item(item_id: str, payload: MenuItemPayload) -> dict[str, An
         raise HTTPException(status_code=503, detail="The menu service is temporarily unavailable.") from exc
 
 
-@router.delete("/items/{item_id}", status_code=204)
+@router.delete("/items/{item_id}", status_code=204, dependencies=[Depends(admin_auth.require_admin)])
 async def remove_menu_item(item_id: str) -> None:
     try:
         client = create_supabase_client()

@@ -3,7 +3,10 @@
 import logging
 import asyncio
 from collections import defaultdict
-from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect, status
+from src.api import admin_auth
+from fastapi.concurrency import run_in_threadpool
+from src.api.routers.tables import check_session, require_table, resolve_table, registry
+from fastapi import Depends, APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect, status
 from pydantic import BaseModel, Field
 
 from src.api.dependencies import sessions
@@ -26,13 +29,12 @@ class OrderRealtime:
     def __init__(self) -> None:
         self.customers: dict[str, set[WebSocket]] = defaultdict(set)
         self.admins: set[WebSocket] = set()
+        self.tables: dict[WebSocket, int] = {}
 
     async def customer_connect(self, user_id: str, websocket: WebSocket) -> None:
-        await websocket.accept()
         self.customers[user_id].add(websocket)
 
     async def admin_connect(self, websocket: WebSocket) -> None:
-        await websocket.accept()
         self.admins.add(websocket)
 
     def disconnect(self, websocket: WebSocket, user_id: str | None = None) -> None:
@@ -41,6 +43,7 @@ class OrderRealtime:
             if not self.customers[user_id]:
                 del self.customers[user_id]
         self.admins.discard(websocket)
+        self.tables.pop(websocket, None)
 
     async def publish(self, order: dict[str, object], event_type: str = "order.updated") -> None:
         payload = {"type": event_type, "order": order}
@@ -88,6 +91,7 @@ class OrderItemUpdate(BaseModel):
 
 
 class OrderStatusUpdate(BaseModel):
+    estimated_minutes: int | None = Field(default=None, ge=1, le=240)
     status: str
 
 
@@ -96,28 +100,62 @@ class PersistedOrderResponse(BaseModel):
     user_id: str
     status: str
     submitted_at: str
+    estimated_minutes: int | None = None
+    table_number: int | None = None
     order_items: list[dict[str, object]] = []
 
 
 class AdminOrderCreate(BaseModel):
+    table_number: int = Field(ge=1)
+    customer_code: str = Field(default="", max_length=8)
     user_id: str = Field(min_length=1)
     items: list[OrderItemUpdate] = Field(min_length=1)
 
 
+router.post("/login")(admin_auth.login)
+
+
 @router.websocket("/ws/admin")
 async def admin_order_events(websocket: WebSocket) -> None:
+    await websocket.accept()
+    try:
+        token = await asyncio.wait_for(websocket.receive_text(), timeout=10)
+    except (asyncio.TimeoutError, WebSocketDisconnect):
+        return
+    if not admin_auth.valid(token):
+        await websocket.close(code=4401)
+        return
     await realtime.admin_connect(websocket)
     try:
         while True:
-            await websocket.receive_text()
+            if not admin_auth.valid(token):
+                await websocket.close(code=4401)
+                break
+            try:
+                await asyncio.wait_for(websocket.receive_text(), timeout=60)
+            except asyncio.TimeoutError:
+                continue
     except WebSocketDisconnect:
+        pass
+    finally:
         realtime.disconnect(websocket)
 
 
 @router.websocket("/ws/{user_id}")
 async def customer_order_events(websocket: WebSocket, user_id: str) -> None:
-    await realtime.customer_connect(user_id, websocket)
+    await websocket.accept()
     try:
+        token = await asyncio.wait_for(websocket.receive_text(), timeout=10)
+        table = await run_in_threadpool(resolve_table, token)
+    except WebSocketDisconnect:
+        return
+    except (asyncio.TimeoutError, HTTPException):
+        await websocket.close(code=4403)
+        return
+    await realtime.customer_connect(user_id, websocket)
+    realtime.tables[websocket] = table
+    try:
+        await websocket.send_json({"type": "table.connected", "table_number": table})
         while True:
             await websocket.receive_text()
     except WebSocketDisconnect:
@@ -142,7 +180,7 @@ def _response(user_id: str, session_id: str) -> OrderResponse:
     )
 
 
-@router.get("", response_model=list[PersistedOrderResponse])
+@router.get("", response_model=list[PersistedOrderResponse], dependencies=[Depends(admin_auth.require_admin)])
 def all_orders() -> list[PersistedOrderResponse]:
     try:
         return [_persisted_response(order) for order in list_all_orders()]
@@ -151,7 +189,7 @@ def all_orders() -> list[PersistedOrderResponse]:
         raise HTTPException(status_code=503, detail="The order service is temporarily unavailable.") from exc
 
 
-@router.get("/analytics")
+@router.get("/analytics", dependencies=[Depends(admin_auth.require_admin)])
 def admin_analytics(period: str = Query(default="7d")) -> dict[str, object]:
     try:
         return get_admin_analytics(period)
@@ -162,14 +200,25 @@ def admin_analytics(period: str = Query(default="7d")) -> dict[str, object]:
         raise HTTPException(status_code=503, detail="The analytics service is temporarily unavailable.") from exc
 
 
-@router.post("/admin", response_model=PersistedOrderResponse)
+@router.post("/admin", response_model=PersistedOrderResponse, dependencies=[Depends(admin_auth.require_admin)])
 async def create_admin_order(payload: AdminOrderCreate) -> PersistedOrderResponse:
     try:
-        order_id = save_order(payload.user_id, [item.model_dump() for item in payload.items])
-        update_order_status(order_id, "confirmed")
-        order = next((row for row in list_orders(payload.user_id) if str(row["id"]) == order_id), None)
-        if not order:
-            raise LookupError("Order was not found after creation.")
+        if not registry().select("table_number").eq("table_number", payload.table_number).limit(1).execute().data:
+            raise ValueError("Unknown table.")
+        user_id = f"customer-table-{payload.table_number}"
+        if payload.customer_code:
+            matches = [
+                customer for customer, sockets in realtime.customers.items()
+                if customer[-8:].lower() == payload.customer_code.lower()
+                and payload.table_number
+                and any(realtime.tables.get(socket) == payload.table_number for socket in sockets)
+            ]
+            if len(matches) != 1:
+                raise ValueError("Check the customer code and table.")
+            user_id = matches[0]
+        session = f"table-{payload.table_number}"
+        order_id = save_order(user_id, [item.model_dump() for item in payload.items], session)
+        order = update_order_status(order_id, "confirmed")
         publish_order(order, "order.new")
         return _persisted_response(order)
     except (ValueError, LookupError) as exc:
@@ -183,16 +232,18 @@ async def create_admin_order(payload: AdminOrderCreate) -> PersistedOrderRespons
 def get_order(
     user_id: str,
     session_id: str = Query(default="default", min_length=1),
+    table: int = Depends(require_table),
 ) -> OrderResponse:
+    check_session(table, session_id)
     if not user_id.strip():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="user_id is required.")
     return _response(user_id, session_id)
 
 
-@router.patch("/{order_id}/status", response_model=PersistedOrderResponse)
+@router.patch("/{order_id}/status", response_model=PersistedOrderResponse, dependencies=[Depends(admin_auth.require_admin)])
 async def change_order_status(order_id: str, payload: OrderStatusUpdate) -> PersistedOrderResponse:
     try:
-        order = update_order_status(order_id, payload.status)
+        order = update_order_status(order_id, payload.status, payload.estimated_minutes)
         publish_order(order)
         return _persisted_response(order)
     except LookupError as exc:
@@ -204,7 +255,7 @@ async def change_order_status(order_id: str, payload: OrderStatusUpdate) -> Pers
         raise HTTPException(status_code=503, detail="The order service is temporarily unavailable.") from exc
 
 
-@router.patch("/{order_id}/items", response_model=PersistedOrderResponse)
+@router.patch("/{order_id}/items", response_model=PersistedOrderResponse, dependencies=[Depends(admin_auth.require_admin)])
 async def admin_edit_order(order_id: str, payload: list[OrderItemUpdate]) -> PersistedOrderResponse:
     try:
         order = admin_update_order_items(order_id, [item.model_dump() for item in payload])
@@ -226,7 +277,9 @@ async def submit_order(
     user_id: str,
     items: list[OrderItemUpdate] | None = None,
     session_id: str = Query(default="default", min_length=1),
+    table: int = Depends(require_table),
 ) -> OrderResponse:
+    check_session(table, session_id)
     chatbot = sessions.get(user_id, session_id)
     if items is not None:
         chatbot.order["items"] = [item.model_dump() for item in items]
@@ -235,7 +288,7 @@ async def submit_order(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="An order must contain at least one item.",
         )
-    if chatbot.order["status"] == "sent":
+    if items is None and chatbot.order["status"] == "sent":
         return _response(user_id, session_id)
 
     try:
@@ -256,7 +309,7 @@ async def submit_order(
     return response
 
 
-@router.get("/{user_id}/history", response_model=list[PersistedOrderResponse])
+@router.get("/{user_id}/history", response_model=list[PersistedOrderResponse], dependencies=[Depends(require_table)])
 def order_history(user_id: str) -> list[PersistedOrderResponse]:
     try:
         return [_persisted_response(order) for order in list_orders(user_id)]
@@ -268,9 +321,9 @@ def order_history(user_id: str) -> list[PersistedOrderResponse]:
 
 
 @router.patch("/{user_id}/{order_id}", response_model=PersistedOrderResponse)
-async def edit_order(user_id: str, order_id: str, payload: list[OrderItemUpdate]) -> PersistedOrderResponse:
+async def edit_order(user_id: str, order_id: str, payload: list[OrderItemUpdate], table: int = Depends(require_table)) -> PersistedOrderResponse:
     try:
-        order = update_order(order_id, user_id, [item.model_dump() for item in payload])
+        order = update_order(order_id, user_id, [item.model_dump() for item in payload], table)
         publish_order(order)
         return _persisted_response(order)
     except LookupError as exc:
@@ -284,9 +337,9 @@ async def edit_order(user_id: str, order_id: str, payload: list[OrderItemUpdate]
 
 
 @router.delete("/{user_id}/{order_id}", status_code=204)
-async def cancel_order(user_id: str, order_id: str) -> None:
+async def cancel_order(user_id: str, order_id: str, table: int = Depends(require_table)) -> None:
     try:
-        delete_order(order_id, user_id)
+        delete_order(order_id, user_id, table)
         for order in list_orders(user_id):
             if str(order["id"]) == order_id:
                 publish_order(order)

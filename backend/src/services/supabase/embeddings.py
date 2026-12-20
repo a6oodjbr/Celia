@@ -47,12 +47,8 @@ def _model() -> SentenceTransformer:
 
 
 def warm_up_model() -> None:
-    """Load the embedding model during application startup.
-
-    The model remains cached by ``_model``; this only moves its one-time load
-    cost from the first customer query to process initialization.
-    """
-    _model()
+    """Exercise the cached model and validate its output before accepting requests."""
+    embed_query("Celia menu")
 
 
 def embed_documents(foods: Sequence[FoodDTO]) -> list[list[float]]:

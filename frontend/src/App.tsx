@@ -1,3 +1,6 @@
+import { Language } from "./language";
+import { checkModelReady, unlock, openTable, tableToken } from "./services/api";
+import { Logo, LogoMark, UtilityButtons } from "./components/Brand";
 import { useEffect, useState } from "react";
 import type { MenuItem } from "./types/menu";
 import { applyMenuEvent, getMenu, getOrderWebSocketUrl } from "./services/api";
@@ -6,7 +9,45 @@ import { AdminApp } from "./features/admin/AdminApp";
 import type { Lang } from "./components/Brand";
 
 export default function App() {
-  const [backendReady, setBackendReady] = useState(false);
+  const isAdmin = import.meta.env.MODE === "admin" ||
+    (import.meta.env.MODE !== "customer" && window.location.pathname.startsWith("/admin"));
+  const [startup, setStartup] = useState<"loading" | "ready" | "failed">("loading");
+  useEffect(() => {
+    if (startup !== "loading") return;
+    const controller = new AbortController();
+    let timer = 0;
+    const timeout = window.setTimeout(() => {
+      controller.abort();
+      setStartup("failed");
+    }, 60000);
+    const check = async () => {
+      const ready = await checkModelReady(controller.signal).catch(() => false);
+      if (controller.signal.aborted) return;
+      if (ready) setStartup("ready");
+      else timer = window.setTimeout(check, 1500);
+    };
+    void check();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timeout);
+      window.clearTimeout(timer);
+    };
+  }, [startup]);
+  const [table, setTable] = useState<number | null>(null);
+  const [qrFailed, setQrFailed] = useState(false);
+  useEffect(() => {
+    if (startup !== "ready" || isAdmin || !tableToken) return;
+    let active = true;
+    void openTable().then(row => { if (active) setTable(row.table_number); })
+      .catch(() => { if (active) setQrFailed(true); });
+    return () => { active = false; };
+  }, [isAdmin, startup]);
+  useEffect(() => {
+    const reload = () => location.reload();
+    window.addEventListener("hashchange", reload);
+    return () => window.removeEventListener("hashchange", reload);
+  }, []);
+
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [menuLoading, setMenuLoading] = useState(true);
   const [menuError, setMenuError] = useState(false);
@@ -17,6 +58,7 @@ export default function App() {
   );
   useEffect(() => {
     let active = true;
+    if (startup !== "ready" || (!isAdmin && !table)) return;
     setMenuLoading(true);
     setMenuError(false);
     void getMenu()
@@ -27,12 +69,11 @@ export default function App() {
       })
       .finally(() => {
         if (active) {
-          setBackendReady(true);
           setMenuLoading(false);
         }
       });
     return () => { active = false; };
-  }, [menuRetry]);
+  }, [menuRetry, table, isAdmin, startup]);
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
     localStorage.setItem("celia-theme", dark ? "dark" : "light");
@@ -43,7 +84,7 @@ export default function App() {
     localStorage.setItem("celia-lang", lang);
   }, [lang]);
   useEffect(() => {
-    if (!backendReady || menuLoading || menuError) return;
+    if (startup !== "ready" || menuLoading || menuError) return;
     let socket: WebSocket | null = null;
     let reconnectTimer = 0;
     let disposed = false;
@@ -81,20 +122,55 @@ export default function App() {
       window.clearTimeout(reconnectTimer);
       socket?.close();
     };
-  }, [backendReady, menuError, menuLoading]);
-  // Each production/dev entry point has its own Vite mode and port. Keep the
-  // pathname fallback so the default `vite` command remains useful.
-  const isAdmin =
-    import.meta.env.MODE === "admin" ||
-    (import.meta.env.MODE !== "customer" && window.location.pathname.startsWith("/admin"));
-  if (!backendReady) return <SplashScreen />;
-  if (menuError) return <SplashScreen onRetry={() => setMenuRetry((attempt) => attempt + 1)} />;
+  }, [startup, menuError, menuLoading]);
+
+  const [locked, setLocked] = useState(true);
+  const [error, setError] = useState("");
+  const ar = lang === "ar";
+  if (startup === "loading") return <SplashScreen ar={ar} />;
+  if (startup === "failed") return <SplashScreen ar={ar} onRetry={() => setStartup("loading")} />;
+  if (!isAdmin && !table) return <Language.Provider value={lang}>
+    <main className="pin-screen">
+      <section className="login-modal">
+        <UtilityButtons {...{lang,setLang,dark,setDark}} />
+        {qrFailed ? <LogoMark className="retry-mark" alt="Celia" /> : <Logo />}
+        <h2>{ar ? "امسح رمز الطاولة" : "Scan your table’s QR code"}</h2>
+        <p role="status">{qrFailed
+          ? ar ? "تعذّر التحقق من الرمز. أعد المحاولة أو اطلب المساعدة من طاقم المطعم." : "We couldn’t verify this code. Try again or ask the staff for help."
+          : tableToken ? ar ? "جارٍ التحقق من الرمز…" : "Checking your code…"
+          : ar ? "استخدم كاميرا هاتفك لمسح رمز الاستجابة السريعة الموجود على طاولتك." : "Use your phone camera to scan the code provided by the restaurant."}</p>
+        {qrFailed && <button className="primary-btn retry-btn" onClick={() => location.reload()}>{ar ? "أعد المحاولة" : "Try again"}</button>}
+      </section>
+    </main>
+  </Language.Provider>;
+  if (isAdmin && locked) return <Language.Provider value={lang}><main className="pin-screen">
+    <form className="login-modal" onSubmit={async event => {
+      event.preventDefault();
+      const pin = String(new FormData(event.currentTarget).get("pin"));
+      try { await unlock(pin); setLocked(false); }
+      catch (err) {
+        const detail = err instanceof Error ? err.message : "";
+        setError(detail.includes("ADMIN_PIN") ? (ar ? "لم يُضبط رمز الإدارة على الخادم" : detail)
+          : detail.includes("minute") ? (ar ? "حاول مجدداً بعد دقيقة" : detail)
+          : detail.includes("Incorrect") ? (ar ? "رمز الدخول غير صحيح" : detail)
+          : ar ? "تعذّر الاتصال بالخادم" : "Unable to reach the server");
+      }
+    }}>
+      <UtilityButtons {...{lang,setLang,dark,setDark}} />
+      <Logo />
+      <h2>{ar ? "دخول الإدارة" : "Admin access"}</h2>
+      <input className="auth-input" type="password" name="pin" inputMode="numeric" required autoFocus placeholder={ar ? "رمز الدخول" : "Admin PIN"} />
+      {error && <p role="alert">{error}</p>}
+      <button className="primary-btn">{ar ? "دخول" : "Unlock"}</button>
+    </form>
+  </main></Language.Provider>;
+  if (menuError) return <SplashScreen ar={ar} onRetry={() => setMenuRetry((attempt) => attempt + 1)} />;
   if (menuLoading) return <LoadingCards />;
-  return isAdmin ? (
+  return <Language.Provider value={lang}>{isAdmin ? (
     <AdminApp {...{ lang, setLang, dark, setDark, menuItems }} />
   ) : (
-    <CustomerApp {...{ lang, setLang, dark, setDark, menuItems }} />
-  );
+    <CustomerApp table={table!} {...{ lang, setLang, dark, setDark, menuItems }} />
+  )}</Language.Provider>;
 }
 
 function LoadingCards() {
@@ -106,16 +182,16 @@ function LoadingCards() {
   );
 }
 
-function SplashScreen({ onRetry }: { onRetry?: () => void }) {
+function SplashScreen({ ar, onRetry }: { ar: boolean; onRetry?: () => void }) {
   return (
-    <main className="splash-screen" aria-live="polite">
-      <div className="splash-mark">C</div>
+    <main className={onRetry ? "splash-screen splash-error" : "splash-screen"} aria-live="polite">
+      <LogoMark className="splash-mark" />
       <p className="splash-brand">Celia</p>
-      <p className="splash-tagline">A smarter dining experience</p>
-      {onRetry && <p className="splash-tagline">The menu couldn’t be loaded. Please try again.</p>}
-      <span className="splash-loader" />
-      {onRetry && <button className="primary-btn" onClick={onRetry}>Try again</button>}
-      <small>Preparing your dining experience…</small>
+      <p className="splash-tagline">{ar ? "تجربة طعام أذكى" : "A smarter dining experience"}</p>
+      {onRetry && <p className="splash-tagline">{ar ? "تعذّر فتح صفحة المطعم" : "Could not open the restaurant."}</p>}
+      {!onRetry && <span className="splash-loader" />}
+      {onRetry && <button className="primary-btn" onClick={onRetry}>{ar ? "أعد المحاولة" : "Try again"}</button>}
+      {!onRetry && <small>{ar ? "جارٍ تحميل المساعد الذكي…" : "Loading your dining assistant…"}</small>}
     </main>
   );
 }

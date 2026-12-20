@@ -2,6 +2,9 @@
 
 import hashlib
 import re
+import secrets
+from threading import Lock
+from time import monotonic
 from datetime import date
 
 from fastapi import APIRouter, HTTPException
@@ -23,7 +26,16 @@ class CustomerCredentials(BaseModel):
     birth_date: date
 
 
+class SessionRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=128)
+
+
+_sessions: dict[str, tuple[str, float]] = {}
+_lock = Lock()
+
+
 class CustomerResponse(BaseModel):
+    token: str
     id: str
     name: str
     phone: str
@@ -41,7 +53,36 @@ def _birth_date_hash(value: date) -> str:
 
 
 def _response(row: dict[str, object]) -> CustomerResponse:
-    return CustomerResponse(id=str(row["id"]), name=str(row["name"]), phone=str(row["phone"]))
+    token = secrets.token_urlsafe(32)
+    now = monotonic()
+    with _lock:
+        for key, (_, expiry) in list(_sessions.items()):
+            if expiry <= now:
+                del _sessions[key]
+        _sessions[token] = (str(row["id"]), now + 8 * 3600)
+    return CustomerResponse(token=token, id=str(row["id"]), name=str(row["name"]), phone=str(row["phone"]))
+
+
+@router.post("/session", response_model=CustomerResponse | None)
+def restore_session(payload: SessionRequest) -> CustomerResponse | None:
+    with _lock:
+        session = _sessions.get(payload.token)
+        if not session or session[1] <= monotonic():
+            _sessions.pop(payload.token, None)
+            return None
+    rows = (create_supabase_client().table("customer_profiles")
+            .select("id,name,phone").eq("id", session[0]).limit(1).execute().data)
+    if not rows:
+        signout(payload)
+        return None
+    row = rows[0]
+    return CustomerResponse(token=payload.token, id=str(row["id"]), name=row["name"], phone=row["phone"])
+
+
+@router.post("/signout", status_code=204)
+def signout(payload: SessionRequest) -> None:
+    with _lock:
+        _sessions.pop(payload.token, None)
 
 
 @router.post("/signup", response_model=CustomerResponse, status_code=201)

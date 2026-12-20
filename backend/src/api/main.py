@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from src.api.routers.tables import router as tables_router
 from src.api.routers.chat import router as chat_router
 from src.api.routers.menu import router as menu_router
 from src.api.routers.orders import router as orders_router
@@ -15,10 +16,15 @@ from src.services.supabase.embeddings import warm_up_model
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(application: FastAPI):
     """Load the embedding model before the API accepts its first request."""
+    application.state.model_ready = False
     warm_up_model()
-    yield
+    application.state.model_ready = True
+    try:
+        yield
+    finally:
+        application.state.model_ready = False
 
 
 app = FastAPI(title="Celia API", version="1.0.0", lifespan=lifespan)
@@ -34,6 +40,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(tables_router, prefix="/api")
 app.include_router(chat_router, prefix="/api")
 app.include_router(menu_router, prefix="/api")
 app.include_router(orders_router, prefix="/api")
@@ -42,5 +49,6 @@ app.include_router(customers_router, prefix="/api")
 
 
 @app.get("/health", tags=["system"])
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health() -> dict[str, str | bool]:
+    ready = getattr(app.state, "model_ready", False)
+    return {"status": "ok" if ready else "starting", "model_ready": ready}
