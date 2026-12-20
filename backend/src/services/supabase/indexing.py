@@ -8,7 +8,6 @@ from typing import Any
 from src.dtos.food import FoodDTO
 from src.config.settings import settings
 from src.services.supabase.client import create_supabase_client
-from src.services.supabase.embeddings import embed_documents
 
 logger = logging.getLogger(__name__)
 _FOOD_COLUMNS = (
@@ -62,6 +61,8 @@ def sync_foods_to_supabase(foods: Sequence[FoodDTO]) -> int:
         if food.id not in existing_by_id
         or not _same_food(food, existing_by_id[food.id])
     ]
+
+    from src.services.supabase.embeddings import embed_documents
 
     embeddings = embed_documents(changed)
     rows: list[dict[str, Any]] = []

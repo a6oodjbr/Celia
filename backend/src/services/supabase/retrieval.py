@@ -5,7 +5,6 @@ import re
 from src.config.settings import settings
 from src.dtos.retrieval import MenuRetrievalResult
 from src.services.supabase.client import create_supabase_client
-from src.services.supabase.embeddings import embed_query
 
 
 _FILTER_KEYS = {
@@ -344,6 +343,8 @@ def retrieve_menu(
         if candidate_count is None
         else candidate_count
     )
+    from src.services.supabase.embeddings import embed_query
+
     common_params = {
         "query_embedding": embed_query(query),
         "match_threshold": threshold,

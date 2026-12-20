@@ -1,22 +1,23 @@
-"""Supabase services grouped by responsibility."""
+"""Supabase services grouped by responsibility, loaded on demand."""
 
-from src.services.supabase.client import (
-    check_supabase_connection,
-    create_supabase_client,
-    is_supabase_configured,
-)
-from src.services.supabase.indexing import (
-    sync_foods_to_supabase,
-)
-from src.services.supabase.retrieval import retrieve_menu
-from src.services.supabase.orders import save_order
-from src.services.supabase.conversations import save_conversation
+from importlib import import_module
 
-__all__ = [
-    "check_supabase_connection",
-    "create_supabase_client",
-    "is_supabase_configured",
-    "retrieve_menu",
-    "sync_foods_to_supabase",
-    "save_order",
-]
+_EXPORTS = {
+    "check_supabase_connection": ("src.services.supabase.client", "check_supabase_connection"),
+    "create_supabase_client": ("src.services.supabase.client", "create_supabase_client"),
+    "is_supabase_configured": ("src.services.supabase.client", "is_supabase_configured"),
+    "sync_foods_to_supabase": ("src.services.supabase.indexing", "sync_foods_to_supabase"),
+    "retrieve_menu": ("src.services.supabase.retrieval", "retrieve_menu"),
+    "save_order": ("src.services.supabase.orders", "save_order"),
+    "save_conversation": ("src.services.supabase.conversations", "save_conversation"),
+}
+
+__all__ = list(_EXPORTS)
+
+
+def __getattr__(name: str):
+    try:
+        module_name, attribute = _EXPORTS[name]
+    except KeyError as exc:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}") from exc
+    return getattr(import_module(module_name), attribute)
