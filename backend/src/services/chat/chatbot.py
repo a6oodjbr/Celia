@@ -895,18 +895,18 @@ class Chatbot:
     # ------------------------------------------------------------------ #
     @staticmethod
     def _answer_fallback(query: str) -> str:
-        arabic_characters = sum("؀" <= character <= "ۿ" for character in query)
+        arabic_characters = sum("Ø€" <= character <= "Û¿" for character in query)
         latin_characters = sum(
             character.isascii() and character.isalpha() for character in query
         )
         if arabic_characters > latin_characters:
-            return "عذرًا، أواجه مشكلة بسيطة في التحقق من القائمة الآن. هل يمكنك المحاولة مرة أخرى بعد قليل؟"
-        return "I’m sorry, I’m having a little trouble checking the menu right now. Could you please ask me again in a moment?"
+            return "\u0639\u0630\u0631\u064b\u0627\u060c \u0623\u0648\u0627\u062c\u0647 \u0645\u0634\u0643\u0644\u0629 \u0628\u0633\u064a\u0637\u0629 \u0641\u064a \u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0622\u0646. \u0647\u0644 \u064a\u0645\u0643\u0646\u0643 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649 \u0628\u0639\u062f \u0642\u0644\u064a\u0644\u061f"
+        return "Iâ€™m sorry, Iâ€™m having a little trouble checking the menu right now. Could you please ask me again in a moment?"
 
     @staticmethod
     def _recommendation_answer(query: str, context_note: str) -> str:
         """Keep recommendation text concise because items are rendered as cards."""
-        arabic_characters = sum("Ø€" <= character <= "Û¿" for character in query)
+        arabic_characters = sum("Ã˜â‚¬" <= character <= "Ã›Â¿" for character in query)
         latin_characters = sum(
             character.isascii() and character.isalpha() for character in query
         )
@@ -1158,7 +1158,7 @@ class Chatbot:
     @staticmethod
     def _order_confirmation(items: list[OrderItem], query: str) -> str:
         summary = "; ".join(
-            f"{item['quantity']} × {item['name']}"
+            f"{item['quantity']} Ã— {item['name']}"
             + (
                 f" ({', '.join(item['customizations'])})"
                 if item["customizations"]
@@ -1166,12 +1166,12 @@ class Chatbot:
             )
             for item in items
         )
-        arabic_characters = sum("؀" <= character <= "ۿ" for character in query)
+        arabic_characters = sum("Ø€" <= character <= "Û¿" for character in query)
         latin_characters = sum(
             character.isascii() and character.isalpha() for character in query
         )
         if arabic_characters > latin_characters:
-            return f"تم تأكيد طلبك: {summary}."
+            return f"ØªÙ… ØªØ£ÙƒÙŠØ¯ Ø·Ù„Ø¨Ùƒ: {summary}."
         return f"Your order is confirmed: {summary}."
 
     def chat(self, query: str) -> str:
