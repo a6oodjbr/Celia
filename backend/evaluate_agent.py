@@ -26,7 +26,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 DATA_DIR = BACKEND_DIR / "data" / "celia_evaluation"
 DEFAULT_CASES = DATA_DIR / "groundtruth" / "evaluation_groundtruth.json"
-DEFAULT_OUTPUT_DIR = DATA_DIR / "runs" 
+DEFAULT_OUTPUT_DIR = DATA_DIR / "runs"
 
 
 def _json_default(value: Any) -> str:
@@ -260,7 +260,7 @@ def _write_results(path: Path, payload: dict[str, Any]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES, help="Ground-truth JSON path")
-    parser.add_argument("--output", type=Path, help="Output JSON path; defaults to a timestamped file in data/celia_evaluation/results")
+    parser.add_argument("--output", type=Path, help="Output JSON path; defaults to a timestamped file in data/celia_evaluation/runs")
     parser.add_argument("--case-id", action="append", help="Run only this case ID; may be repeated")
     parser.add_argument("--limit", type=int, help="Run only the first N selected cases")
     args = parser.parse_args()

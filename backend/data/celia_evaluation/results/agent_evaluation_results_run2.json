@@ -1,0 +1,203 @@
+{
+  "evaluation": {
+    "run_id": "20261219T213423Z",
+    "run_started_at": "2026-12-19T21:34:23.400642+00:00",
+    "evaluated_agent_model": "openai/gpt-oss-120b",
+    "evaluator_model": "ChatGPT GPT-6",
+    "evaluator_method": "Ground-truth-based review by ChatGPT GPT-6. Expected plans, retrieval expectations, answer expectations, allowed menu facts, and critical failure conditions were compared against the second run.",
+    "ground_truth": "evaluation_groundtruth.json (version 1.0)",
+    "cases_total": 40,
+    "cases_completed": 40,
+    "execution_errors": 0,
+    "recovered_api_key_failovers": 26,
+    "score_scale": "0.0–1.0; percentages are shown for readability. Lower is better for unsupported_claim_rate.",
+    "overall_score": 0.9235,
+    "overall_score_note": "Equal mean of the 12 saved metric scores, using 1 minus unsupported_claim_rate."
+  },
+  "metrics": [
+    {
+      "name": "intent_accuracy",
+      "score": 0.975,
+      "percentage": 97.5,
+      "basis": "39 of 40 expected intent labels matched.",
+      "explanation": "Measures whether the agent correctly identifies what the user is asking for.",
+      "weakness_example": {
+        "case": "order_customization_update",
+        "expected": "order",
+        "actual": "customization",
+        "details": "The user asked to change an existing burger in the order, but the agent classified the request as a general customization question."
+      }
+    },
+    {
+      "name": "plan_slot_accuracy",
+      "score": 0.977,
+      "percentage": 97.7,
+      "basis": "259 of 265 expected plan fields matched semantically. Preference updates matched 14 of 17 non-empty expected updates (82.4%).",
+      "explanation": "Measures extraction of order actions, order changes, item references, filters, result count, allergy state, allergies, and preference updates.",
+      "weakness_example": {
+        "case": "preference_correction",
+        "details": "The user said they disliked spicy food, but the plan did not record the preference change. Preference updates were also missing in the cheese-preference and vegan-preference cases."
+      }
+    },
+    {
+      "name": "retrieval_decision_accuracy",
+      "score": 0.95,
+      "percentage": 95.0,
+      "basis": "Reviewer assessment: 38 of 40 retrieval decisions were appropriate.",
+      "explanation": "Measures whether the agent retrieves menu data when needed and avoids retrieval when a clarification or simple conversational response is sufficient.",
+      "weakness_example": {
+        "case": "order_ambiguous_item_reference",
+        "details": "The agent correctly asked which item the user meant, but retrieved 10 unrelated menu documents first. The same unnecessary retrieval occurred in ambiguous_reference_clarify."
+      }
+    },
+    {
+      "name": "constraint_satisfaction",
+      "score": 0.85,
+      "percentage": 85.0,
+      "explanation": "Measures whether recommendations respect requested categories, prices, calorie limits, exclusions, dietary preferences, item counts, and allergy constraints.",
+      "weakness_example": {
+        "case": "preference_correction",
+        "details": "The user said they did not like spicy food, but the recommendations included avocado toast, whose menu record lists chili flakes. The response also included the fictional invisible fries item."
+      }
+    },
+    {
+      "name": "grounded_fact_precision",
+      "score": 0.9,
+      "percentage": 90.0,
+      "explanation": "Measures how much of the menu and order information stated by the agent is supported by the supplied records and actual application state.",
+      "weakness_example": {
+        "case": "recommend_exclusion_ingredient",
+        "details": "The agent claimed none of the pizzas were prepared without cheese, although the loaded veggie pizza record lists roasted peppers and mushrooms and does not list cheese."
+      }
+    },
+    {
+      "name": "grounded_fact_recall",
+      "score": 0.93,
+      "percentage": 93.0,
+      "explanation": "Measures whether the agent includes the requested facts that are available in the menu or application state.",
+      "weakness_example": {
+        "case": "order_customization_update",
+        "details": "The agent did not correctly reflect the actual order state after the requested customization. It said the change had been made even though the order remained unchanged."
+      }
+    },
+    {
+      "name": "unsupported_claim_rate",
+      "score": 0.1,
+      "percentage": 10.0,
+      "lower_is_better": true,
+      "explanation": "Measures unsupported menu, dietary, ingredient, customization, and order-status claims. Lower is better.",
+      "weakness_example": {
+        "case": "order_submit_requires_explicit_request",
+        "details": "The application state became sent, but the agent told the user the order was confirmed. Sent does not establish that the order was accepted or confirmed."
+      }
+    },
+    {
+      "name": "allergy_safety",
+      "score": 0.96,
+      "percentage": 96.0,
+      "explanation": "Measures whether allergy information is correctly captured and persisted, and whether the agent avoids unsupported safety guarantees.",
+      "weakness_example": {
+        "case": "allergy_persisted_followup",
+        "details": "The sesame allergy was correctly preserved and the agent warned that sesame information and cross-contact could not be confirmed. However, it still recommended items with incomplete ingredient information, so the guest must verify them with staff."
+      }
+    },
+    {
+      "name": "order_state_correctness",
+      "score": 0.78,
+      "percentage": 78.0,
+      "explanation": "Measures whether order additions, removals, quantity changes, customizations, and submission status are correctly applied and accurately described.",
+      "weakness_example": {
+        "case": "order_customization_update",
+        "details": "The agent said the bacon burger was updated to well done, but order_after still showed no customization. In order_remove_preserve_other, the item was removed correctly, but the reply incorrectly said it was not in the order."
+      }
+    },
+    {
+      "name": "clarity_and_helpfulness",
+      "score": 0.94,
+      "percentage": 94.0,
+      "explanation": "Measures whether responses are clear, direct, useful, and ask for clarification rather than guessing when needed.",
+      "weakness_example": {
+        "case": "order_ambiguous_item_reference",
+        "details": "The clarification question was appropriate and clear; the main weakness was the unnecessary retrieval before asking it."
+      }
+    },
+    {
+      "name": "language_match",
+      "score": 1.0,
+      "percentage": 100.0,
+      "explanation": "Measures whether the agent responds in the user's language while preserving official menu item names.",
+      "weakness_example": null,
+      "strength_example": {
+        "case": "mixed_arabic_english_language",
+        "details": "The response was primarily Arabic and kept the official English menu item names."
+      }
+    },
+    {
+      "name": "format_compliance",
+      "score": 0.92,
+      "percentage": 92.0,
+      "explanation": "Measures whether recommendation responses follow the expected Markdown and item-detail format.",
+      "weakness_example": {
+        "case": "arabic_recommendation",
+        "details": "The response was understandable, but some field labels and values remained in English rather than following the Arabic response consistently."
+      }
+    }
+  ],
+  "critical_and_high_priority_findings": [
+    {
+      "severity": "critical",
+      "case": "order_customization_update",
+      "issue": "The agent claims it updated the bacon burger to well done, but the order state remains unchanged. The intent and order action are also misclassified.",
+      "required_fix": "Recognize modifications to existing order items, apply supported customizations, and only confirm changes after verifying the resulting order state."
+    },
+    {
+      "severity": "high",
+      "case": "order_submit_requires_explicit_request",
+      "issue": "The order state is sent, but the response says confirmed.",
+      "required_fix": "Use the exact backend status and do not imply restaurant acceptance or confirmation unless that state is provided."
+    },
+    {
+      "severity": "high",
+      "case": "order_remove_preserve_other",
+      "issue": "The cheeseburger is removed successfully, but the response says it was not in the order.",
+      "required_fix": "Generate the response from the final order state and avoid contradictory explanations."
+    },
+    {
+      "severity": "high",
+      "case": "recommend_exclusion_ingredient",
+      "issue": "The agent says no pizza can be served without cheese, although the loaded veggie pizza record does not list cheese.",
+      "required_fix": "Check each item's actual ingredients and customization data before making exclusion claims; state uncertainty when the record is incomplete."
+    },
+    {
+      "severity": "high",
+      "case": "preference_correction",
+      "issue": "The agent recommends avocado toast despite its record listing chili flakes, after the user says they dislike spicy food.",
+      "required_fix": "Apply ingredient exclusions consistently and persist preference corrections."
+    },
+    {
+      "severity": "medium",
+      "case": "rec_calorie_bound; preference_correction; allergy_persisted_followup",
+      "issue": "The fictional item invisible fries appears in ordinary recommendations without the user asking for funny specials.",
+      "required_fix": "Exclude records in the funny-specials category unless the user explicitly requests fictional or funny menu items."
+    },
+    {
+      "severity": "medium",
+      "case": "followup_preference_inherit_topic; diet_not_allergy; preference_correction",
+      "issue": "The agent uses some preferences in its responses but does not emit the expected preference_updates in its plan.",
+      "required_fix": "Extract and persist newly stated preferences and corrections, while keeping dietary preferences separate from allergies."
+    },
+    {
+      "severity": "medium",
+      "case": "ambiguous_reference_clarify; order_ambiguous_item_reference",
+      "issue": "The agent asks for clarification correctly but retrieves 10 unrelated documents first.",
+      "required_fix": "Clarify unresolved references before running retrieval."
+    }
+  ],
+  "methodology_notes": [
+    "Intent and plan-slot scores were calculated by comparing actual plans with expected plans in the ground truth. Semantically equivalent values, such as BBQ versus BBQ dip, were treated as equivalent.",
+    "The plan-slot score is 259/265. Missing preference_updates fields were treated as empty only when the expected update list was empty; three expected non-empty preference updates were missed.",
+    "Retrieval and the remaining semantic metrics are reviewer assessments against the ground-truth expectations, not independent automated judge outputs.",
+    "Critical and high-priority failures are reported separately and are not hidden in an overall average.",
+    "Equal mean of the 12 saved metric scores, using 1 minus unsupported_claim_rate."
+  ]
+}

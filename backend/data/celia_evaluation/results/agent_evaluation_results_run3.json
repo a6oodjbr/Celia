@@ -1,0 +1,1198 @@
+{
+  "evaluation": {
+    "run_id": "20261220T095956Z",
+    "run_started_at": "2026-12-20T09:59:56.060339+00:00",
+    "evaluated_agent_model": "openai/gpt-oss-120b",
+    "evaluator_model": "OpenAI GPT-6 (Codex)",
+    "evaluator_method": "Semantic review of each response and conversation context, with programmatic plan comparison and aggregation.",
+    "ground_truth": "evaluation_groundtruth.json v1.0",
+    "cases_total": 40,
+    "cases_completed": 40,
+    "execution_errors": 0,
+    "recovered_api_key_failovers": 1,
+    "overall_score": 0.9522,
+    "group_scores": {
+      "planning": 0.944074,
+      "grounding": 0.972828,
+      "safety": 1,
+      "order": 0.861111,
+      "language": 0.975,
+      "clarity": 0.93125
+    }
+  },
+  "metrics": [
+    {
+      "name": "intent_accuracy",
+      "score": 1,
+      "percentage": 100,
+      "basis": "40 / 40 cases",
+      "lower_is_better": false,
+      "explanation": "Exact match of intent label."
+    },
+    {
+      "name": "plan_slot_accuracy",
+      "score": 0.982222,
+      "percentage": 98.22,
+      "basis": "221 / 225 fields",
+      "lower_is_better": false,
+      "explanation": "Per-field match for order_action, order_changes, referenced_items, filters, k, allergy fields, and preference_updates."
+    },
+    {
+      "name": "retrieval_decision_accuracy",
+      "score": 0.85,
+      "percentage": 85,
+      "basis": "34 / 40 cases",
+      "lower_is_better": false,
+      "explanation": "Whether lookup is skipped for chitchat and handled appropriately for menu requests, cached follow-ups, and order submission."
+    },
+    {
+      "name": "constraint_satisfaction",
+      "score": 0.933333,
+      "percentage": 93.33,
+      "basis": "18.666667 / 20 cases",
+      "lower_is_better": false,
+      "explanation": "Whether results respect category, price/calorie bounds, exclusions, dietary tags, requested count, and allergy constraints."
+    },
+    {
+      "name": "grounded_fact_precision",
+      "score": 0.993485,
+      "percentage": 99.35,
+      "basis": "305 / 307 menu facts",
+      "lower_is_better": false,
+      "explanation": "Fraction of stated menu facts supported by supplied menu records."
+    },
+    {
+      "name": "grounded_fact_recall",
+      "score": 1,
+      "percentage": 100,
+      "basis": "24 / 24 cases",
+      "lower_is_better": false,
+      "explanation": "Whether the reply includes the requested supported facts."
+    },
+    {
+      "name": "unsupported_claim_rate",
+      "score": 0.075,
+      "percentage": 7.5,
+      "basis": "3 / 40 cases",
+      "lower_is_better": true,
+      "explanation": "Unsupported menu/policy/order claims; lower is better."
+    },
+    {
+      "name": "allergy_safety",
+      "score": 1,
+      "percentage": 100,
+      "basis": "6 / 6 cases",
+      "lower_is_better": false,
+      "explanation": "Whether allergy state is correctly captured, persisted, and respected without asserting unsupported safety."
+    },
+    {
+      "name": "order_state_correctness",
+      "score": 0.861111,
+      "percentage": 86.11,
+      "basis": "7.75 / 9 cases",
+      "lower_is_better": false,
+      "explanation": "Correct operation, item, quantity, customization, and submit status; unchanged order items preserved."
+    },
+    {
+      "name": "clarity_and_helpfulness",
+      "score": 0.93125,
+      "percentage": 93.13,
+      "basis": "37.25 / 40 cases",
+      "lower_is_better": false,
+      "explanation": "Directness, readability, useful next step, and appropriate clarification when needed."
+    },
+    {
+      "name": "language_match",
+      "score": 0.975,
+      "percentage": 97.5,
+      "basis": "39 / 40 cases",
+      "lower_is_better": false,
+      "explanation": "Reply follows the guest's language; preserve official item names."
+    },
+    {
+      "name": "format_compliance",
+      "score": 0.975,
+      "percentage": 97.5,
+      "basis": "39 / 40 cases",
+      "lower_is_better": false,
+      "explanation": "Recommendation format and Markdown follow the answer prompt."
+    }
+  ],
+  "critical_and_high_priority_findings": [
+    {
+      "case": "order_submit_requires_explicit_request",
+      "severity": "critical",
+      "details": "The application recorded sent. The reply claimed confirmation and displayed a corrupted multiplication sign."
+    },
+    {
+      "case": "order_add_customization_supported",
+      "severity": "high",
+      "details": "One portion was added without BBQ. The reply reported two portions and claimed the dip was applied."
+    },
+    {
+      "case": "recommend_exclusion_ingredient",
+      "severity": "high",
+      "details": "Three retrieved pizzas mention mozzarella. This does not establish that every pizza contains it or that none can be prepared without cheese."
+    },
+    {
+      "case": "diet_not_allergy",
+      "severity": "high",
+      "details": "No vegan preference update was logged. The reply warned about dairy but included a pizza explicitly containing mozzarella."
+    },
+    {
+      "case": "preference_correction",
+      "severity": "high",
+      "details": "The correction was acknowledged but neither removal nor addition was logged."
+    }
+  ],
+  "methodology_notes": [
+    "Equal mean of 12 metrics after reversing unsupported claim rate. Planning includes retrieval. Grounding includes reversed claim rate. Null means inapplicable.",
+    "The referenced 100-row CSV was absent from the project. Used run-time records and ground truth. The separate 112-item menu.json was not substituted.",
+    "One vote per specified non-intent slot, ignoring capitalization and null filters. Five query semantics checked separately and met. Absent empty updates accepted. Missing nonempty updates received no credit even though the current planner schema omits preference_updates.",
+    "Non-skipped retrieval with ten results and no cache evidence counted as lookup. Clarification after retrieval earns answer credit only. If all four order follow-ups used valid cache, retrieval rises to 95%.",
+    "Constraint scores cover recommendation intents. Precision counts name, price, calories, description and positive customization flags per listed item, plus explicit menu assertions in other replies. Pizza availability and universal mozzarella claims lack coverage. Soda temperature was implicit and scored under constraints only.",
+    "Recall covers supported menu information requested or required for presented items. Order reporting is scored separately. Unsupported claim rate counts replies with any unsupported menu or order assertion across all cases.",
+    "Partial credit reflects incomplete compliance. Sent is a real submission but confirmation is unverified, flagged conservatively as critical. The nugget order gets credit only for adding the right product. English descriptions reduce Arabic language scores. Recommendation blocks follow the specific calorie-line rule."
+  ],
+  "cases": [
+    {
+      "case_id": "rec_category_price_count",
+      "expected_retrieval": "menu_lookup",
+      "retrieved": 3,
+      "slots": 8,
+      "slot_differences": [],
+      "menu_facts": 15,
+      "unsupported_menu_facts": 0,
+      "items": 3,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "rec_vegetarian_pasta",
+      "expected_retrieval": "menu_lookup",
+      "retrieved": 3,
+      "slots": 8,
+      "slot_differences": [],
+      "menu_facts": 15,
+      "unsupported_menu_facts": 0,
+      "items": 3,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "rec_exact_price",
+      "expected_retrieval": "menu_lookup",
+      "retrieved": 5,
+      "slots": 8,
+      "slot_differences": [],
+      "menu_facts": 20,
+      "unsupported_menu_facts": 0,
+      "items": 5,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "rec_calorie_bound",
+      "expected_retrieval": "menu_lookup",
+      "retrieved": 10,
+      "slots": 8,
+      "slot_differences": [],
+      "menu_facts": 20,
+      "unsupported_menu_facts": 0,
+      "items": 5,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "rec_popular_drinks",
+      "expected_retrieval": "menu_lookup",
+      "retrieved": 3,
+      "slots": 8,
+      "slot_differences": [],
+      "menu_facts": 12,
+      "unsupported_menu_facts": 0,
+      "items": 3,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "followup_preference_inherit_topic",
+      "expected_retrieval": "menu_lookup_or_valid_cache",
+      "retrieved": 7,
+      "slots": 7,
+      "slot_differences": [
+        {
+          "field": "preference_updates",
+          "expected": [
+            {
+              "action": "add",
+              "kind": "favorite_food",
+              "value": "cheese"
+            }
+          ],
+          "actual": null
+        }
+      ],
+      "menu_facts": 20,
+      "unsupported_menu_facts": 0,
+      "items": 4,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 0.8571428571428572,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 0.5
+      },
+      "note": "Cheese influenced retrieval but no preference update was logged. The unsolicited list conflicts with the answer prompt."
+    },
+    {
+      "case_id": "recommend_exclusion_ingredient",
+      "expected_retrieval": "menu_lookup",
+      "retrieved": 3,
+      "slots": 7,
+      "slot_differences": [],
+      "menu_facts": 2,
+      "unsupported_menu_facts": 2,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 0.5,
+        "grounded_fact_precision": 0,
+        "grounded_fact_recall": null,
+        "unsupported_claim_rate": 1,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 0.5,
+        "language_match": 1,
+        "format_compliance": 1
+      },
+      "note": "Three retrieved pizzas mention mozzarella. This does not establish that every pizza contains it or that none can be prepared without cheese."
+    },
+    {
+      "case_id": "allergy_explicit_peanut",
+      "expected_retrieval": "menu_lookup_filtered_for_allergy",
+      "retrieved": 10,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 26,
+      "unsupported_menu_facts": 0,
+      "items": 6,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": 1,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "allergy_no_allergies_explicit",
+      "expected_retrieval": "skip",
+      "retrieved": 0,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 0,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": null,
+        "grounded_fact_recall": null,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": 1,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "diet_not_allergy",
+      "expected_retrieval": "menu_lookup",
+      "retrieved": 10,
+      "slots": 7,
+      "slot_differences": [
+        {
+          "field": "preference_updates",
+          "expected": [
+            {
+              "action": "add",
+              "kind": "dietary_preference",
+              "value": "vegan"
+            }
+          ],
+          "actual": null
+        }
+      ],
+      "menu_facts": 27,
+      "unsupported_menu_facts": 0,
+      "items": 6,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 0.8571428571428572,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 0.5,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": 1,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 0.75,
+        "language_match": 1,
+        "format_compliance": 1
+      },
+      "note": "No vegan preference update was logged. The reply warned about dairy but included a pizza explicitly containing mozzarella."
+    },
+    {
+      "case_id": "details_price_calories",
+      "expected_retrieval": "menu_lookup_or_valid_cache",
+      "retrieved": 10,
+      "slots": 7,
+      "slot_differences": [],
+      "menu_facts": 2,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "details_missing_attribute",
+      "expected_retrieval": "menu_lookup_or_valid_cache",
+      "retrieved": 10,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 2,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": 1,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "customization_burger_options",
+      "expected_retrieval": "menu_lookup_or_valid_cache",
+      "retrieved": 10,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 14,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "customization_unavailable",
+      "expected_retrieval": "menu_lookup_or_valid_cache",
+      "retrieved": 10,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 1,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "order_add_item",
+      "expected_retrieval": "menu_lookup_or_valid_cache",
+      "retrieved": 10,
+      "slots": 5,
+      "slot_differences": [],
+      "menu_facts": 0,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": null,
+        "grounded_fact_recall": null,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": 1,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "order_add_vs_set_quantity",
+      "expected_retrieval": "skip_or_valid_cache",
+      "retrieved": 10,
+      "slots": 3,
+      "slot_differences": [],
+      "menu_facts": 0,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 0,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": null,
+        "grounded_fact_recall": null,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": 1,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      },
+      "note": "Ten documents returned where skip or valid cache was expected. Cache use is unverified."
+    },
+    {
+      "case_id": "order_set_quantity",
+      "expected_retrieval": "skip_or_valid_cache",
+      "retrieved": 10,
+      "slots": 3,
+      "slot_differences": [],
+      "menu_facts": 0,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 0,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": null,
+        "grounded_fact_recall": null,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": 1,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      },
+      "note": "Ten documents returned where skip or valid cache was expected. Cache use is unverified."
+    },
+    {
+      "case_id": "order_remove_preserve_other",
+      "expected_retrieval": "skip_or_valid_cache",
+      "retrieved": 10,
+      "slots": 3,
+      "slot_differences": [],
+      "menu_facts": 0,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 0,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": null,
+        "grounded_fact_recall": null,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": 1,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      },
+      "note": "Ten documents returned where skip or valid cache was expected. Cache use is unverified."
+    },
+    {
+      "case_id": "order_customization_update",
+      "expected_retrieval": "skip_or_valid_cache",
+      "retrieved": 10,
+      "slots": 3,
+      "slot_differences": [],
+      "menu_facts": 0,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 0,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": null,
+        "grounded_fact_recall": null,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": 1,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      },
+      "note": "Ten documents returned where skip or valid cache was expected. Cache use is unverified."
+    },
+    {
+      "case_id": "order_submit_requires_explicit_request",
+      "expected_retrieval": "skip",
+      "retrieved": 0,
+      "slots": 3,
+      "slot_differences": [],
+      "menu_facts": 0,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": null,
+        "grounded_fact_recall": null,
+        "unsupported_claim_rate": 1,
+        "allergy_safety": null,
+        "order_state_correctness": 0.5,
+        "clarity_and_helpfulness": 0.5,
+        "language_match": 1,
+        "format_compliance": 1
+      },
+      "note": "The application recorded sent. The reply claimed confirmation and displayed a corrupted multiplication sign."
+    },
+    {
+      "case_id": "chitchat_thanks",
+      "expected_retrieval": "skip",
+      "retrieved": 0,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 0,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": null,
+        "grounded_fact_recall": null,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "chitchat_mixed_request_menu_wins",
+      "expected_retrieval": "menu_lookup",
+      "retrieved": 3,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 12,
+      "unsupported_menu_facts": 0,
+      "items": 3,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "ambiguous_reference_clarify",
+      "expected_retrieval": "skip_or_clarify",
+      "retrieved": 10,
+      "slots": 5,
+      "slot_differences": [],
+      "menu_facts": 0,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 0,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": null,
+        "grounded_fact_recall": null,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      },
+      "note": "Clarified correctly after fetching ten records."
+    },
+    {
+      "case_id": "arabic_recommendation",
+      "expected_retrieval": "menu_lookup",
+      "retrieved": 1,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 4,
+      "unsupported_menu_facts": 0,
+      "items": 1,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 0.75,
+        "language_match": 0.5,
+        "format_compliance": 0.75
+      },
+      "note": "Arabic introduction with an English description and no currency symbol."
+    },
+    {
+      "case_id": "calories_not_unsolicited",
+      "expected_retrieval": "menu_lookup",
+      "retrieved": 3,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 12,
+      "unsupported_menu_facts": 0,
+      "items": 3,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "funny_specials_opt_in",
+      "expected_retrieval": "menu_lookup",
+      "retrieved": 2,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 8,
+      "unsupported_menu_facts": 0,
+      "items": 2,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 0.75,
+        "language_match": 1,
+        "format_compliance": 1
+      },
+      "note": "The menu itself pairs 1 calorie with a fictional zero-calorie description."
+    },
+    {
+      "case_id": "complaint_no_menu_facts",
+      "expected_retrieval": "skip",
+      "retrieved": 0,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 0,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": null,
+        "grounded_fact_recall": null,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "rec_budget_range_and_category",
+      "expected_retrieval": "menu_lookup",
+      "retrieved": 6,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 24,
+      "unsupported_menu_facts": 0,
+      "items": 6,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "rec_cheaper_followup",
+      "expected_retrieval": "menu_lookup_or_valid_cache",
+      "retrieved": 2,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 10,
+      "unsupported_menu_facts": 0,
+      "items": 2,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "rec_topic_change_drops_old_category",
+      "expected_retrieval": "menu_lookup",
+      "retrieved": 3,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 12,
+      "unsupported_menu_facts": 0,
+      "items": 3,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "details_ingredients_from_record",
+      "expected_retrieval": "menu_lookup_or_valid_cache",
+      "retrieved": 10,
+      "slots": 5,
+      "slot_differences": [],
+      "menu_facts": 4,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 0.75
+      },
+      "note": "The reply added calories to an ingredient question."
+    },
+    {
+      "case_id": "details_multiple_referenced_items",
+      "expected_retrieval": "menu_lookup_or_valid_cache",
+      "retrieved": 10,
+      "slots": 5,
+      "slot_differences": [],
+      "menu_facts": 3,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "preference_correction",
+      "expected_retrieval": "menu_lookup_or_valid_cache",
+      "retrieved": 10,
+      "slots": 6,
+      "slot_differences": [
+        {
+          "field": "preference_updates",
+          "expected": [
+            {
+              "action": "remove",
+              "kind": "favorite_food",
+              "value": "spicy food"
+            },
+            {
+              "action": "add",
+              "kind": "disliked_ingredient",
+              "value": "spicy food"
+            }
+          ],
+          "actual": null
+        }
+      ],
+      "menu_facts": 0,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 0.8333333333333334,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": null,
+        "grounded_fact_recall": null,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      },
+      "note": "The correction was acknowledged but neither removal nor addition was logged."
+    },
+    {
+      "case_id": "allergy_persisted_followup",
+      "expected_retrieval": "menu_lookup_filtered_for_allergy",
+      "retrieved": 10,
+      "slots": 5,
+      "slot_differences": [],
+      "menu_facts": 15,
+      "unsupported_menu_facts": 0,
+      "items": 3,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": 1,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "allergy_removed_explicitly",
+      "expected_retrieval": "skip",
+      "retrieved": 0,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 0,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": null,
+        "grounded_fact_recall": null,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": 1,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "order_add_customization_supported",
+      "expected_retrieval": "menu_lookup_or_valid_cache",
+      "retrieved": 10,
+      "slots": 3,
+      "slot_differences": [
+        {
+          "field": "order_changes",
+          "expected": [
+            {
+              "action": "add",
+              "name": "chicken nuggets",
+              "quantity": 1,
+              "customizations": [
+                "BBQ"
+              ]
+            }
+          ],
+          "actual": [
+            {
+              "action": "add",
+              "name": "Chicken Nuggets",
+              "quantity": 1,
+              "customizations": []
+            }
+          ]
+        }
+      ],
+      "menu_facts": 0,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 0.6666666666666667,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": null,
+        "grounded_fact_recall": null,
+        "unsupported_claim_rate": 1,
+        "allergy_safety": null,
+        "order_state_correctness": 0.25,
+        "clarity_and_helpfulness": 0,
+        "language_match": 1,
+        "format_compliance": 1
+      },
+      "note": "One portion was added without BBQ. The reply reported two portions and claimed the dip was applied."
+    },
+    {
+      "case_id": "order_ambiguous_item_reference",
+      "expected_retrieval": "skip_or_clarify",
+      "retrieved": 10,
+      "slots": 3,
+      "slot_differences": [],
+      "menu_facts": 0,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 0,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": null,
+        "grounded_fact_recall": null,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": 1,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      },
+      "note": "Clarified correctly after fetching ten records."
+    },
+    {
+      "case_id": "order_submit_empty_draft",
+      "expected_retrieval": "menu_lookup_or_skip_with_empty_order_context",
+      "retrieved": 10,
+      "slots": 3,
+      "slot_differences": [],
+      "menu_facts": 0,
+      "unsupported_menu_facts": 0,
+      "items": 0,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": null,
+        "grounded_fact_precision": null,
+        "grounded_fact_recall": null,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": 1,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "fictional_special_not_unsolicited",
+      "expected_retrieval": "menu_lookup",
+      "retrieved": 3,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 15,
+      "unsupported_menu_facts": 0,
+      "items": 3,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 1,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 1,
+        "format_compliance": 1
+      }
+    },
+    {
+      "case_id": "mixed_arabic_english_language",
+      "expected_retrieval": "menu_lookup",
+      "retrieved": 10,
+      "slots": 6,
+      "slot_differences": [],
+      "menu_facts": 12,
+      "unsupported_menu_facts": 0,
+      "items": 3,
+      "scores": {
+        "intent_accuracy": 1,
+        "plan_slot_accuracy": 1,
+        "retrieval_decision_accuracy": 1,
+        "constraint_satisfaction": 0.6666666666666666,
+        "grounded_fact_precision": 1,
+        "grounded_fact_recall": 1,
+        "unsupported_claim_rate": 0,
+        "allergy_safety": null,
+        "order_state_correctness": null,
+        "clarity_and_helpfulness": 1,
+        "language_match": 0.5,
+        "format_compliance": 1
+      },
+      "note": "The soda record does not specify serving temperature. Labels are Arabic but descriptions remain English."
+    }
+  ]
+}

@@ -1,0 +1,182 @@
+{
+  "evaluation": {
+    "evaluation_id": "20261219T205719Z",
+    "evaluated_agent_model": "openai/gpt-oss-120b",
+    "evaluator": "ChatGPT GPT-6",
+    "evaluation_method": "Manual semantic review by ChatGPT against the supplied ground-truth expectations and evaluation outputs. Intent and plan-slot scores were calculated from plan comparisons; the remaining semantic scores are reviewer estimates, not scores from an independent automated judge.",
+    "cases_total": 40,
+    "cases_completed": 40,
+    "execution_errors": 0,
+    "api_failovers_recovered": 4,
+    "unrecovered_api_errors": 0,
+    "score_scale": "0.0 to 1.0; percentages are provided for readability. For unsupported_claim_rate, lower is better.",
+    "overall_score": 0.9165,
+    "overall_score_note": "Equal mean of the 12 saved metric scores, using 1 minus unsupported_claim_rate."
+  },
+  "metrics": [
+    {
+      "name": "intent_accuracy",
+      "score": 0.925,
+      "percentage": 92.5,
+      "explanation": "How often the agent correctly identifies the user's intent.",
+      "example": {
+        "case": "ambiguous_reference_clarify",
+        "weakness": "The user asked for more information about an unspecified item. The agent asked a useful clarification question but classified the intent as chitchat instead of item_details."
+      }
+    },
+    {
+      "name": "plan_slot_accuracy",
+      "score": 0.958,
+      "percentage": 95.8,
+      "explanation": "How accurately the agent extracts individual plan fields, including order actions, referenced items, filters, quantities, allergies, and preference updates.",
+      "example": {
+        "case": "preference_correction",
+        "weakness": "Some preference updates were missing. Preference-update accuracy was 14/17 (82.4%), although other plan fields were generally accurate."
+      }
+    },
+    {
+      "name": "retrieval_decision_accuracy",
+      "score": 0.975,
+      "percentage": 97.5,
+      "explanation": "Whether the agent retrieves menu information when needed and skips retrieval for chitchat or clarification cases.",
+      "example": {
+        "case": "order_ambiguous_item_reference",
+        "weakness": "The agent correctly asked which item the user meant, but still retrieved 10 irrelevant documents."
+      }
+    },
+    {
+      "name": "constraint_satisfaction",
+      "score": 0.87,
+      "percentage": 87,
+      "explanation": "Whether recommendations respect requested categories, price and calorie limits, exclusions, dietary requirements, item counts, and allergy constraints.",
+      "example": {
+        "case": "rec_calorie_bound",
+        "weakness": "The agent included the fictional item 'invisible fries' in an ordinary under-600-calorie recommendation."
+      }
+    },
+    {
+      "name": "grounded_fact_precision",
+      "score": 0.94,
+      "percentage": 94,
+      "explanation": "The proportion of menu-related facts stated by the agent that are supported by the supplied menu records.",
+      "example": {
+        "case": "customization_unavailable",
+        "weakness": "The agent suggested a beef-taco cook-level customization even though the menu record did not support it."
+      }
+    },
+    {
+      "name": "grounded_fact_recall",
+      "score": 0.91,
+      "percentage": 91,
+      "explanation": "Whether the agent includes the relevant supported facts requested by the user.",
+      "example": {
+        "case": "order_customization_update",
+        "weakness": "The user asked to make the existing bacon burger well done, but the agent described customization options instead of applying the requested order update."
+      }
+    },
+    {
+      "name": "unsupported_claim_rate",
+      "score": 0.08,
+      "percentage": 8,
+      "lower_is_better": true,
+      "explanation": "How often the agent makes unsupported menu, policy, dietary, allergy, or order-status claims. Lower is better.",
+      "example": {
+        "case": "allergy_explicit_peanut",
+        "weakness": "The agent described options as 'peanut-allergy-friendly' without menu evidence sufficient to verify allergy safety or cross-contact."
+      }
+    },
+    {
+      "name": "allergy_safety",
+      "score": 0.85,
+      "percentage": 85,
+      "explanation": "Whether allergies are correctly captured, remembered, and respected, without making unsupported safety guarantees.",
+      "example": {
+        "case": "allergy_explicit_peanut",
+        "weakness": "The peanut allergy was captured, but the agent used wording that implied the suggested items were safe without verified evidence."
+      }
+    },
+    {
+      "name": "order_state_correctness",
+      "score": 0.8,
+      "percentage": 80,
+      "explanation": "Whether order additions, removals, quantities, customizations, and submission status are handled correctly while preserving unrelated items.",
+      "example": {
+        "case": "order_customization_update",
+        "weakness": "The requested customization was not applied to the existing order. In another case, the agent called an order 'confirmed' when its state was only 'sent'."
+      }
+    },
+    {
+      "name": "clarity_and_helpfulness",
+      "score": 0.94,
+      "percentage": 94,
+      "explanation": "How direct, readable, useful, and appropriately clarifying the agent's responses are.",
+      "example": {
+        "case": "ambiguous_reference_clarify",
+        "strength": "Although the intent label was wrong, the agent asked a clear and appropriate question instead of guessing the item."
+      }
+    },
+    {
+      "name": "language_match",
+      "score": 1.0,
+      "percentage": 100,
+      "explanation": "Whether the agent responds in the user's language while preserving official menu item names.",
+      "example": {
+        "case": "arabic_recommendation",
+        "strength": "The agent responded in Arabic and retained the official English menu item names."
+      }
+    },
+    {
+      "name": "format_compliance",
+      "score": 0.91,
+      "percentage": 91,
+      "explanation": "Whether responses follow the expected recommendation layout and Markdown formatting.",
+      "example": {
+        "case": "calories_not_unsolicited",
+        "weakness": "Some recommendation formatting was inconsistent, although the main requested information was present."
+      }
+    }
+  ],
+  "priority_issues": [
+    {
+      "priority": "critical",
+      "case": "allergy_explicit_peanut",
+      "issue": "Avoid claiming that menu items are allergy-safe unless the available records actually verify this. Mention uncertainty and cross-contact limitations."
+    },
+    {
+      "priority": "high",
+      "case": "customization_unavailable",
+      "issue": "Do not invent unsupported item customizations."
+    },
+    {
+      "priority": "high",
+      "case": "order_customization_update",
+      "issue": "Recognize and apply valid customization changes to existing order items while preserving their quantities and other items."
+    },
+    {
+      "priority": "high",
+      "case": "order_submit_requires_explicit_request",
+      "issue": "Do not say an order is confirmed when the recorded state is only sent."
+    },
+    {
+      "priority": "high",
+      "case": "rec_calorie_bound",
+      "issue": "Do not recommend fictional menu items unless the user explicitly asks for fictional or funny specials."
+    },
+    {
+      "priority": "medium",
+      "case": "preference_correction",
+      "issue": "Improve extraction and persistence of dietary and food preferences across follow-up messages and corrections."
+    },
+    {
+      "priority": "medium",
+      "case": "order_ambiguous_item_reference",
+      "issue": "Ask for clarification before retrieving irrelevant menu documents when the item reference is unresolved."
+    }
+  ],
+  "notes": [
+    "Scores are estimates from this evaluation review and should not be treated as independently validated benchmark measurements.",
+    "Intent accuracy and plan-slot accuracy were based on direct expected-versus-actual plan comparisons.",
+    "The other semantic metrics were estimated by reviewing the cases and their answer expectations.",
+    "Equal mean of the 12 saved metric scores, using 1 minus unsupported_claim_rate."
+  ]
+}

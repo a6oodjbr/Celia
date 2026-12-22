@@ -228,3 +228,15 @@ backend/test/*
 !backend/test/test_live_orders.py
 logs/
 data/
+
+# Track reviewed benchmarks and reports only. Keep live exports and run logs private.
+!backend/data/
+backend/data/*
+!backend/data/celia_evaluation/
+backend/data/celia_evaluation/*
+!backend/data/celia_evaluation/groundtruth/
+backend/data/celia_evaluation/groundtruth/*
+!backend/data/celia_evaluation/groundtruth/evaluation_groundtruth.json
+!backend/data/celia_evaluation/results/
+backend/data/celia_evaluation/results/*
+!backend/data/celia_evaluation/results/agent_evaluation_results_run[123].json
