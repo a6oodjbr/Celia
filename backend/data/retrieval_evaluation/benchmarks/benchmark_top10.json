@@ -1,0 +1,1341 @@
+{
+  "dataset": "menu_retrieval_sql_top10_balanced",
+  "schema_version": "2.0",
+  "menu_item_count": 112,
+  "query_count": 25,
+  "k_default": 10,
+  "description": "Benchmark for the current public.match_menu_items SQL function over the 112-item menu, built so that every query has exactly k=10 judged-relevant items. Because the number of relevant items equals k, Precision@10, Recall@10 and F1@10 can all reach 1.0 (the previous benchmark had fewer than 10 relevant items for most queries, which capped Precision@10 below 1). Retrieval uses cosine similarity only (pgvector <=> / vector_cosine_ops), with match_threshold=0.2 and match_count=10. Each query includes metadata filters supported by the SQL function. Filter JSON keys use the benchmark format and map to the corresponding filter_* SQL parameters. Tags use case-insensitive OR semantics: any one requested tag may match. Relevant items were derived from menu.json fields (category, tags, ingredients, price, calories, popular) and every relevant item satisfies its query's filters; the listed order is the judged ranking. Several queries state price, calorie or popularity constraints only in the query text (not in the filters) to exercise the reranker's constraint parsing. This dataset does not test BM25 or hybrid retrieval because the supplied SQL does not implement BM25.",
+  "retrieval": {
+    "method": "cosine_similarity",
+    "distance_operator": "vector_cosine_ops (<=>)",
+    "similarity_expression": "1 - (embedding <=> query_embedding)",
+    "match_threshold": 0.2,
+    "match_count": 10,
+    "ordering": "ascending cosine distance (equivalent to descending cosine similarity)",
+    "bm25_enabled": false
+  },
+  "sql_filter_parameters": [
+    "filter_category",
+    "filter_min_price",
+    "filter_max_price",
+    "filter_min_calories",
+    "filter_max_calories",
+    "filter_popular",
+    "filter_price_estimation_method",
+    "filter_tags"
+  ],
+  "queries": [
+    {
+      "query_id": "SEM01",
+      "query": "I want a filling breakfast that will keep me full until lunch.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "full-english-breakfast",
+          "rank": 1
+        },
+        {
+          "id": "american-breakfast",
+          "rank": 2
+        },
+        {
+          "id": "breakfast-burrito",
+          "rank": 3
+        },
+        {
+          "id": "bacon-and-eggs",
+          "rank": 4
+        },
+        {
+          "id": "breakfast-sandwich",
+          "rank": 5
+        },
+        {
+          "id": "breakfast-tacos",
+          "rank": 6
+        },
+        {
+          "id": "waffles",
+          "rank": 7
+        },
+        {
+          "id": "pancakes",
+          "rank": 8
+        },
+        {
+          "id": "french-toast",
+          "rank": 9
+        },
+        {
+          "id": "avocado-toast",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "tags": [
+          "breakfast"
+        ],
+        "min_calories": 520
+      }
+    },
+    {
+      "query_id": "SEM02",
+      "query": "A sweet, indulgent treat or dessert-style drink.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "chocolate-lava-cake",
+          "rank": 1
+        },
+        {
+          "id": "ice-cream-cup",
+          "rank": 2
+        },
+        {
+          "id": "strawberry-donut",
+          "rank": 3
+        },
+        {
+          "id": "mocha",
+          "rank": 4
+        },
+        {
+          "id": "caramel-macchiato",
+          "rank": 5
+        },
+        {
+          "id": "bubble-tea",
+          "rank": 6
+        },
+        {
+          "id": "french-toast",
+          "rank": 7
+        },
+        {
+          "id": "pancakes",
+          "rank": 8
+        },
+        {
+          "id": "waffles",
+          "rank": 9
+        },
+        {
+          "id": "strawberry-soda",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "max_price": 12
+      }
+    },
+    {
+      "query_id": "SEM03",
+      "query": "A light vegetarian meal with fresh vegetables.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "salad-you-almost-ordered",
+          "rank": 1
+        },
+        {
+          "id": "greek-salad",
+          "rank": 2
+        },
+        {
+          "id": "buddha-bowl",
+          "rank": 3
+        },
+        {
+          "id": "falafel-bowl",
+          "rank": 4
+        },
+        {
+          "id": "tofu-rice-bowl",
+          "rank": 5
+        },
+        {
+          "id": "falafel-wrap",
+          "rank": 6
+        },
+        {
+          "id": "vegetarian-tacos",
+          "rank": 7
+        },
+        {
+          "id": "avocado-toast",
+          "rank": 8
+        },
+        {
+          "id": "veggie-burger",
+          "rank": 9
+        },
+        {
+          "id": "veggie-burrito",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "tags": [
+          "vegetarian"
+        ]
+      }
+    },
+    {
+      "query_id": "SEM04",
+      "query": "A hearty, filling vegetarian dinner.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "mushroom-pasta",
+          "rank": 1
+        },
+        {
+          "id": "loaded-veggie-pizza",
+          "rank": 2
+        },
+        {
+          "id": "mushroom-pizza",
+          "rank": 3
+        },
+        {
+          "id": "margherita-pizza",
+          "rank": 4
+        },
+        {
+          "id": "cheese-pizza",
+          "rank": 5
+        },
+        {
+          "id": "pesto-pasta",
+          "rank": 6
+        },
+        {
+          "id": "penne-arrabbiata",
+          "rank": 7
+        },
+        {
+          "id": "bean-and-cheese-burrito",
+          "rank": 8
+        },
+        {
+          "id": "veggie-quesadilla",
+          "rank": 9
+        },
+        {
+          "id": "veggie-burrito",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "tags": [
+          "vegetarian"
+        ]
+      }
+    },
+    {
+      "query_id": "SEM05",
+      "query": "A pasta dish for dinner.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "spaghetti-bolognese",
+          "rank": 1
+        },
+        {
+          "id": "carbonara",
+          "rank": 2
+        },
+        {
+          "id": "chicken-alfredo",
+          "rank": 3
+        },
+        {
+          "id": "lasagna",
+          "rank": 4
+        },
+        {
+          "id": "mac-and-cheese",
+          "rank": 5
+        },
+        {
+          "id": "mushroom-pasta",
+          "rank": 6
+        },
+        {
+          "id": "pesto-pasta",
+          "rank": 7
+        },
+        {
+          "id": "penne-arrabbiata",
+          "rank": 8
+        },
+        {
+          "id": "shrimp-scampi-pasta",
+          "rank": 9
+        },
+        {
+          "id": "seafood-pasta",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "min_calories": 600
+      }
+    },
+    {
+      "query_id": "SEM06",
+      "query": "Seafood served with chips or fries.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "classic-fish-and-chips",
+          "rank": 1
+        },
+        {
+          "id": "cod-fish-and-chips",
+          "rank": 2
+        },
+        {
+          "id": "haddock-fish-and-chips",
+          "rank": 3
+        },
+        {
+          "id": "beer-battered-fish-and-chips",
+          "rank": 4
+        },
+        {
+          "id": "fish-goujons-and-chips",
+          "rank": 5
+        },
+        {
+          "id": "crispy-fish-bites-and-chips",
+          "rank": 6
+        },
+        {
+          "id": "fishcake-and-chips",
+          "rank": 7
+        },
+        {
+          "id": "scampi-and-chips",
+          "rank": 8
+        },
+        {
+          "id": "calamari-and-chips",
+          "rank": 9
+        },
+        {
+          "id": "seafood-basket-and-chips",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "tags": [
+          "crispy"
+        ]
+      }
+    },
+    {
+      "query_id": "SEM07",
+      "query": "A Mexican dish with meat or seafood.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "beef-tacos",
+          "rank": 1
+        },
+        {
+          "id": "al-pastor-tacos",
+          "rank": 2
+        },
+        {
+          "id": "pork-carnitas-tacos",
+          "rank": 3
+        },
+        {
+          "id": "birria-tacos",
+          "rank": 4
+        },
+        {
+          "id": "chicken-tacos",
+          "rank": 5
+        },
+        {
+          "id": "chicken-burrito",
+          "rank": 6
+        },
+        {
+          "id": "chicken-quesadilla",
+          "rank": 7
+        },
+        {
+          "id": "chicken-burrito-bowl",
+          "rank": 8
+        },
+        {
+          "id": "fish-tacos",
+          "rank": 9
+        },
+        {
+          "id": "shrimp-tacos",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "category": "mexican"
+      }
+    },
+    {
+      "query_id": "SEM08",
+      "query": "A sandwich with meat.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "club-sandwich",
+          "rank": 1
+        },
+        {
+          "id": "philly-cheesesteak",
+          "rank": 2
+        },
+        {
+          "id": "meatball-sub",
+          "rank": 3
+        },
+        {
+          "id": "ham-and-cheese-sandwich",
+          "rank": 4
+        },
+        {
+          "id": "turkey-sandwich",
+          "rank": 5
+        },
+        {
+          "id": "blt-sandwich",
+          "rank": 6
+        },
+        {
+          "id": "classic-chicken-sandwich",
+          "rank": 7
+        },
+        {
+          "id": "grilled-chicken-sandwich",
+          "rank": 8
+        },
+        {
+          "id": "crispy-chicken-sandwich",
+          "rank": 9
+        },
+        {
+          "id": "spicy-chicken-sandwich",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "category": "sandwiches"
+      }
+    },
+    {
+      "query_id": "SEM09",
+      "query": "A sandwich without bacon.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "crispy-chicken-sandwich",
+          "rank": 1
+        },
+        {
+          "id": "classic-chicken-sandwich",
+          "rank": 2
+        },
+        {
+          "id": "grilled-chicken-sandwich",
+          "rank": 3
+        },
+        {
+          "id": "turkey-sandwich",
+          "rank": 4
+        },
+        {
+          "id": "ham-and-cheese-sandwich",
+          "rank": 5
+        },
+        {
+          "id": "spicy-chicken-sandwich",
+          "rank": 6
+        },
+        {
+          "id": "tuna-melt",
+          "rank": 7
+        },
+        {
+          "id": "grilled-cheese-sandwich",
+          "rank": 8
+        },
+        {
+          "id": "meatball-sub",
+          "rank": 9
+        },
+        {
+          "id": "philly-cheesesteak",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "category": "sandwiches"
+      }
+    },
+    {
+      "query_id": "FIL01",
+      "query": "Affordable drinks costing no more than 6 dollars.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "espresso",
+          "rank": 1
+        },
+        {
+          "id": "americano",
+          "rank": 2
+        },
+        {
+          "id": "strawberry-soda",
+          "rank": 3
+        },
+        {
+          "id": "cappuccino",
+          "rank": 4
+        },
+        {
+          "id": "flat-white",
+          "rank": 5
+        },
+        {
+          "id": "latte",
+          "rank": 6
+        },
+        {
+          "id": "cold-brew",
+          "rank": 7
+        },
+        {
+          "id": "iced-coffee",
+          "rank": 8
+        },
+        {
+          "id": "mocha",
+          "rank": 9
+        },
+        {
+          "id": "caramel-macchiato",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "tags": [
+          "drink"
+        ]
+      }
+    },
+    {
+      "query_id": "FIL02",
+      "query": "Drinks with no more than 320 calories.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "espresso",
+          "rank": 1
+        },
+        {
+          "id": "cold-brew",
+          "rank": 2
+        },
+        {
+          "id": "americano",
+          "rank": 3
+        },
+        {
+          "id": "iced-coffee",
+          "rank": 4
+        },
+        {
+          "id": "cappuccino",
+          "rank": 5
+        },
+        {
+          "id": "flat-white",
+          "rank": 6
+        },
+        {
+          "id": "strawberry-soda",
+          "rank": 7
+        },
+        {
+          "id": "latte",
+          "rank": 8
+        },
+        {
+          "id": "bubble-tea",
+          "rank": 9
+        },
+        {
+          "id": "caramel-macchiato",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "category": "drinks"
+      }
+    },
+    {
+      "query_id": "FIL03",
+      "query": "Chicken dishes priced between 11 and 15 dollars.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "classic-chicken-sandwich",
+          "rank": 1
+        },
+        {
+          "id": "grilled-chicken-sandwich",
+          "rank": 2
+        },
+        {
+          "id": "chicken-tacos",
+          "rank": 3
+        },
+        {
+          "id": "crispy-chicken-sandwich",
+          "rank": 4
+        },
+        {
+          "id": "chicken-quesadilla",
+          "rank": 5
+        },
+        {
+          "id": "spicy-chicken-sandwich",
+          "rank": 6
+        },
+        {
+          "id": "chicken-burrito-bowl",
+          "rank": 7
+        },
+        {
+          "id": "crispy-chicken-burger",
+          "rank": 8
+        },
+        {
+          "id": "chicken-burrito",
+          "rank": 9
+        },
+        {
+          "id": "spicy-chicken-burger",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "tags": [
+          "chicken"
+        ]
+      }
+    },
+    {
+      "query_id": "FIL04",
+      "query": "Fish and seafood options under 18 dollars.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "fish-tacos",
+          "rank": 1
+        },
+        {
+          "id": "fishcake-and-chips",
+          "rank": 2
+        },
+        {
+          "id": "crispy-fish-bites-and-chips",
+          "rank": 3
+        },
+        {
+          "id": "fish-goujons-and-chips",
+          "rank": 4
+        },
+        {
+          "id": "calamari-and-chips",
+          "rank": 5
+        },
+        {
+          "id": "classic-fish-and-chips",
+          "rank": 6
+        },
+        {
+          "id": "scampi-and-chips",
+          "rank": 7
+        },
+        {
+          "id": "cod-fish-and-chips",
+          "rank": 8
+        },
+        {
+          "id": "haddock-fish-and-chips",
+          "rank": 9
+        },
+        {
+          "id": "beer-battered-fish-and-chips",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "tags": [
+          "fish",
+          "seafood"
+        ]
+      }
+    },
+    {
+      "query_id": "FIL05",
+      "query": "A healthy, light meal under 600 calories.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "salad-you-almost-ordered",
+          "rank": 1
+        },
+        {
+          "id": "greek-salad",
+          "rank": 2
+        },
+        {
+          "id": "protein-bowl",
+          "rank": 3
+        },
+        {
+          "id": "turkey-sandwich",
+          "rank": 4
+        },
+        {
+          "id": "grilled-chicken-sandwich",
+          "rank": 5
+        },
+        {
+          "id": "avocado-toast",
+          "rank": 6
+        },
+        {
+          "id": "sushi-combo",
+          "rank": 7
+        },
+        {
+          "id": "smoothie-bowl",
+          "rank": 8
+        },
+        {
+          "id": "yogurt-parfait",
+          "rank": 9
+        },
+        {
+          "id": "oatmeal-bowl",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "tags": [
+          "healthy",
+          "light",
+          "lighter",
+          "fresh"
+        ]
+      }
+    },
+    {
+      "query_id": "FIL06",
+      "query": "The heaviest, most calorie-packed meals on the menu.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "full-english-breakfast",
+          "rank": 1
+        },
+        {
+          "id": "spicy-fried-chicken",
+          "rank": 2
+        },
+        {
+          "id": "seafood-basket-and-chips",
+          "rank": 3
+        },
+        {
+          "id": "lasagna",
+          "rank": 4
+        },
+        {
+          "id": "classic-fried-chicken",
+          "rank": 5
+        },
+        {
+          "id": "double-cheeseburger",
+          "rank": 6
+        },
+        {
+          "id": "american-breakfast",
+          "rank": 7
+        },
+        {
+          "id": "beer-battered-fish-and-chips",
+          "rank": 8
+        },
+        {
+          "id": "chicken-alfredo",
+          "rank": 9
+        },
+        {
+          "id": "sausage-pizza",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "min_calories": 1000
+      }
+    },
+    {
+      "query_id": "FIL07",
+      "query": "A premium splurge dinner.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "filet-mignon",
+          "rank": 1
+        },
+        {
+          "id": "ribeye-steak",
+          "rank": 2
+        },
+        {
+          "id": "peppercorn-steak",
+          "rank": 3
+        },
+        {
+          "id": "garlic-butter-steak",
+          "rank": 4
+        },
+        {
+          "id": "classic-sirloin-steak",
+          "rank": 5
+        },
+        {
+          "id": "sushi-combo",
+          "rank": 6
+        },
+        {
+          "id": "seafood-pasta",
+          "rank": 7
+        },
+        {
+          "id": "seafood-basket-and-chips",
+          "rank": 8
+        },
+        {
+          "id": "lasagna",
+          "rank": 9
+        },
+        {
+          "id": "shrimp-scampi-pasta",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "min_price": 18
+      }
+    },
+    {
+      "query_id": "FIL08",
+      "query": "Breakfast items under 13 dollars.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "egg-and-cheese-muffin",
+          "rank": 1
+        },
+        {
+          "id": "yogurt-parfait",
+          "rank": 2
+        },
+        {
+          "id": "oatmeal-bowl",
+          "rank": 3
+        },
+        {
+          "id": "breakfast-sandwich",
+          "rank": 4
+        },
+        {
+          "id": "avocado-toast",
+          "rank": 5
+        },
+        {
+          "id": "pancakes",
+          "rank": 6
+        },
+        {
+          "id": "waffles",
+          "rank": 7
+        },
+        {
+          "id": "bacon-and-eggs",
+          "rank": 8
+        },
+        {
+          "id": "french-toast",
+          "rank": 9
+        },
+        {
+          "id": "breakfast-burrito",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "category": "breakfast"
+      }
+    },
+    {
+      "query_id": "FIL09",
+      "query": "Popular savory dishes under 15 dollars.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "classic-cheeseburger",
+          "rank": 1
+        },
+        {
+          "id": "crispy-chicken-burger",
+          "rank": 2
+        },
+        {
+          "id": "crispy-chicken-sandwich",
+          "rank": 3
+        },
+        {
+          "id": "club-sandwich",
+          "rank": 4
+        },
+        {
+          "id": "beef-tacos",
+          "rank": 5
+        },
+        {
+          "id": "philly-cheesesteak",
+          "rank": 6
+        },
+        {
+          "id": "mac-and-cheese",
+          "rank": 7
+        },
+        {
+          "id": "midnight-ramen",
+          "rank": 8
+        },
+        {
+          "id": "hot-wings",
+          "rank": 9
+        },
+        {
+          "id": "loaded-nachos",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "popular": true,
+        "max_price": 15,
+        "min_calories": 600,
+        "max_calories": 935
+      }
+    },
+    {
+      "query_id": "FIL10",
+      "query": "Sweet treats and desserts.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "chocolate-lava-cake",
+          "rank": 1
+        },
+        {
+          "id": "strawberry-donut",
+          "rank": 2
+        },
+        {
+          "id": "ice-cream-cup",
+          "rank": 3
+        },
+        {
+          "id": "pancakes",
+          "rank": 4
+        },
+        {
+          "id": "waffles",
+          "rank": 5
+        },
+        {
+          "id": "french-toast",
+          "rank": 6
+        },
+        {
+          "id": "bubble-tea",
+          "rank": 7
+        },
+        {
+          "id": "caramel-macchiato",
+          "rank": 8
+        },
+        {
+          "id": "mocha",
+          "rank": 9
+        },
+        {
+          "id": "strawberry-soda",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "tags": [
+          "sweet",
+          "dessert"
+        ]
+      }
+    },
+    {
+      "query_id": "FIL11",
+      "query": "A light vegetarian meal under 600 calories.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "salad-you-almost-ordered",
+          "rank": 1
+        },
+        {
+          "id": "greek-salad",
+          "rank": 2
+        },
+        {
+          "id": "buddha-bowl",
+          "rank": 3
+        },
+        {
+          "id": "falafel-bowl",
+          "rank": 4
+        },
+        {
+          "id": "tofu-rice-bowl",
+          "rank": 5
+        },
+        {
+          "id": "falafel-wrap",
+          "rank": 6
+        },
+        {
+          "id": "vegetarian-tacos",
+          "rank": 7
+        },
+        {
+          "id": "avocado-toast",
+          "rank": 8
+        },
+        {
+          "id": "veggie-burger",
+          "rank": 9
+        },
+        {
+          "id": "grilled-cheese-sandwich",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "tags": [
+          "vegetarian"
+        ],
+        "max_calories": 600
+      }
+    },
+    {
+      "query_id": "FIL12",
+      "query": "Chicken dishes.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "crispy-chicken-sandwich",
+          "rank": 1
+        },
+        {
+          "id": "crispy-chicken-burger",
+          "rank": 2
+        },
+        {
+          "id": "spicy-chicken-sandwich",
+          "rank": 3
+        },
+        {
+          "id": "spicy-chicken-burger",
+          "rank": 4
+        },
+        {
+          "id": "grilled-chicken-sandwich",
+          "rank": 5
+        },
+        {
+          "id": "chicken-tacos",
+          "rank": 6
+        },
+        {
+          "id": "chicken-burrito",
+          "rank": 7
+        },
+        {
+          "id": "chicken-quesadilla",
+          "rank": 8
+        },
+        {
+          "id": "chicken-burrito-bowl",
+          "rank": 9
+        },
+        {
+          "id": "chicken-alfredo",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "tags": [
+          "chicken"
+        ],
+        "min_price": 12
+      }
+    },
+    {
+      "query_id": "FIL13",
+      "query": "A substantial vegetarian meal.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "mushroom-pasta",
+          "rank": 1
+        },
+        {
+          "id": "loaded-veggie-pizza",
+          "rank": 2
+        },
+        {
+          "id": "mushroom-pizza",
+          "rank": 3
+        },
+        {
+          "id": "margherita-pizza",
+          "rank": 4
+        },
+        {
+          "id": "cheese-pizza",
+          "rank": 5
+        },
+        {
+          "id": "pesto-pasta",
+          "rank": 6
+        },
+        {
+          "id": "penne-arrabbiata",
+          "rank": 7
+        },
+        {
+          "id": "bean-and-cheese-burrito",
+          "rank": 8
+        },
+        {
+          "id": "veggie-quesadilla",
+          "rank": 9
+        },
+        {
+          "id": "veggie-burrito",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "tags": [
+          "vegetarian"
+        ],
+        "min_calories": 600
+      }
+    },
+    {
+      "query_id": "FB01",
+      "query": "Which pasta dishes do you have?",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "spaghetti-bolognese",
+          "rank": 1
+        },
+        {
+          "id": "carbonara",
+          "rank": 2
+        },
+        {
+          "id": "chicken-alfredo",
+          "rank": 3
+        },
+        {
+          "id": "lasagna",
+          "rank": 4
+        },
+        {
+          "id": "mac-and-cheese",
+          "rank": 5
+        },
+        {
+          "id": "mushroom-pasta",
+          "rank": 6
+        },
+        {
+          "id": "pesto-pasta",
+          "rank": 7
+        },
+        {
+          "id": "penne-arrabbiata",
+          "rank": 8
+        },
+        {
+          "id": "shrimp-scampi-pasta",
+          "rank": 9
+        },
+        {
+          "id": "seafood-pasta",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "category": "pasta"
+      }
+    },
+    {
+      "query_id": "FB02",
+      "query": "Battered fish and seafood with chips.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "classic-fish-and-chips",
+          "rank": 1
+        },
+        {
+          "id": "cod-fish-and-chips",
+          "rank": 2
+        },
+        {
+          "id": "haddock-fish-and-chips",
+          "rank": 3
+        },
+        {
+          "id": "beer-battered-fish-and-chips",
+          "rank": 4
+        },
+        {
+          "id": "fish-goujons-and-chips",
+          "rank": 5
+        },
+        {
+          "id": "crispy-fish-bites-and-chips",
+          "rank": 6
+        },
+        {
+          "id": "fishcake-and-chips",
+          "rank": 7
+        },
+        {
+          "id": "scampi-and-chips",
+          "rank": 8
+        },
+        {
+          "id": "calamari-and-chips",
+          "rank": 9
+        },
+        {
+          "id": "seafood-basket-and-chips",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "category": "fish & chips"
+      }
+    },
+    {
+      "query_id": "FB03",
+      "query": "Cheap drinks, coffee or soda.",
+      "test_type": "search with filters",
+      "relevant": [
+        {
+          "id": "espresso",
+          "rank": 1
+        },
+        {
+          "id": "americano",
+          "rank": 2
+        },
+        {
+          "id": "strawberry-soda",
+          "rank": 3
+        },
+        {
+          "id": "cappuccino",
+          "rank": 4
+        },
+        {
+          "id": "flat-white",
+          "rank": 5
+        },
+        {
+          "id": "latte",
+          "rank": 6
+        },
+        {
+          "id": "cold-brew",
+          "rank": 7
+        },
+        {
+          "id": "iced-coffee",
+          "rank": 8
+        },
+        {
+          "id": "mocha",
+          "rank": 9
+        },
+        {
+          "id": "caramel-macchiato",
+          "rank": 10
+        }
+      ],
+      "k": 10,
+      "filters": {
+        "category": "drinks",
+        "max_price": 6
+      }
+    }
+  ]
+}

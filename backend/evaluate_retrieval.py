@@ -12,7 +12,7 @@ from src.services.evaluation import evaluate_candidate_counts, evaluate_dataset
 
 ROOT_DIR = Path(__file__).resolve().parent
 BENCHMARKS_DIR = ROOT_DIR / "data/retrieval_evaluation/benchmarks"
-RESULTS_DIR = ROOT_DIR / "data/retrieval_evaluation/results"
+RESULTS_DIR = ROOT_DIR / "data/retrieval_evaluation/runs"
 
 
 def load_dataset(path: Path) -> dict[str, Any]:

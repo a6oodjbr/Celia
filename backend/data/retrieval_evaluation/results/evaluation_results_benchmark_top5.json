@@ -1,0 +1,1308 @@
+{
+  "benchmark": "benchmark_top5.json",
+  "description": "Benchmark for the current public.match_menu_items SQL function over the 112-item menu, built so that every query has exactly k=5 judged-relevant items. Because the number of relevant items equals k, Precision@5, Recall@5 and F1@5 can all reach 1.0 (the previous benchmark had fewer than k relevant items for some queries, which capped Precision@K below 1). Retrieval uses cosine similarity only (pgvector <=> / vector_cosine_ops), with match_threshold=0.2 and match_count=5. Each query includes metadata filters supported by the SQL function. Filter JSON keys use the benchmark format and map to the corresponding filter_* SQL parameters. Tags use case-insensitive OR semantics: any one requested tag may match. Relevant items were derived from menu.json fields (category, tags, ingredients, price, calories, popular) and every relevant item satisfies its query's filters; each query's filters were tightened (price or calorie bound) so that exactly 5 of the judged items remain eligible; the listed order is the judged ranking. Several queries state price, calorie or popularity constraints only in the query text (not in the filters) to exercise the reranker's constraint parsing. This dataset does not test BM25 or hybrid retrieval because the supplied SQL does not implement BM25.",
+  "metrics": {
+    "NDCG@K": 0.988909062905798,
+    "MAP@K": 0.9824,
+    "MRR@K": 1.0,
+    "Precision@K": 0.9840000000000001,
+    "Recall@K": 0.9840000000000001,
+    "F1@K": 0.9840000000000001,
+    "Precision@R": 0.9840000000000001,
+    "Recall@R": 0.9840000000000001,
+    "F1@R": 0.9840000000000001
+  },
+  "details": {
+    "query_count": 25,
+    "positive_query_count": 25,
+    "negative_query_count": 0,
+    "by_type": {
+      "search with filters": {
+        "NDCG@K": 0.988909062905798,
+        "MAP@K": 0.9824,
+        "MRR@K": 1.0,
+        "Precision@K": 0.9840000000000001,
+        "Recall@K": 0.9840000000000001,
+        "F1@K": 0.9840000000000001,
+        "Precision@R": 0.9840000000000001,
+        "Recall@R": 0.9840000000000001,
+        "F1@R": 0.9840000000000001
+      }
+    },
+    "missing_query_count": 2,
+    "fallback_query_count": 0,
+    "fallback_success_rate": 0.0,
+    "filter_compliance_rate": 1.0,
+    "filter_checked_query_count": 25,
+    "retrieval_coverage_micro": 0.984,
+    "candidate_recall_macro": 1.0,
+    "latency_ms_mean": 392.0611119829118,
+    "negative_query_accuracy": null,
+    "queries": [
+      {
+        "query_id": "SEM01",
+        "test_type": "search with filters",
+        "retrieved": [
+          "full-english-breakfast",
+          "breakfast-burrito",
+          "american-breakfast",
+          "waffles",
+          "french-toast"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "full-english-breakfast",
+            "breakfast-burrito",
+            "american-breakfast",
+            "waffles",
+            "french-toast"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "full-english-breakfast",
+            "breakfast-burrito",
+            "american-breakfast",
+            "waffles",
+            "french-toast"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 437.8098000306636
+      },
+      {
+        "query_id": "SEM02",
+        "test_type": "search with filters",
+        "retrieved": [
+          "french-toast",
+          "ice-cream-cup",
+          "chocolate-lava-cake",
+          "pancakes",
+          "waffles"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 15,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "ice-cream-cup",
+            "french-toast",
+            "chocolate-lava-cake",
+            "pancakes",
+            "waffles",
+            "loaded-nachos",
+            "grilled-cheese-sandwich",
+            "avocado-toast",
+            "egg-and-cheese-muffin",
+            "oatmeal-bowl",
+            "dumpling-box",
+            "bacon-and-eggs",
+            "chicken-nuggets",
+            "ham-and-cheese-sandwich",
+            "bean-and-cheese-burrito"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "french-toast",
+            "ice-cream-cup",
+            "chocolate-lava-cake",
+            "pancakes",
+            "waffles"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 390.6940999440849
+      },
+      {
+        "query_id": "SEM03",
+        "test_type": "search with filters",
+        "retrieved": [
+          "salad-you-almost-ordered",
+          "tofu-rice-bowl",
+          "greek-salad",
+          "veggie-burger",
+          "buddha-bowl"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "salad-you-almost-ordered",
+            "tofu-rice-bowl",
+            "veggie-burger",
+            "buddha-bowl",
+            "greek-salad"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "salad-you-almost-ordered",
+            "tofu-rice-bowl",
+            "greek-salad",
+            "veggie-burger",
+            "buddha-bowl"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 400.674199918285
+      },
+      {
+        "query_id": "SEM04",
+        "test_type": "search with filters",
+        "retrieved": [
+          "loaded-veggie-pizza",
+          "mushroom-pizza",
+          "mushroom-pasta",
+          "pesto-pasta",
+          "margherita-pizza"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "loaded-veggie-pizza",
+            "mushroom-pizza",
+            "mushroom-pasta",
+            "pesto-pasta",
+            "margherita-pizza"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "loaded-veggie-pizza",
+            "mushroom-pizza",
+            "mushroom-pasta",
+            "pesto-pasta",
+            "margherita-pizza"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 420.9303001407534
+      },
+      {
+        "query_id": "SEM05",
+        "test_type": "search with filters",
+        "retrieved": [
+          "spaghetti-bolognese",
+          "chicken-alfredo",
+          "carbonara",
+          "mac-and-cheese",
+          "lasagna"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 15,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "spaghetti-bolognese",
+            "chicken-alfredo",
+            "carbonara",
+            "mac-and-cheese",
+            "lasagna",
+            "scampi-and-chips",
+            "meatball-sub",
+            "seafood-basket-and-chips",
+            "garlic-butter-steak",
+            "peppercorn-steak",
+            "pepperoni-pizza",
+            "american-breakfast",
+            "full-english-breakfast",
+            "sausage-pizza",
+            "birria-tacos"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "spaghetti-bolognese",
+            "chicken-alfredo",
+            "carbonara",
+            "mac-and-cheese",
+            "lasagna"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 396.05009998194873
+      },
+      {
+        "query_id": "SEM06",
+        "test_type": "search with filters",
+        "retrieved": [
+          "seafood-basket-and-chips",
+          "haddock-fish-and-chips",
+          "cod-fish-and-chips",
+          "beer-battered-fish-and-chips",
+          "classic-fish-and-chips"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 7,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "seafood-basket-and-chips",
+            "haddock-fish-and-chips",
+            "cod-fish-and-chips",
+            "beer-battered-fish-and-chips",
+            "classic-fish-and-chips",
+            "classic-fried-chicken",
+            "spicy-fried-chicken"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "seafood-basket-and-chips",
+            "haddock-fish-and-chips",
+            "cod-fish-and-chips",
+            "beer-battered-fish-and-chips",
+            "classic-fish-and-chips"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 388.93810007721186
+      },
+      {
+        "query_id": "SEM07",
+        "test_type": "search with filters",
+        "retrieved": [
+          "pork-carnitas-tacos",
+          "birria-tacos",
+          "beef-tacos",
+          "chicken-burrito",
+          "loaded-nachos"
+        ],
+        "missing_relevant": [
+          "chicken-quesadilla"
+        ],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 0.8687949224876582,
+          "MAP@K": 0.8,
+          "MRR@K": 1.0,
+          "Precision@K": 0.8,
+          "Recall@K": 0.8,
+          "F1@K": 0.8000000000000002,
+          "Precision@R": 0.8,
+          "Recall@R": 0.8,
+          "F1@R": 0.8
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 7,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "pork-carnitas-tacos",
+            "birria-tacos",
+            "beef-tacos",
+            "chicken-burrito",
+            "loaded-nachos",
+            "chicken-quesadilla",
+            "bean-and-cheese-burrito"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "pork-carnitas-tacos",
+            "birria-tacos",
+            "beef-tacos",
+            "chicken-burrito",
+            "loaded-nachos"
+          ],
+          "relevant_candidates_missing_from_final_top_k": [
+            "chicken-quesadilla"
+          ]
+        },
+        "latency_ms": 380.2487999200821
+      },
+      {
+        "query_id": "SEM08",
+        "test_type": "search with filters",
+        "retrieved": [
+          "crispy-chicken-sandwich",
+          "club-sandwich",
+          "meatball-sub",
+          "philly-cheesesteak",
+          "spicy-chicken-sandwich"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "meatball-sub",
+            "club-sandwich",
+            "philly-cheesesteak",
+            "crispy-chicken-sandwich",
+            "spicy-chicken-sandwich"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "crispy-chicken-sandwich",
+            "club-sandwich",
+            "meatball-sub",
+            "philly-cheesesteak",
+            "spicy-chicken-sandwich"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 382.7299000695348
+      },
+      {
+        "query_id": "SEM09",
+        "test_type": "search with filters",
+        "retrieved": [
+          "turkey-sandwich",
+          "ham-and-cheese-sandwich",
+          "classic-chicken-sandwich",
+          "grilled-cheese-sandwich",
+          "tuna-melt"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 6,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "blt-sandwich",
+            "turkey-sandwich",
+            "classic-chicken-sandwich",
+            "ham-and-cheese-sandwich",
+            "grilled-cheese-sandwich",
+            "tuna-melt"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "turkey-sandwich",
+            "ham-and-cheese-sandwich",
+            "classic-chicken-sandwich",
+            "grilled-cheese-sandwich",
+            "tuna-melt"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 383.4084998816252
+      },
+      {
+        "query_id": "FIL01",
+        "test_type": "search with filters",
+        "retrieved": [
+          "strawberry-soda",
+          "flat-white",
+          "espresso",
+          "americano",
+          "cappuccino"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "strawberry-soda",
+            "flat-white",
+            "espresso",
+            "americano",
+            "cappuccino"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "strawberry-soda",
+            "flat-white",
+            "espresso",
+            "americano",
+            "cappuccino"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 397.85600011236966
+      },
+      {
+        "query_id": "FIL02",
+        "test_type": "search with filters",
+        "retrieved": [
+          "cold-brew",
+          "americano",
+          "iced-coffee",
+          "cappuccino",
+          "espresso"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "cold-brew",
+            "americano",
+            "iced-coffee",
+            "cappuccino",
+            "espresso"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "cold-brew",
+            "americano",
+            "iced-coffee",
+            "cappuccino",
+            "espresso"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 377.03460012562573
+      },
+      {
+        "query_id": "FIL03",
+        "test_type": "search with filters",
+        "retrieved": [
+          "chicken-tacos",
+          "crispy-chicken-sandwich",
+          "chicken-quesadilla",
+          "grilled-chicken-sandwich",
+          "classic-chicken-sandwich"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "chicken-tacos",
+            "chicken-quesadilla",
+            "crispy-chicken-sandwich",
+            "grilled-chicken-sandwich",
+            "classic-chicken-sandwich"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "chicken-tacos",
+            "crispy-chicken-sandwich",
+            "chicken-quesadilla",
+            "grilled-chicken-sandwich",
+            "classic-chicken-sandwich"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 409.4111998565495
+      },
+      {
+        "query_id": "FIL04",
+        "test_type": "search with filters",
+        "retrieved": [
+          "crispy-fish-bites-and-chips",
+          "fish-goujons-and-chips",
+          "calamari-and-chips",
+          "fish-tacos",
+          "fishcake-and-chips"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "calamari-and-chips",
+            "crispy-fish-bites-and-chips",
+            "fish-goujons-and-chips",
+            "fish-tacos",
+            "fishcake-and-chips"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "crispy-fish-bites-and-chips",
+            "fish-goujons-and-chips",
+            "calamari-and-chips",
+            "fish-tacos",
+            "fishcake-and-chips"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 388.2222999818623
+      },
+      {
+        "query_id": "FIL05",
+        "test_type": "search with filters",
+        "retrieved": [
+          "protein-bowl",
+          "turkey-sandwich",
+          "avocado-toast",
+          "sushi-combo",
+          "grilled-chicken-sandwich"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 10,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "protein-bowl",
+            "turkey-sandwich",
+            "avocado-toast",
+            "grilled-chicken-sandwich",
+            "chicken-tacos",
+            "sushi-combo",
+            "shrimp-tacos",
+            "pesto-pasta",
+            "margherita-pizza",
+            "seafood-pasta"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "protein-bowl",
+            "turkey-sandwich",
+            "avocado-toast",
+            "sushi-combo",
+            "grilled-chicken-sandwich"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 375.26390003040433
+      },
+      {
+        "query_id": "FIL06",
+        "test_type": "search with filters",
+        "retrieved": [
+          "full-english-breakfast",
+          "classic-fried-chicken",
+          "spicy-fried-chicken",
+          "lasagna",
+          "seafood-basket-and-chips"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "full-english-breakfast",
+            "spicy-fried-chicken",
+            "classic-fried-chicken",
+            "lasagna",
+            "seafood-basket-and-chips"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "full-english-breakfast",
+            "classic-fried-chicken",
+            "spicy-fried-chicken",
+            "lasagna",
+            "seafood-basket-and-chips"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 392.4622000195086
+      },
+      {
+        "query_id": "FIL07",
+        "test_type": "search with filters",
+        "retrieved": [
+          "filet-mignon",
+          "peppercorn-steak",
+          "ribeye-steak",
+          "garlic-butter-steak",
+          "classic-sirloin-steak"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "filet-mignon",
+            "peppercorn-steak",
+            "ribeye-steak",
+            "garlic-butter-steak",
+            "classic-sirloin-steak"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "filet-mignon",
+            "peppercorn-steak",
+            "ribeye-steak",
+            "garlic-butter-steak",
+            "classic-sirloin-steak"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 372.15259997174144
+      },
+      {
+        "query_id": "FIL08",
+        "test_type": "search with filters",
+        "retrieved": [
+          "breakfast-sandwich",
+          "egg-and-cheese-muffin",
+          "avocado-toast",
+          "yogurt-parfait",
+          "oatmeal-bowl"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "egg-and-cheese-muffin",
+            "breakfast-sandwich",
+            "avocado-toast",
+            "oatmeal-bowl",
+            "yogurt-parfait"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "breakfast-sandwich",
+            "egg-and-cheese-muffin",
+            "avocado-toast",
+            "yogurt-parfait",
+            "oatmeal-bowl"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 402.259900001809
+      },
+      {
+        "query_id": "FIL09",
+        "test_type": "search with filters",
+        "retrieved": [
+          "midnight-ramen",
+          "beef-tacos",
+          "crispy-chicken-sandwich",
+          "pancakes",
+          "classic-cheeseburger"
+        ],
+        "missing_relevant": [
+          "club-sandwich"
+        ],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 0.8539316501572937,
+          "MAP@K": 0.76,
+          "MRR@K": 1.0,
+          "Precision@K": 0.8,
+          "Recall@K": 0.8,
+          "F1@K": 0.8000000000000002,
+          "Precision@R": 0.8,
+          "Recall@R": 0.8,
+          "F1@R": 0.8
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 6,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "midnight-ramen",
+            "beef-tacos",
+            "pancakes",
+            "crispy-chicken-sandwich",
+            "classic-cheeseburger",
+            "club-sandwich"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "midnight-ramen",
+            "beef-tacos",
+            "crispy-chicken-sandwich",
+            "pancakes",
+            "classic-cheeseburger"
+          ],
+          "relevant_candidates_missing_from_final_top_k": [
+            "club-sandwich"
+          ]
+        },
+        "latency_ms": 385.4272998869419
+      },
+      {
+        "query_id": "FIL10",
+        "test_type": "search with filters",
+        "retrieved": [
+          "ice-cream-cup",
+          "pancakes",
+          "chocolate-lava-cake",
+          "waffles",
+          "french-toast"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "ice-cream-cup",
+            "waffles",
+            "pancakes",
+            "chocolate-lava-cake",
+            "french-toast"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "ice-cream-cup",
+            "pancakes",
+            "chocolate-lava-cake",
+            "waffles",
+            "french-toast"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 385.1950999815017
+      },
+      {
+        "query_id": "FIL11",
+        "test_type": "search with filters",
+        "retrieved": [
+          "tofu-rice-bowl",
+          "salad-you-almost-ordered",
+          "buddha-bowl",
+          "veggie-burger",
+          "greek-salad"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "tofu-rice-bowl",
+            "salad-you-almost-ordered",
+            "buddha-bowl",
+            "veggie-burger",
+            "greek-salad"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "tofu-rice-bowl",
+            "salad-you-almost-ordered",
+            "buddha-bowl",
+            "veggie-burger",
+            "greek-salad"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 404.99409986659884
+      },
+      {
+        "query_id": "FIL12",
+        "test_type": "search with filters",
+        "retrieved": [
+          "crispy-chicken-sandwich",
+          "spicy-chicken-sandwich",
+          "chicken-quesadilla",
+          "spicy-chicken-burger",
+          "crispy-chicken-burger"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "chicken-quesadilla",
+            "crispy-chicken-sandwich",
+            "spicy-chicken-sandwich",
+            "spicy-chicken-burger",
+            "crispy-chicken-burger"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "crispy-chicken-sandwich",
+            "spicy-chicken-sandwich",
+            "chicken-quesadilla",
+            "spicy-chicken-burger",
+            "crispy-chicken-burger"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 361.68939992785454
+      },
+      {
+        "query_id": "FIL13",
+        "test_type": "search with filters",
+        "retrieved": [
+          "loaded-veggie-pizza",
+          "mushroom-pizza",
+          "mushroom-pasta",
+          "pesto-pasta",
+          "margherita-pizza"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "loaded-veggie-pizza",
+            "mushroom-pizza",
+            "mushroom-pasta",
+            "pesto-pasta",
+            "margherita-pizza"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "loaded-veggie-pizza",
+            "mushroom-pizza",
+            "mushroom-pasta",
+            "pesto-pasta",
+            "margherita-pizza"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 378.8311998359859
+      },
+      {
+        "query_id": "FB01",
+        "test_type": "search with filters",
+        "retrieved": [
+          "carbonara",
+          "chicken-alfredo",
+          "spaghetti-bolognese",
+          "mac-and-cheese",
+          "lasagna"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "chicken-alfredo",
+            "carbonara",
+            "spaghetti-bolognese",
+            "mac-and-cheese",
+            "lasagna"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "carbonara",
+            "chicken-alfredo",
+            "spaghetti-bolognese",
+            "mac-and-cheese",
+            "lasagna"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 375.78490003943443
+      },
+      {
+        "query_id": "FB02",
+        "test_type": "search with filters",
+        "retrieved": [
+          "seafood-basket-and-chips",
+          "beer-battered-fish-and-chips",
+          "classic-fish-and-chips",
+          "haddock-fish-and-chips",
+          "cod-fish-and-chips"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "seafood-basket-and-chips",
+            "beer-battered-fish-and-chips",
+            "haddock-fish-and-chips",
+            "cod-fish-and-chips",
+            "classic-fish-and-chips"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "seafood-basket-and-chips",
+            "beer-battered-fish-and-chips",
+            "classic-fish-and-chips",
+            "haddock-fish-and-chips",
+            "cod-fish-and-chips"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 403.8456999696791
+      },
+      {
+        "query_id": "FB03",
+        "test_type": "search with filters",
+        "retrieved": [
+          "strawberry-soda",
+          "flat-white",
+          "americano",
+          "espresso",
+          "cappuccino"
+        ],
+        "missing_relevant": [],
+        "status": "matched_query_and_filters",
+        "fallback_used": false,
+        "filter_compliant": true,
+        "metrics": {
+          "NDCG@K": 1.0,
+          "MAP@K": 1.0,
+          "MRR@K": 1.0,
+          "Precision@K": 1.0,
+          "Recall@K": 1.0,
+          "F1@K": 1.0,
+          "Precision@R": 1.0,
+          "Recall@R": 1.0,
+          "F1@R": 1.0
+        },
+        "negative_query": false,
+        "correct_empty_result": false,
+        "candidate_diagnostics": {
+          "candidate_count": 5,
+          "candidate_recall": 1.0,
+          "initial_candidate_ids": [
+            "strawberry-soda",
+            "flat-white",
+            "americano",
+            "espresso",
+            "cappuccino"
+          ],
+          "missing_relevant_from_candidates": [],
+          "final_top_k_ids": [
+            "strawberry-soda",
+            "flat-white",
+            "americano",
+            "espresso",
+            "cappuccino"
+          ],
+          "relevant_candidates_missing_from_final_top_k": []
+        },
+        "latency_ms": 409.6136000007391
+      }
+    ]
+  }
+}

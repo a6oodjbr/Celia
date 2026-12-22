@@ -240,3 +240,13 @@ backend/data/celia_evaluation/groundtruth/*
 !backend/data/celia_evaluation/results/
 backend/data/celia_evaluation/results/*
 !backend/data/celia_evaluation/results/agent_evaluation_results_run[123].json
+!backend/data/retrieval_evaluation/
+backend/data/retrieval_evaluation/*
+!backend/data/retrieval_evaluation/benchmarks/
+backend/data/retrieval_evaluation/benchmarks/*
+!backend/data/retrieval_evaluation/benchmarks/benchmark_top5.json
+!backend/data/retrieval_evaluation/benchmarks/benchmark_top10.json
+!backend/data/retrieval_evaluation/results/
+backend/data/retrieval_evaluation/results/*
+!backend/data/retrieval_evaluation/results/evaluation_results_benchmark_top5.json
+!backend/data/retrieval_evaluation/results/evaluation_results_benchmark_top10.json
