@@ -32,7 +32,7 @@ Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GROQ_API_KEY and a private numeric 
 ~~~powershell
 Set-Location backend
 python scrape_menu.py --check-supabase
-python -m uvicorn src.api.main:app --reload
+python main.py
 ~~~
 
 The API listens on http://127.0.0.1:8000. The first startup may download embedding weights. Use one worker because chat, PIN sessions and WebSocket subscriptions live in memory. Admin sessions expire after eight hours. Run **python run_chat.py** for interactive terminal chat.
@@ -45,7 +45,8 @@ Run these from the backend directory with the virtual environment active.
 
 | Command | Purpose |
 | --- | --- |
-| `python -m uvicorn src.api.main:app --reload` | Start the FastAPI server for development. |
+| `python main.py` | Start the FastAPI server on port 8000. |
+| `python -m uvicorn main:app --reload` | Start the FastAPI server for development. |
 | `python run_chat.py` | Chat with the agent in the terminal. |
 | `python scrape_menu.py` | Scrape and synchronize the menu. |
 | `python evaluate_retrieval.py` | Measure menu search quality against retrieval benchmarks. |

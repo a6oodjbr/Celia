@@ -1,7 +1,5 @@
 """Run an interactive Celia chat session in the terminal."""
 
-from src.api.main import app
-
 from src.services.chat import Chatbot
 from src.services.supabase.embeddings import warm_up_model
 
