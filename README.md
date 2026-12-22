@@ -4,11 +4,42 @@ Celia is an English and Arabic restaurant ordering app. Guests scan a table QR c
 
 ## Project layout
 
-| Directory | Contents |
-| --- | --- |
-| [frontend](frontend) | React and Vite. Customer and admin screens live in src/features, shared controls in src/components, API contracts in src/dtos and network calls in src/services. |
-| [backend](backend) | FastAPI routes in src/api, request and response models in src/dtos, configuration in src/config and chat, retrieval and indexing in src/services. |
-| [database](database) | Supabase PostgreSQL setup and teardown scripts. |
+~~~text
+dine-agent/
+├── backend/
+│   ├── main.py                   FastAPI entry point
+│   ├── serve_restaurant.py       Restaurant LAN server
+│   ├── run_chat.py               Interactive terminal chat
+│   ├── scrape_menu.py            Menu scraping and indexing
+│   ├── evaluate_agent.py         Agent case runner
+│   ├── evaluate_retrieval.py     Retrieval benchmark runner
+│   ├── data/
+│   │   ├── celia_evaluation/     Ground truth and scored agent reports
+│   │   └── retrieval_evaluation/ Query benchmarks and ranking reports
+│   ├── src/
+│   │   ├── api/                  FastAPI routes and authentication
+│   │   ├── config/               Runtime settings
+│   │   ├── dtos/                 Data transfer objects
+│   │   └── services/             Chat, evaluation, pipeline and Supabase
+│   ├── test/                     Backend tests
+│   └── requirements.txt
+├── frontend/
+│   ├── public/                   Static assets
+│   ├── src/
+│   │   ├── components/           Shared controls
+│   │   ├── dtos/                 TypeScript data contracts
+│   │   ├── features/
+│   │   │   ├── admin/            Dashboard, orders and menu management
+│   │   │   └── customer/         Menu, assistant and cart
+│   │   ├── fonts/                Bundled Arabic typography
+│   │   └── services/             API client and notifications
+│   └── tests/                    Frontend tests
+├── database/
+│   ├── main.sql                  Schema and functions
+│   └── reset.sql                 Destructive teardown
+├── .env.example
+└── README.md
+~~~
 
 ## Set up the database
 
