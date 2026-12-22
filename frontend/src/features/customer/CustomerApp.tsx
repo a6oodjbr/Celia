@@ -1,9 +1,9 @@
-import { recommendationMessage, matchesSuggestion } from "./recommendations";
+import { replyLocalizer, recommendationMessage, matchesSuggestion } from "./recommendations";
 import RecommendationCarousel from "./RecommendationCarousel";
 import CustomizationGroup from "./CustomizationGroup";
 import DatePicker from "../../components/DatePicker";
-import { useText, translate, categoryLabel, useMenuName } from "../../language";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Language, useText, normalizeDigits, translate, categoryLabel, useMenuName } from "../../language";
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../../components/Icon";
 import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
@@ -193,6 +193,7 @@ function CustomerOrderAccordion({
   onCancel: () => void;
 }) {
   const t = useText();
+  const lang = useContext(Language);
   const menuName = useMenuName(menuItems);
   const steps = ["sent", "confirmed", "preparing", "ready", "completed"];
   const currentStep = steps.indexOf(order.status);
@@ -212,7 +213,10 @@ function CustomerOrderAccordion({
             <div className="progress-labels"><span>{t("Sent")}</span><span>{t("Confirmed")}</span><span>{t("Preparing")}</span><span>{t("Ready")}</span><span>{t("Completed")}</span></div>
           </>}
           {order.table_number && <p>{t("Table")} {order.table_number}</p>}
-          {order.estimated_minutes && ["confirmed","preparing"].includes(order.status) && <p>{t("Estimated minutes")} · {order.estimated_minutes}</p>}
+          {order.estimated_minutes && ["confirmed","preparing"].includes(order.status) && <p>
+            {order.auto_ready_at ? <>{t("Ready at")} <bdi>{new Date(order.auto_ready_at).toLocaleTimeString(lang, {hour:"numeric", minute:"2-digit"})}</bdi></>
+              : <>{t("Estimated minutes")} · {order.estimated_minutes}</>}
+          </p>}
           <div className="customer-order-lines">
             {order.order_items.map((item) => {
               const itemPrice = menuItems.find((menu) => menu.name.toLowerCase() === item.name.toLowerCase())?.price || 0;
@@ -287,14 +291,19 @@ export function CustomerApp({
   const [menuTab, setMenuTab] = useState<"menu" | "favorites">("menu");
   const [customerNavOpen, setCustomerNavOpen] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
-  const [orderNotification, setOrderNotification] = useState<{ message: string; persistent: boolean } | null>(null);
+  const [orderNotification, setOrderNotification] = useState<CustomerOrder | null>(null);
   const [selectedQuantity, setSelectedQuantity] = useState(1);
   const greeting =
         lang === "ar"
           ? "مرحباً، أنا ليلي. أساعدك في اختيار وجبتك—اسألني عن البرغر، الخيارات من دون جبن، المشروبات أو أطباق اليوم."
           : "Hi, I’m Lily! Let me help you find something delicious. What are you craving today?";
+  const localizeReply = useMemo(() => replyLocalizer(menuItems, lang), [menuItems, lang]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([{from: "lily", text: greeting}]);
   const [typing, setTyping] = useState(false);
+  const dishDialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (selected) dishDialog.current?.focus({ preventScroll: true });
+  }, [selected]);
   const [customizationSelections, setCustomizationSelections] = useState<Record<string, string[]>>({});
   const [guestId, setGuestId] = useState(guestKey);
   const userId = profile?.id || guestId;
@@ -451,13 +460,7 @@ export function CustomerApp({
           if (!(["order.updated", "order.new"].includes(message.type || "")) || !message.order) return;
           orderRevision.current++;
           const next = message.order;
-          const locale = document.documentElement.lang;
-          const label = translate(next.status[0].toUpperCase() + next.status.slice(1), locale);
-          const eta = next.estimated_minutes && ["confirmed", "preparing"].includes(next.status)
-            ? " · " + next.estimated_minutes + " " + translate("minutes", locale) : "";
-          const tableLabel = next.table_number ? translate("Table", locale) + " " + next.table_number + " · " : "";
-          const text = tableLabel + "#" + next.id.slice(0, 8) + " · " + label + eta;
-          setOrderNotification({ message: text, persistent: next.status === "ready" });
+          setOrderNotification(next);
           setOrders(current => [next, ...current.filter(order => order.id !== next.id)]);
           playNotificationSound(next.status === "ready" ? "ready" : "status");
         } catch (error) {
@@ -487,7 +490,7 @@ export function CustomerApp({
   }, [userId, hasIdentity, table, profile?.token]);
 
   useEffect(() => {
-    if (!orderNotification || orderNotification.persistent) return;
+    if (!orderNotification || orderNotification.status === "ready") return;
     const timer = window.setTimeout(() => setOrderNotification(null), 7000);
     return () => window.clearTimeout(timer);
   }, [orderNotification]);
@@ -531,10 +534,10 @@ export function CustomerApp({
     ).sort((a, b) => {
       if (isFunnySpecial(a)) return 1;
       if (isFunnySpecial(b)) return -1;
-      return a.localeCompare(b);
+      return categoryLabel(a, lang).localeCompare(categoryLabel(b, lang), lang);
     });
     return ["All", ...uniqueCategories];
-  }, [menuItems]);
+  }, [menuItems, lang]);
   const priceBounds = useMemo(() => {
     const prices = menuItems.map((item) => item.price).filter((price) => Number.isFinite(price));
     if (!prices.length) return { min: 0, max: 0 };
@@ -551,6 +554,8 @@ export function CustomerApp({
         item.category,
         ...(item.ingredients ?? []),
         ...item.tags,
+        ...(item.ingredients ?? []).map(value => translate(value, lang)),
+        ...item.tags.map(value => translate(value, lang)),
       ].join(" ").toLowerCase();
       return (
         (menuTab === "menu" || favoriteIds.includes(item.id)) &&
@@ -567,7 +572,7 @@ export function CustomerApp({
       if (!isFunnySpecial(a.category) && isFunnySpecial(b.category)) return -1;
       if (sortBy === "price-low") return a.price - b.price;
       if (sortBy === "price-high") return b.price - a.price;
-      if (sortBy === "name") return a.name.localeCompare(b.name);
+      if (sortBy === "name") return lang === "ar" ? a.nameAr.localeCompare(b.nameAr, lang) : a.name.localeCompare(b.name, lang);
       return 0;
     });
   }, [lang, category, favoriteIds, maxPrice, menuItems, menuTab, minPrice, popularOnly, quickFilter, query, sortBy]);
@@ -772,7 +777,7 @@ export function CustomerApp({
           </span>
           <UtilityButtons {...{ lang, setLang, dark, setDark }} />
           <button className="bag-btn desktop-header-bag" onClick={() => setCartOpen(true)} aria-label={t("Open order")}><Icon name="bag" /><b>{count}</b></button>
-          <button className="account-dot" onClick={() => setLoginOpen(true)} aria-label={displayName ? `Account for ${displayName}` : "Open account"} title={displayName || "Account"}>
+          <button className="account-dot" onClick={() => setLoginOpen(true)} aria-label={displayName ? t("Account for") + " " + displayName : t("Open account")} title={displayName || t("Account")}>
             {accountInitials}
           </button>
         </div>
@@ -787,7 +792,12 @@ export function CustomerApp({
 
       {orderNotification && (
         <div className="order-notification">
-          <span>{orderNotification.message}</span>
+          <span>
+            {orderNotification.table_number ? t("Table") + " " + orderNotification.table_number + " · " : ""}
+            <bdi>#{orderNotification.id.slice(0, 8)}</bdi> · {t(orderNotification.status[0].toUpperCase() + orderNotification.status.slice(1))}
+            {orderNotification.estimated_minutes && ["confirmed", "preparing"].includes(orderNotification.status)
+              ? " · " + orderNotification.estimated_minutes + " " + t("minutes") : ""}
+          </span>
           <button type="button" aria-label={t("Close notification")} onClick={() => setOrderNotification(null)}><Icon name="close" size={16} /></button>
         </div>
       )}
@@ -1079,16 +1089,16 @@ export function CustomerApp({
 
       {selected && (
         <div className="modal-layer" onMouseDown={() => setSelected(null)}>
-          <div className="item-modal" onMouseDown={(e) => e.stopPropagation()}>
-            <button className="modal-close" onClick={() => setSelected(null)}>
-              <Icon name="close" />
-            </button>
-            <img src={selected.image} alt={selected.name} />
-            <div className="item-modal-content">
-              <p className="eyebrow">{t("CELIA SIGNATURE")}</p>
-              <h2>{lang === "ar" ? selected.nameAr : selected.name}</h2>
+          <div className="customization-modal customer-customization" role="dialog" aria-modal="true"
+            ref={dishDialog} tabIndex={-1} aria-labelledby="dish-title" onMouseDown={e => e.stopPropagation()}
+            onKeyDown={e => { if (e.key === "Escape") setSelected(null); }}>
+            <img src={selected.image} alt={lang === "ar" ? selected.nameAr : selected.name} />
+            <div>
+              <p className="eyebrow">{t("CUSTOMIZE ITEM")}</p>
+              <h3 id="dish-title">{lang === "ar" ? selected.nameAr : selected.name}</h3>
+              <details>
+              <summary>{t("Dish details")}{selected.calories ? " · " + selected.calories + " " + t("kcal") : ""}</summary>
               <p>{lang === "ar" ? selected.descriptionAr : selected.description}</p>
-              <div className="item-options-scroll">
               <div className="item-metadata">
                 <span><b>{t("Category")}</b>{categoryLabel(selected.category, lang)}</span>
                 {selected.calories ? <span><b>{t("Calories")}</b>{selected.calories} {t("kcal")}</span> : null}
@@ -1108,6 +1118,7 @@ export function CustomerApp({
                   </div>
                 </div>
               ) : null}
+              </details>
               {selected.customizations?.length ? (
                 selected.customizations.map(group => (
                   <CustomizationGroup key={group.id} group={group} lang={lang}
@@ -1117,7 +1128,6 @@ export function CustomerApp({
               ) : (
                 <p className="no-customizations">{t("No customizations available for this item.")}</p>
               )}
-              </div>
               <label className="notes">
                 <span>{lang === "ar" ? "تعليمات خاصة" : "Special instructions"}</span>
                 <textarea value={customizationSelections.note?.[0] || ""} onChange={event => setCustomizationSelections({...customizationSelections, note: event.target.value ? [event.target.value] : []})}
@@ -1126,7 +1136,8 @@ export function CustomerApp({
                   }
                 />
               </label>
-              <div className="item-order-actions">
+              <div className="customization-actions">
+                <button type="button" onClick={() => setSelected(null)}>{t("Cancel")}</button>
                 <label className="modal-quantity">
                   <span>{lang === "ar" ? "الكمية" : "Quantity"}</span>
                   <input
@@ -1140,7 +1151,7 @@ export function CustomerApp({
                   />
                 </label>
                 <button
-                  className="primary-btn"
+                  className="primary-small"
                   disabled={selected.customizations?.some(group => {
                     const n = customizationSelections[group.id]?.length ?? 0;
                     return n < Math.max(group.required ? 1 : 0, group.minSelections || 0) || (group.maxSelections != null && n > group.maxSelections);
@@ -1284,7 +1295,7 @@ export function CustomerApp({
             {chatMessages.map((m, i) => (
               <div key={i}>
                 <div className={`bubble ${m.from} markdown-answer`}>
-                  <MarkdownMessage source={i === 0 ? greeting : m.text} />
+                  <MarkdownMessage source={i === 0 ? greeting : m.from === "lily" ? localizeReply(m.text) : m.text} />
                 </div>
                 {m.dishes?.length ? <RecommendationCarousel dishes={m.dishes} lang={lang} onSelect={item => {
                   setEditingLineId(null);
@@ -1370,7 +1381,7 @@ export function CustomerApp({
               <div className="history-row" key={o.id}>
                 <span>
                   <b>{o.id}</b>
-                  <small>{new Date(o.submitted_at).toLocaleDateString()} · {o.order_items.length} {t("items")}</small>
+                  <small>{new Date(o.submitted_at).toLocaleDateString(lang)} · {o.order_items.length} {t("items")}</small>
                 </span>
                 <strong>{t(o.status[0].toUpperCase() + o.status.slice(1))}</strong>
                 <button
@@ -1433,8 +1444,8 @@ export function CustomerApp({
               <h2>{t(authMode === "signup" ? "Create your account" : "Welcome back")}</h2>
               <p>{t(authMode === "signup" ? "Save your orders, preferences, and allergies for next time." : "Use your phone number and birth date to continue.")}</p>
               {authMode === "signup" && <input className="auth-input" placeholder={t("Your name")} value={authForm.name} onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })} />}
-              <input className="auth-input" type="tel" placeholder={t("Phone number")} value={authForm.phone} onChange={(e) => setAuthForm({ ...authForm, phone: e.target.value })} />
-              <DatePicker clearable label={t("Birth date")} value={authForm.birth_date} onChange={birth_date => setAuthForm({ ...authForm, birth_date })} />
+              <input className="auth-input" type="tel" dir="ltr" placeholder={t("Phone number")} value={authForm.phone} onChange={(e) => setAuthForm({ ...authForm, phone: normalizeDigits(e.target.value) })} />
+              <DatePicker editable clearable label={t("Birth date")} value={authForm.birth_date} onChange={birth_date => setAuthForm({ ...authForm, birth_date })} />
               {authError && <p className="auth-error">{t(authError)}</p>}
               <button className="primary-btn" disabled={authLoading || !authForm.phone || !authForm.birth_date || (authMode === "signup" && !authForm.name.trim())} onClick={() => void submitAuth()}>{t(authLoading ? "Please wait…" : "Continue")} <Icon name="arrow" size={18} /></button>
               <button className="text-btn" onClick={() => { setAuthMode("choice"); setAuthError(""); }}>{t("Back")}</button>

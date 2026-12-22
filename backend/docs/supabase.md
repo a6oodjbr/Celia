@@ -3,7 +3,7 @@
 1. Create a Supabase project.
 2. Run [`database/main.sql`](../../database/main.sql) in the Supabase SQL Editor.
 3. Copy `.env.example` to `.env` and fill in the project URL and service-role key.
-4. Run `python main.py`.
+4. Run `python run_chat.py`.
 
 The CLI asks for a user ID. When the guest explicitly submits a non-empty
 order, the app saves the user ID and item snapshots (name, quantity, and
@@ -66,7 +66,7 @@ or migrate that table before running the new indexer. Existing vectors cannot be
 reused because they were produced by a different model.
 
 For an existing 384-dimensional installation, run this migration in Supabase
-SQL Editor, then run `python main.py` to recreate the embeddings:
+SQL Editor, then run `python scrape_menu.py` to recreate the embeddings:
 
 ```sql
 drop function if exists public.match_menu_items(extensions.vector(384), double precision, integer);
@@ -88,8 +88,8 @@ The optional `diagnostics=True` argument records the initial candidate IDs,
 the final reranked IDs, and the selected reranker without changing the normal
 response shape. `candidate_count` can be supplied for offline candidate-pool
 experiments; production defaults remain overfetching based on `k`. Use
-`python evaluation.py` for the positive-query macro metrics and
-`python evaluation.py --candidate-experiment` for candidate counts 20, 30, 50,
+`python evaluate_retrieval.py` for the positive-query macro metrics and
+`python evaluate_retrieval.py --candidate-experiment` for candidate counts 20, 30, 50,
 75, and 100. The enhanced reranker is the production default after improving
 the untouched Top-5 and Top-10 benchmark metrics; the baseline remains
 available for comparison. Top-5 and Top-10 are evaluated using their actual

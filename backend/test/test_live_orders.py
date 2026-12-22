@@ -1,7 +1,9 @@
 """Exercise order persistence and WebSocket delivery without a live Supabase project."""
+import asyncio
+from datetime import datetime, timedelta, timezone
 import os
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from postgrest.exceptions import APIError
 from fastapi import FastAPI
@@ -10,6 +12,35 @@ from starlette.websockets import WebSocketDisconnect
 
 from src.api.routers import orders, tables, chat, customers
 from src.services.supabase import orders as persistence
+
+
+class OrderTimerTests(unittest.IsolatedAsyncioTestCase):
+    @patch.object(persistence, "create_supabase_client")
+    def test_timer_and_manual_override(self, factory):
+        table = factory.return_value.table.return_value
+        before = datetime.now(timezone.utc)
+        persistence.update_order_status("o1", "confirmed", 12)
+        values = table.update.call_args.args[0]
+        deadline = datetime.fromisoformat(values["auto_ready_at"])
+        self.assertGreaterEqual(deadline, before + timedelta(minutes=12))
+        self.assertLessEqual(deadline, datetime.now(timezone.utc) + timedelta(minutes=12))
+        for status in ("preparing", "ready", "completed", "cancelled"):
+            persistence.update_order_status("o1", status)
+            self.assertEqual(table.update.call_args.args[0], {
+                "status": status, "estimated_minutes": None, "auto_ready_at": None,
+            })
+        for status, minutes in [("cancelled", 10), ("ready", 2), ("confirmed", 0), ("preparing", 241)]:
+            with self.assertRaises(ValueError):
+                persistence.update_order_status("o1", status, minutes)
+
+    async def test_timer_publishes_changed_orders(self):
+        ready = {"id": "o1", "user_id": "u1", "status": "ready", "order_items": []}
+        with patch.object(orders, "advance_timed_orders", return_value=[ready]), patch.object(
+            orders.realtime, "publish", new_callable=AsyncMock
+        ) as publish, patch.object(orders.asyncio, "sleep", side_effect=asyncio.CancelledError):
+            with self.assertRaises(asyncio.CancelledError):
+                await orders.run_order_timers()
+            publish.assert_awaited_once_with(ready)
 
 
 class LiveOrdersTest(unittest.TestCase):

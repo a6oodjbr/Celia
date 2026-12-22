@@ -285,6 +285,48 @@ grant execute on function public.match_menu_items(
 
 alter table public.orders add column if not exists table_number integer check (table_number > 0);
 alter table public.orders add column if not exists estimated_minutes integer check (estimated_minutes between 1 and 240);
+-- Null deadlines leave orders under manual control.
+alter table public.orders add column if not exists auto_ready_at timestamptz;
+create index if not exists orders_auto_ready_idx on public.orders (auto_ready_at)
+    where auto_ready_at is not null;
+
+-- Claim each transition once, even when several API instances poll together.
+create or replace function public.advance_timed_orders()
+returns setof jsonb
+language sql
+security invoker
+set search_path = public
+as $$
+    with due as (
+        select id from public.orders
+        where auto_ready_at is not null and (
+            status = 'confirmed'
+            or (status = 'preparing' and auto_ready_at <= now())
+            or (status = 'ready' and auto_ready_at + interval '5 minutes' <= now())
+        )
+        order by auto_ready_at, id
+        limit 100 for update skip locked
+    ), changed as (
+        update public.orders o
+        set status = case o.status
+                when 'confirmed' then 'preparing'
+                when 'preparing' then 'ready'
+                when 'ready' then 'completed'
+            end,
+            auto_ready_at = case when o.status = 'ready' then null else o.auto_ready_at end,
+            estimated_minutes = case when o.status = 'confirmed' then o.estimated_minutes else null end
+        from due where o.id = due.id
+        returning o.*
+    )
+    select to_jsonb(c) || jsonb_build_object('order_items', coalesce((
+        select jsonb_agg(to_jsonb(i) order by i.id)
+        from public.order_items i where i.order_id = c.id
+    ), '[]'::jsonb))
+    from changed c;
+$$;
+revoke execute on function public.advance_timed_orders() from public, anon, authenticated;
+grant execute on function public.advance_timed_orders() to service_role;
+
 alter table public.menu_items add column if not exists name_ar text;
 alter table public.menu_items add column if not exists description_ar text;
 alter table public.menu_items add column if not exists available boolean not null default true;

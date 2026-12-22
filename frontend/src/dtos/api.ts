@@ -27,7 +27,7 @@ export type MenuItemPayload = Omit<BackendMenuItem, "id" | "slug"> & { name: str
 
 export type CustomerOrderItem = { id?: number; name: string; quantity: number; customizations: string[] };
 
-export type CustomerOrder = { estimated_minutes?: number; table_number?: number; id: string; user_id: string; status: string; submitted_at: string; order_items: CustomerOrderItem[] };
+export type CustomerOrder = { auto_ready_at?: string | null; estimated_minutes?: number; table_number?: number; id: string; user_id: string; status: string; submitted_at: string; order_items: CustomerOrderItem[] };
 
 export type AdminAnalytics = {
   period: string;

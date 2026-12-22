@@ -1,0 +1,29 @@
+.order-timer {
+  display: grid;
+  gap: 8px;
+  margin-block: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--soft);
+  font-size: 14px;
+}
+.order-timer small { color: var(--muted); }
+.timer-controls { display: flex; gap: 8px; }
+.timer-controls input {
+  width: 76px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--surface);
+  text-align: center;
+}
+.timer-controls button {
+  flex: 1;
+  padding: 10px;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-radius: 8px;
+  font-weight: 600;
+}
+.order-timer .stop-timer { color: var(--accent-text); text-decoration: underline; padding: 6px; }
+.order-timer button:disabled { opacity: .5; }
+.admin-layer .status-editor :is(button, span) { font-size: 13px; }

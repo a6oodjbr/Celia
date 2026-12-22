@@ -1,3 +1,4 @@
+import { ingredientsArabic } from "./ingredientsArabic.ts";
 import { createContext, useContext } from "react";
 import type { MenuItem } from "./dtos/menu";
 import type { Lang } from "./components/Brand";
@@ -5,6 +6,22 @@ import type { Lang } from "./components/Brand";
 export const Language = createContext<Lang>("en");
 
 const arabic: Record<string, string> = {
+  "ADMIN_PIN is not configured.": "لم يُضبط رمز الإدارة على الخادم.",
+  "Try again in a minute.": "حاول مجددًا بعد دقيقة.",
+  "Incorrect PIN.": "رمز الدخول غير صحيح.",
+  "Unable to reach the server": "تعذّر الاتصال بالخادم.",
+  "Account": "الحساب",
+  "Open account": "فتح الحساب",
+  "Account for": "حساب",
+  "Unable to create the account.": "تعذّر إنشاء الحساب.",
+  "Option": "خيار",
+  "Customization": "تخصيص",
+  "Arabic name": "الاسم بالعربية",
+  "Arabic description": "الوصف بالعربية",
+  "Ingredient 1, Ingredient 2": "المكوّن الأول، المكوّن الثاني",
+  "spicy, popular": "حار، رائج",
+  "QR code for table": "رمز الاستجابة السريعة للطاولة",
+  "Food item preview": "معاينة صورة الطبق",
   "classic": "كلاسيكي",
   "popular": "رائج",
   "cheesy": "غني بالجبنة",
@@ -197,6 +214,7 @@ const arabic: Record<string, string> = {
   "Available menu": "الأصناف المتاحة",
   "Add": "إضافة",
   "Select food from the menu.": "اختر الأطباق من القائمة.",
+  "Dish details": "تفاصيل الطبق",
   "CUSTOMIZE ITEM": "تخصيص الطبق",
   "This item has no customization options.": "لا تتوفر خيارات لتخصيص هذا الطبق.",
   "Cancel": "إلغاء",
@@ -238,6 +256,15 @@ const arabic: Record<string, string> = {
   "Lock": "قفل",
   "Cart": "السلة",
   "Accept": "قبول الطلب",
+  "Automatic progress": "تحديث الحالة تلقائيًا",
+  "Minutes until ready (1–240)": "الدقائق المتبقية حتى الجاهزية (١–٢٤٠)",
+  "Accept & start timer": "قبول الطلب وبدء المؤقت",
+  "Start timer": "بدء المؤقت",
+  "Restart timer": "إعادة بدء المؤقت",
+  "Switch to manual": "إيقاف المؤقت والتحكّم يدويًا",
+  "Ready at": "جاهز الساعة",
+  "Completes at": "يكتمل الساعة",
+  "Preparation starts automatically. Orders complete 5 minutes after the ready time.": "يبدأ التحضير تلقائيًا ويكتمل الطلب بعد خمس دقائق من موعد الجاهزية.",
   "Estimated minutes": "وقت التحضير المتوقع بالدقائق",
   "minutes": "دقيقة",
   "Save time": "حفظ الوقت",
@@ -290,6 +317,8 @@ const arabic: Record<string, string> = {
   "Previous month": "الشهر السابق",
   "Close calendar": "إغلاق التقويم",
   "Could not load orders.": "تعذّر تحميل الطلبات.",
+  "Open calendar": "فتح التقويم",
+  "Enter a valid date from 1900 through today.": "أدخل تاريخًا صحيحًا من عام ١٩٠٠ حتى اليوم.",
   "Birth date": "تاريخ الميلاد",
   "Add a note...": "أضف ملاحظة…",
   "Required": "مطلوب",
@@ -350,7 +379,7 @@ const categories: Record<string,string> = {
   steak: "شرائح اللحم",
   "fried chicken": "الدجاج المقلي",
   pasta: "المعكرونة",
-  "funny specials": "الأطباق الخاصة المميزة",
+  "funny specials": "أطباق فكاهية خيالية",
   healthy: "الأطباق الصحية",
   starters: "المقبلات",
   appetizers: "المقبلات",
@@ -380,14 +409,38 @@ export const categoryLabel = (category: string, lang: Lang) =>
 
 export function useMenuName(items: MenuItem[]) {
   const lang = useContext(Language);
-  return (name: string) => lang === "ar" ? items.find(item => item.name === name)?.nameAr || name : name;
+  return (name: string) => lang === "ar" ? items.find(item => item.name.trim().toLowerCase() === name.trim().toLowerCase())?.nameAr || name : name;
 }
 
-export function translate(text: string, lang: string) {
-  return lang === "ar" && Object.hasOwn(arabic, text) ? arabic[text] : text;
+const terms = new Map(Object.entries({ ...ingredientsArabic, ...arabic })
+  .map(([key, value]) => [key.toLowerCase(), value]));
+
+export function chartLabel(label: string, lang: Lang) {
+  if (lang !== "ar") return label;
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return label.replace(/[A-Za-z]+/g, word => {
+    const index = months.indexOf(word);
+    return index < 0 ? word : new Date(2024, index, 1).toLocaleDateString("ar-PS", { month: "long" });
+  });
+}
+
+export function translate(text: string, lang: string): string {
+  if (lang !== "ar") return text;
+  if (Object.hasOwn(arabic, text)) return arabic[text];
+  const term = terms.get(text.trim().toLowerCase());
+  if (term) return term;
+  const [group, option, extra] = text.split(": ");
+  if (option && !extra && terms.has(group.toLowerCase())) {
+    return translate(group, lang) + ": " + translate(option, lang);
+  }
+  return text;
 }
 
 export function useText() {
   const lang = useContext(Language);
   return (text: string) => translate(text, lang);
+}
+
+export function normalizeDigits(value: string) {
+  return value.replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15));
 }

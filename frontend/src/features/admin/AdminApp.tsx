@@ -1,5 +1,7 @@
+import OrderTimer from "./OrderTimer";
+import cairoArabic from "../../fonts/cairo/files/cairo-arabic-wght-normal.woff2?url";
 import DatePicker, { localDay, useToday } from "../../components/DatePicker";
-import { useText, translate, Language, useMenuName, categoryLabel } from "../../language";
+import { useText, normalizeDigits, chartLabel, Language, useMenuName, categoryLabel } from "../../language";
 import { useEffect, useState, useRef, useContext } from "react";
 import type { Dispatch } from "react";
 import { Icon } from "../../components/Icon";
@@ -36,6 +38,7 @@ function mapAdminOrder(order: CustomerOrder, menuItems: MenuItem[] = []): Order 
   return {
     id: order.id,
     minutes: order.estimated_minutes,
+    readyAt: order.auto_ready_at,
     table: order.table_number || Number(order.user_id.match(/table-(\d+)/)?.[1] || 0),
     customer: order.user_id,
     phone: "—",
@@ -43,7 +46,7 @@ function mapAdminOrder(order: CustomerOrder, menuItems: MenuItem[] = []): Order 
     total,
     status: order.status.charAt(0).toUpperCase() + order.status.slice(1),
     day: localDay(new Date(order.submitted_at)),
-    time: new Date(order.submitted_at).toLocaleString(),
+    time: order.submitted_at,
     orderItems: order.order_items,
   };
 }
@@ -92,7 +95,7 @@ export function AdminApp({
   const pendingUpdates = useRef(new Set<string>());
   const menuRef = useRef(menuItems);
   menuRef.current = menuItems;
-  const [minutes, setMinutes] = useState(15);
+  const [savingStatus, setSavingStatus] = useState(false);
   const [creating, setCreating] = useState(false);
   const [page, setPage] = useState("Overview");
   const navigate = (next: string) => {
@@ -170,10 +173,9 @@ export function AdminApp({
     setCustomizationsText(JSON.stringify(itemEditor?.customizations || [], null, 2));
   }, [itemEditor]);
   useEffect(() => {
-    setMinutes(selectedOrder?.minutes || 15);
     setEditingOrder(false);
     setEditingOrderItems(selectedOrder?.orderItems || []);
-  }, [selectedOrder?.id, selectedOrder?.minutes]);
+  }, [selectedOrder?.id, selectedOrder?.status]);
   useEffect(() => {
     let active = true;
     const changed = new Set<string>();
@@ -218,7 +220,7 @@ export function AdminApp({
           pendingUpdates.current.add(message.order.id);
           const mapped = mapAdminOrder(message.order, menuRef.current);
           playNotificationSound(message.type === "order.new" ? "new-order" : "status");
-          setNotice("#" + mapped.id.slice(0, 8) + " · " + translate(mapped.status, document.documentElement.lang));
+          setNotice("#" + mapped.id.slice(0, 8) + " · " + mapped.status);
           setOrderList((list) => [mapped, ...list.filter((order) => order.id !== mapped.id)]);
           setSelectedOrder((current) => current?.id === mapped.id ? mapped : current);
           setAnalyticsRefreshVersion((version) => version + 1);
@@ -240,17 +242,21 @@ export function AdminApp({
       socket?.close();
     };
   }, []);
-  const updateStatus = async (id: string, status: string) => {
+  const updateStatus = async (id: string, status: string, minutes?: number) => {
+    if (savingStatus) return;
+    setSavingStatus(true);
     try {
-      const updated = await updateOrderStatus(id, status.toLowerCase(), ["Preparing", "Confirmed"].includes(status) ? minutes : undefined);
+      const updated = await updateOrderStatus(id, status.toLowerCase(), minutes);
       const mapped = mapAdminOrder(updated, menuItems);
       setOrderList(list => list.map(o => o.id === id ? mapped : o));
       setSelectedOrder(o => o?.id === id ? mapped : o);
-      setNotice(t(mapped.status));
+      setNotice(mapped.status);
       setTimeout(() => setNotice(""), 2200);
     } catch (error) {
       console.error(error);
       setNotice("Unable to update this order.");
+    } finally {
+      setSavingStatus(false);
     }
   };
   const saveEditedOrder = async () => {
@@ -375,7 +381,7 @@ export function AdminApp({
         {notice && (
           <div className="admin-notice">
             <button onClick={() => setNotice("")}>×</button>
-            {t(notice)}
+            {notice.split(" · ").map(t).join(" · ")}
           </div>
         )}
         {page === "Overview" && <Dashboard connected={connected} onSelect={setSelectedOrder} setPage={navigate} menuItems={menuItems} orders={todaysOrders} period={analyticsPeriod} setPeriod={setAnalyticsPeriod} analytics={analytics} />}
@@ -397,7 +403,7 @@ export function AdminApp({
       </main>
       {newOrderOpen && (
         <AdminNewOrderModal
-          customerPhone={customerPhone} setCustomerPhone={value => { setOrderError(""); setCustomerPhone(value); }}
+          customerPhone={customerPhone} setCustomerPhone={value => { setOrderError(""); setCustomerPhone(normalizeDigits(value)); }}
           orderError={orderError}
           table={newOrderTable}
           tables={tables.map(row => row.table_number)}
@@ -429,7 +435,7 @@ export function AdminApp({
               </span>
               <span>
                 <small>{t("Placed")}</small>
-                <b>{selectedOrder.time}</b>
+                <b>{new Date(selectedOrder.time).toLocaleString(lang)}</b>
               </span>
               <span>
                 <small>{t("Total")}</small>
@@ -470,19 +476,14 @@ export function AdminApp({
                 </div>
               ))}
             </div>
-            {["Sent", "Confirmed", "Preparing"].includes(selectedOrder.status) && <label className="admin-table-field">
-              <span>{t("Estimated minutes")}</span>
-              <select value={minutes} onChange={e => setMinutes(Number(e.target.value))}>
-                {Array.from({length: 48}, (_, i) => (i+1)*5).map(n => <option key={n}>{n}</option>)}
-              </select>
-              {selectedOrder.status !== "Sent" && <button onClick={() => updateStatus(selectedOrder.id, selectedOrder.status)}>{t("Save time")}</button>}
-            </label>}
+            <OrderTimer key={selectedOrder.id} order={selectedOrder} saving={savingStatus}
+              onChange={minutes => updateStatus(selectedOrder.id, selectedOrder.status === "Sent" ? "Confirmed" : selectedOrder.status, minutes)} />
             <div className="status-editor">
               <span>{t("Update status")} · {t(selectedOrder.status)}</span>
               <div>
                 {[...workflow, "Cancelled"].map((s) => (
                   <button
-                    disabled={!canAdvance(selectedOrder.status, s)}
+                    disabled={savingStatus || !canAdvance(selectedOrder.status, s)}
                     className={selectedOrder.status === s ? "active" : ""}
                     onClick={() => updateStatus(selectedOrder.id, s)}
                     key={s}
@@ -518,17 +519,17 @@ export function AdminApp({
                 <Icon name="close" />
               </button>
             </div>
-            <img className="editor-image" src={menuDraft.image || "/assets/celia-salmon.png"} alt={menuDraft.name || "Food item preview"} />
+            <img className="editor-image" src={menuDraft.image || "/assets/celia-salmon.png"} alt={(lang === "ar" ? menuDraft.nameAr : menuDraft.name) || t("Food item preview")} />
             <div className="form-grid">
               <label>
                 <span>{t("Title / name")}</span>
                 <input required minLength={1} value={menuDraft.name} onChange={(event) => setMenuDraft({ ...menuDraft, name: event.target.value })} />
               </label>
               <label className="wide">
-                <span>الاسم بالعربية</span>
+                <span>{t("Arabic name")}</span>
                 <input dir="rtl" value={menuDraft.nameAr} onChange={e => setMenuDraft({...menuDraft, nameAr: e.target.value})} />
               </label>
-              <label><span>الوصف بالعربية</span>
+              <label><span>{t("Arabic description")}</span>
                 <textarea dir="rtl" value={menuDraft.descriptionAr} onChange={e => setMenuDraft({...menuDraft, descriptionAr: e.target.value})} />
               </label>
               <label><span>{t("Description")}</span>
@@ -545,7 +546,7 @@ export function AdminApp({
               <label>
                 <span>{t("Category")}</span>
                 <select value={menuDraft.category} onChange={(event) => setMenuDraft({ ...menuDraft, category: event.target.value })}>
-                  {menuCategories.map((category) => <option key={category}>{category}</option>)}
+                  {menuCategories.map((category) => <option key={category} value={category}>{categoryLabel(category, lang)}</option>)}
                 </select>
               </label>
               <label className="wide">
@@ -561,11 +562,11 @@ export function AdminApp({
               </label>
               <label>
                 <span>{t("Ingredients")}</span>
-                <input value={(menuDraft.ingredients || []).join(", ")} onChange={(event) => setMenuDraft({ ...menuDraft, ingredients: event.target.value.split(",").map((value) => value.trim()).filter(Boolean) })} placeholder="Ingredient 1, Ingredient 2" />
+                <input value={(menuDraft.ingredients || []).join(", ")} onChange={(event) => setMenuDraft({ ...menuDraft, ingredients: event.target.value.split(/[,،]/).map((value) => value.trim()).filter(Boolean) })} placeholder={t("Ingredient 1, Ingredient 2")} />
               </label>
               <label>
                 <span>{t("Tags")}</span>
-                <input value={(menuDraft.tags || []).join(", ")} onChange={(event) => setMenuDraft({ ...menuDraft, tags: event.target.value.split(",").map((value) => value.trim()).filter(Boolean) })} placeholder="spicy, popular" />
+                <input value={(menuDraft.tags || []).join(", ")} onChange={(event) => setMenuDraft({ ...menuDraft, tags: event.target.value.split(/[,،]/).map((value) => value.trim()).filter(Boolean) })} placeholder={t("spicy, popular")} />
               </label>
               <label className="wide">
                 <span>{t("Customizations (JSON)")}</span>
@@ -624,13 +625,14 @@ function Dashboard({
     ["Total orders", String(analytics?.total_orders ?? 0), "Live period", "orders"],
     ["Sent", String(status.sent ?? 0).padStart(2, "0"), "Needs acceptance", "clock"],
     ["Preparing", String(status.preparing ?? 0).padStart(2, "0"), "In the kitchen", "sparkle"],
-    ["Revenue", `$ ${Math.round(analytics?.revenue ?? 0).toLocaleString()}`, "Live period", "trend"],
+    ["Revenue", `$ ${Math.round(analytics?.revenue ?? 0).toLocaleString(lang)}`, "Live period", "trend"],
   ] as [string, string, string, IconName][];
   const maxValue = Math.max(...(analytics?.series.map((point) => point.value) || [0]), 0);
   const axisMax = Math.max(1, Math.ceil(maxValue / 5) * 5);
   const axisLabels = [axisMax, axisMax * 0.75, axisMax * 0.5, axisMax * 0.25, 0];
   const chartPoints = (analytics?.series || []).map((point, index, all) => ({
     ...point,
+    label: chartLabel(point.label, lang),
     x: (index / Math.max(all.length - 1, 1)) * 620,
     y: 175 - (point.value / axisMax) * 150,
   }));
@@ -673,15 +675,15 @@ function Dashboard({
             </select>
           </div>
           <div className="revenue-total">
-            <strong>$ {Math.round(analytics?.revenue ?? 0).toLocaleString()}</strong>
+            <strong>$ {Math.round(analytics?.revenue ?? 0).toLocaleString(lang)}</strong>
             <span>
               <Icon name="trend" size={14} /> {t(connected ? "Live" : "Reconnecting…")}
             </span>
             <small>{t("from the selected period")}</small>
           </div>
-          <div className="chart">
+          <div className="chart" dir="ltr">
             <div className="y-labels">
-              {axisLabels.map((value) => <span key={value}>{value.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>)}
+              {axisLabels.map((value) => <span key={value}>{value.toLocaleString(lang, { maximumFractionDigits: 0 })}</span>)}
             </div>
             <svg viewBox="0 0 620 190" preserveAspectRatio="none">
               <defs>
@@ -701,18 +703,18 @@ function Dashboard({
                   onMouseEnter={() => setHoveredPoint(index)}
                   onMouseLeave={() => setHoveredPoint(null)}
                 >
-                  <title>{`${point.label}: $ ${point.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}</title>
+                  <title>{`${point.label}: $ ${point.value.toLocaleString(lang, { maximumFractionDigits: 2 })}`}</title>
                 </circle>
               ))}
             </svg>
             {hoveredPoint !== null && chartPoints[hoveredPoint] && (
               <div className="chart-tooltip" style={{ left: `${(chartPoints[hoveredPoint].x / 620) * 100}%`, top: `${(chartPoints[hoveredPoint].y / 190) * 100}%` }}>
                 <b>{chartPoints[hoveredPoint].label}</b>
-                <span>$ {chartPoints[hoveredPoint].value.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+                <span>$ {chartPoints[hoveredPoint].value.toLocaleString(lang, { maximumFractionDigits: 2 })}</span>
               </div>
             )}
             <div className="x-labels">
-              {(analytics?.series || []).map((point) => <span key={point.label}>{point.label}</span>)}
+              {(analytics?.series || []).map((point) => <span key={point.label}>{chartLabel(point.label, lang)}</span>)}
             </div>
           </div>
         </article>
@@ -802,6 +804,7 @@ function OrderTable({
 }) {
   const t = useText();
   const menuName = useMenuName(menuItems);
+  const lang = useContext(Language);
   return (
     <div className="table-scroll">
       <table>
@@ -822,7 +825,7 @@ function OrderTable({
             <tr key={o.id} onClick={() => onSelect(o)}>
               <td>
                 <b>{o.id}</b>
-                <small>{o.time}</small>
+                <small>{new Date(o.time).toLocaleString(lang)}</small>
               </td>
               <td>
                 <span className="table-no">{o.table}</span>
@@ -865,10 +868,11 @@ function OrdersPage({
   onRetry: () => void;
 }) {
   const t = useText();
+  const menuName = useMenuName(menuItems);
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
   const filtered = list.filter(order => (filter === "All" || filter === order.status) &&
-    [order.id, order.customer, order.table, order.items].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+    [order.id, order.customer, order.table, order.items, ...order.orderItems.map(line => menuName(line.name))].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <div className="page-content">
       <div className="page-toolbar orders-toolbar">
@@ -929,6 +933,7 @@ function AdminNewOrderModal({
 }) {
   const t = useText();
   const menuName = useMenuName(menuItems);
+  const lang = useContext(Language);
   const [menuSearch, setMenuSearch] = useState("");
   const [customizingItem, setCustomizingItem] = useState<MenuItem | null>(null);
   const [customizationDraft, setCustomizationDraft] = useState<string[]>([]);
@@ -972,7 +977,7 @@ function AdminNewOrderModal({
             <h3>{t("Available menu")}</h3>
             <input className="admin-order-menu-search" value={menuSearch} onChange={(event) => setMenuSearch(event.target.value)} placeholder={t("Search available food...")} />
             <div className="admin-order-food-grid">
-              {menuItems.filter((item) => item.available && `${item.name} ${item.nameAr} ${item.category}`.toLowerCase().includes(menuSearch.toLowerCase())).map((item) => (
+              {menuItems.filter((item) => item.available && `${item.name} ${item.nameAr} ${item.category} ${categoryLabel(item.category, lang)}`.toLowerCase().includes(menuSearch.toLowerCase())).map((item) => (
                 <button className="admin-order-food-card" key={item.id} onClick={() => { setCustomizingItem(item); setCustomizationDraft((item.customizations || []).flatMap(group => group.options.filter(option => option.default).map(option => group.name + ": " + option.name))); }}>
                   <img src={item.image} alt="" />
                   <strong>{menuName(item.name)}</strong>
@@ -988,7 +993,7 @@ function AdminNewOrderModal({
             {draftItems.map((entry) => (
               <div className="admin-draft-item" key={JSON.stringify([entry.item.id, entry.customizations])}>
                 <img src={entry.item.image} alt="" />
-                <div><strong>{menuName(entry.item.name)}</strong><small>{entry.customizations.join(', ')}</small><small>$ {(entry.item.price * entry.quantity).toFixed(2)}</small></div>
+                <div><strong>{menuName(entry.item.name)}</strong><small>{entry.customizations.map(t).join(" · ")}</small><small>$ {(entry.item.price * entry.quantity).toFixed(2)}</small></div>
                 <div className="admin-draft-quantity"><button onClick={() => updateItem(entry, (value) => ({ ...value, quantity: Math.max(1, value.quantity - 1) }))}>−</button><b>{entry.quantity}</b><button onClick={() => updateItem(entry, (value) => ({ ...value, quantity: Math.min(100, value.quantity + 1) }))}>+</button></div>
                 <button className="admin-remove-draft" onClick={() => setDraftItems((current) => current.filter((value) => value !== entry))}>{t("Remove")}</button>
               </div>
@@ -999,13 +1004,13 @@ function AdminNewOrderModal({
         </div>
         {customizingItem && (
           <div className="admin-customization-layer" onMouseDown={() => setCustomizingItem(null)}>
-            <div className="admin-customization-modal" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="customization-modal" onMouseDown={(event) => event.stopPropagation()}>
               <img src={customizingItem.image} alt="" />
               <div><p className="eyebrow">{t("CUSTOMIZE ITEM")}</p><h3>{menuName(customizingItem.name)}</h3></div>
               {(customizingItem.customizations || []).length === 0 ? <p className="admin-empty-order">{t("This item has no customization options.")}</p> : (customizingItem.customizations || []).map((group) => (
-                <div className="admin-customization-options" key={group.id}><small>{t(group.name)}</small>{group.options.map((option) => { const label = `${group.name}: ${option.name}`; return <button className={customizationDraft.includes(label) ? "active" : ""} key={option.id} onClick={() => setCustomizationDraft((current) => current.includes(label) ? current.filter((item) => item !== label) : [...current.filter(value => group.maxSelections !== 1 || !value.startsWith(group.name + ": ")), label])}>{t(option.name)}</button>; })}</div>
+                <div className="customization-options" key={group.id}><small>{t(group.name)}</small>{group.options.map((option) => { const label = `${group.name}: ${option.name}`; return <button className={customizationDraft.includes(label) ? "active" : ""} key={option.id} onClick={() => setCustomizationDraft((current) => current.includes(label) ? current.filter((item) => item !== label) : [...current.filter(value => group.maxSelections !== 1 || !value.startsWith(group.name + ": ")), label])}>{t(option.name)}</button>; })}</div>
               ))}
-              <div className="admin-customization-actions"><button onClick={() => setCustomizingItem(null)}>{t("Cancel")}</button><button className="primary-small" disabled={customizingItem.customizations?.some(group => {
+              <div className="customization-actions"><button onClick={() => setCustomizingItem(null)}>{t("Cancel")}</button><button className="primary-small" disabled={customizingItem.customizations?.some(group => {
                 const count = customizationDraft.filter(value => value.startsWith(group.name + ": ")).length;
                 return count < Math.max(group.required ? 1 : 0, group.minSelections || 0) || (group.maxSelections != null && count > group.maxSelections);
               })} onClick={confirmCustomization}>{t("Add to order")}</button></div>
@@ -1034,7 +1039,7 @@ function MenuPage({
   const categories = ["All", ...Array.from(new Set(items.map((item) => item.category))).sort()];
   const filteredItems = items.filter((item) =>
     (category === "All" || item.category === category) &&
-    `${item.name} ${item.nameAr} ${item.description}`.toLowerCase().includes(query.toLowerCase()),
+    `${item.name} ${item.nameAr} ${item.description} ${item.descriptionAr} ${categoryLabel(item.category, lang)}`.toLowerCase().includes(query.toLowerCase()),
   );
   const pageCount = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const visibleItems = filteredItems.slice((page - 1) * pageSize, page * pageSize);
@@ -1094,6 +1099,8 @@ function TableQrCard({ table_number: table, token }: DiningTable) {
   const t = useText();
   const [src, setSrc] = useState("");
   const url = customerUrl(token);
+  const lang = useContext(Language);
+  const qrTitle = t("QR code for table") + " " + table;
 
   useEffect(() => {
     let cancelled = false;
@@ -1120,11 +1127,11 @@ function TableQrCard({ table_number: table, token }: DiningTable) {
     if (!src) return;
     const printWindow = window.open("", "_blank", "width=500,height=600");
     if (!printWindow) return;
-    printWindow.document.write(`<!doctype html><title>Table ${table} QR code</title><style>body{font-family:Arial;text-align:center;padding:32px}img{width:320px;max-width:100%}</style><h1>Table ${table}</h1><img src="${src}" alt="QR code for table ${table}">`);
+    printWindow.document.write(`<!doctype html><html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}"><title>${qrTitle}</title><style>@font-face{font-family:Cairo;src:url("${new URL(cairoArabic, location.href).href}") format("woff2");font-weight:200 1000}body{font-family:Cairo,Arial,sans-serif;text-align:center;padding:32px}img{width:320px;max-width:100%}</style><h1>${t("Table")} ${table}</h1><img src="${src}" alt="${qrTitle}"></html>`);
     printWindow.document.close();
     printWindow.focus();
     printWindow.onafterprint = () => printWindow.close();
-    printWindow.print();
+    void printWindow.document.fonts.ready.then(() => printWindow.print());
   };
 
   return (
@@ -1134,7 +1141,7 @@ function TableQrCard({ table_number: table, token }: DiningTable) {
         <b>{String(table).padStart(2, "0")}</b>
       </div>
       <div className="qr-code">
-        {src ? <img src={src} alt={`QR code for table ${table}`} /> : <span>{t("Generating…")}</span>}
+        {src ? <img src={src} alt={qrTitle} /> : <span>{t("Generating…")}</span>}
       </div>
 
       <div>

@@ -1,5 +1,6 @@
 -- DANGER: permanently deletes all Celia data. Shared extensions remain.
 begin;
+drop function if exists public.advance_timed_orders();
 drop function if exists public.create_table_order(text, jsonb, integer);
 drop function if exists public.match_menu_items(
     extensions.vector(768),

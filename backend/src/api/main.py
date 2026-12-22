@@ -1,7 +1,8 @@
 """FastAPI application entrypoint."""
 
 
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,7 +10,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.api.routers.tables import router as tables_router
 from src.api.routers.chat import router as chat_router
 from src.api.routers.menu import router as menu_router
-from src.api.routers.orders import router as orders_router
+from src.api.routers.orders import router as orders_router, run_order_timers
+from src.services.supabase.client import is_supabase_configured
 from src.api.routers.favorites import router as favorites_router
 from src.api.routers.customers import router as customers_router
 from src.services.supabase.embeddings import warm_up_model
@@ -21,9 +23,14 @@ async def lifespan(application: FastAPI):
     application.state.model_ready = False
     warm_up_model()
     application.state.model_ready = True
+    timers = asyncio.create_task(run_order_timers()) if is_supabase_configured() else None
     try:
         yield
     finally:
+        if timers:
+            timers.cancel()
+            with suppress(asyncio.CancelledError):
+                await timers
         application.state.model_ready = False
 
 

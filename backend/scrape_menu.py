@@ -1,3 +1,5 @@
+"""Scrape the restaurant menu and synchronize its search index."""
+
 import argparse
 import logging
 from collections.abc import Sequence

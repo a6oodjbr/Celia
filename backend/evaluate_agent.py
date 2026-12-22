@@ -1,7 +1,7 @@
 """Run the Celia chatbot against the judge ground-truth set.
 
 Run from the backend directory with:
-    py evaluate_celia.py
+    py evaluate_agent.py
 
 Each result embeds the complete expected case and the chatbot's actual output.
 The runner calls the configured Groq model and the configured menu retrieval

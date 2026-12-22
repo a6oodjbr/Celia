@@ -34,3 +34,16 @@ export function matchesSuggestion(filter: string, text: string, category: string
     default: return true;
   }
 }
+
+// Keep official names in API payloads and only localize the rendered Arabic reply.
+export function replyLocalizer(menu: MenuItem[], lang: Lang) {
+  const names = new Map(menu.filter(item => item.name && item.nameAr)
+    .map(item => [item.name.toLowerCase(), item.nameAr]));
+  if (!names.size || lang !== "ar") return (text: string) => text;
+  const alternatives = [...names.keys()].sort((a, b) => b.length - a.length)
+    .map(name => name.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&"));
+  const pattern = new RegExp("(?<![a-z0-9])(?:" + alternatives.join("|") + ")(?![a-z0-9])", "gi");
+  return (text: string) => /[\u0600-\u06ff]/.test(text)
+    ? text.replace(pattern, match => names.get(match.toLowerCase()) ?? match)
+    : text;
+}

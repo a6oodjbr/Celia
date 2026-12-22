@@ -25,6 +25,7 @@ class PersistedOrderResponse(BaseModel):
     user_id: str
     status: str
     submitted_at: str
+    auto_ready_at: str | None = None
     estimated_minutes: int | None = None
     table_number: int | None = None
     order_items: list[dict[str, object]] = []

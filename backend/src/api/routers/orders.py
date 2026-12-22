@@ -13,6 +13,7 @@ from src.dtos.orders import OrderResponse, OrderItemUpdate, OrderStatusUpdate, P
 
 from src.api.dependencies import sessions
 from src.services.supabase.orders import (
+    advance_timed_orders,
     delete_order,
     list_all_orders,
     list_orders,
@@ -75,6 +76,20 @@ class OrderRealtime:
 
 
 realtime = OrderRealtime()
+
+
+async def run_order_timers() -> None:
+    """Resume persisted timers at startup and notify both dashboards and diners."""
+    while True:
+        try:
+            changes = await run_in_threadpool(advance_timed_orders)
+            for order in changes:
+                await realtime.publish(order)
+        except Exception:
+            logger.exception("Order timer poll failed. Check database/main.sql.")
+            await asyncio.sleep(30)
+        else:
+            await asyncio.sleep(5)
 
 
 def publish_order(order: dict[str, object], event_type: str = "order.updated") -> None:
@@ -228,7 +243,7 @@ def get_order(
 @router.patch("/{order_id}/status", response_model=PersistedOrderResponse, dependencies=[Depends(admin_auth.require_admin)])
 async def change_order_status(order_id: str, payload: OrderStatusUpdate) -> PersistedOrderResponse:
     try:
-        order = update_order_status(order_id, payload.status, payload.estimated_minutes)
+        order = await run_in_threadpool(update_order_status, order_id, payload.status, payload.estimated_minutes)
         publish_order(order)
         return _persisted_response(order)
     except LookupError as exc:

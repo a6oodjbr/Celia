@@ -1,4 +1,5 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { displayBirthDate, parseBirthDate } from "./birthDate";
+import { useContext, useId, useEffect, useRef, useState } from "react";
 import { Language, useText } from "../language";
 import { Icon } from "./Icon";
 
@@ -33,12 +34,17 @@ type Props = {
   value: string;
   onChange: (day: string) => void;
   clearable?: boolean;
+  editable?: boolean;
 };
 
-export default function DatePicker({ label, value, onChange, clearable }: Props) {
+export default function DatePicker({ label, value, onChange, clearable, editable }: Props) {
   const lang = useContext(Language);
   const t = useText();
   const today = useToday();
+  const inputId = useId();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [blurred, setBlurred] = useState(false);
+  const invalid = blurred && Boolean(draft) && !value;
   const [cursor, setCursor] = useState(value || today);
   const dialog = useRef<HTMLDialogElement>(null);
   const focusDay = useRef(false);
@@ -53,6 +59,8 @@ export default function DatePicker({ label, value, onChange, clearable }: Props)
     day: "numeric", month: "short", year: "numeric", calendar: "gregory",
   });
   const choose = (day: string) => {
+    setDraft(null);
+    setBlurred(false);
     onChange(day);
     dialog.current?.close();
   };
@@ -68,18 +76,44 @@ export default function DatePicker({ label, value, onChange, clearable }: Props)
     }
   }, [cursor]);
 
+  const openCalendar = () => {
+    setCursor(value || today);
+    dialog.current?.showModal();
+    requestAnimationFrame(() => {
+      dialog.current?.querySelector<HTMLButtonElement>('[data-cursor="true"]')?.focus();
+    });
+  };
+
   return <>
-    <button type="button" className="date-trigger" aria-haspopup="dialog"
-      aria-label={value ? label + ", " + format(value) : label}
-      onClick={() => {
-        setCursor(value || today);
-        dialog.current?.showModal();
-        dialog.current?.querySelector<HTMLButtonElement>('[data-cursor="true"]')?.focus();
-      }}>
+    {editable ? <div className="birth-date">
+      <label htmlFor={inputId}>{label} <bdi>{lang === "ar" ? "يوم / شهر / سنة" : "DD/MM/YYYY"}</bdi></label>
+      <div className="date-trigger">
+        <input id={inputId} type="text" inputMode="numeric" autoComplete="bday"
+          dir="ltr" placeholder="31/12/2000" value={draft ?? displayBirthDate(value)}
+          aria-invalid={invalid} aria-describedby={invalid ? inputId + "-error" : undefined}
+          onChange={event => {
+            const text = event.target.value;
+            setDraft(text);
+            setBlurred(false);
+            onChange(parseBirthDate(text, today));
+          }}
+          onBlur={() => {
+            setBlurred(true);
+            if (value) setDraft(null);
+          }} />
+        <button type="button" aria-haspopup="dialog" aria-label={t("Open calendar")} onClick={openCalendar}>
+          <Icon name="calendar" size={19} />
+        </button>
+      </div>
+      {invalid && <small role="alert" id={inputId + "-error"}>
+        {t("Enter a valid date from 1900 through today.")}
+      </small>}
+    </div> : <button type="button" className="date-trigger" aria-haspopup="dialog"
+      aria-label={value ? label + ", " + format(value) : label} onClick={openCalendar}>
       <Icon name="calendar" size={17} />
       <span>{value ? format(value) : label}</span>
       <Icon name="chevron" size={14} />
-    </button>
+    </button>}
     <dialog className="date-dialog" ref={dialog} aria-label={label}
       onMouseDown={event => {
         event.stopPropagation();

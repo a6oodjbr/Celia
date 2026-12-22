@@ -1,4 +1,4 @@
-"""Run the Celia API, or the interactive chat session."""
+"""Run an interactive Celia chat session in the terminal."""
 
 from src.api.main import app
 

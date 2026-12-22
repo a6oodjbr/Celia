@@ -31,13 +31,26 @@ Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GROQ_API_KEY and a private numeric 
 
 ~~~powershell
 Set-Location backend
-python scraping.py --check-supabase
+python scrape_menu.py --check-supabase
 python -m uvicorn src.api.main:app --reload
 ~~~
 
-The API listens on http://127.0.0.1:8000. The first startup may download embedding weights. Use one worker because chat, PIN sessions and WebSocket subscriptions live in memory. Admin sessions expire after eight hours. Run **python main.py** for interactive terminal chat.
+The API listens on http://127.0.0.1:8000. The first startup may download embedding weights. Use one worker because chat, PIN sessions and WebSocket subscriptions live in memory. Admin sessions expire after eight hours. Run **python run_chat.py** for interactive terminal chat.
 
-Add menu items in the dashboard or configure SCRAPER_BASE_URL and run **python scraping.py** from backend. A non-empty scrape can delete items missing from the source. See the [Supabase guide](backend/docs/supabase.md).
+Add menu items in the dashboard or configure SCRAPER_BASE_URL and run **python scrape_menu.py** from backend. A non-empty scrape can delete items missing from the source. See the [Supabase guide](backend/docs/supabase.md).
+
+## Backend commands
+
+Run these from the backend directory with the virtual environment active.
+
+| Command | Purpose |
+| --- | --- |
+| `python -m uvicorn src.api.main:app --reload` | Start the FastAPI server for development. |
+| `python run_chat.py` | Chat with the agent in the terminal. |
+| `python scrape_menu.py` | Scrape and synchronize the menu. |
+| `python evaluate_retrieval.py` | Measure menu search quality against retrieval benchmarks. |
+| `python evaluate_agent.py` | Evaluate the AI agent against the ground-truth cases using the configured model and retrieval service. |
+| `python -m uvicorn serve_restaurant:restaurant --host 0.0.0.0` | Serve the restaurant LAN app. Requires a build in `frontend/dist/restaurant` and a matching network range in the script. |
 
 ## Start both websites
 
@@ -51,8 +64,18 @@ npm run dev:all
 
 Open [admin](http://127.0.0.1:5174) and enter the PIN. The [customer app](http://127.0.0.1:5173) requires a table link. For phones, host the customer site and API on reachable addresses and set VITE_CUSTOMER_URL and VITE_API_URL in frontend/.env.local before starting or building. Restart Vite after changes.
 
-In **QR & tables**, choose **Add table** and print the new code for each table. Replace old numbered QR codes. Customers open the table by scanning the restaurant QR. Anyone with a copy of that link can open the same table. Staff can open the cart from any admin screen. For staff-created orders, choose the table and enter the registered phone number. The API links the order to the matching customer account even when the customer is offline. Accept a sent order to share its preparation estimate. Order updates use a notification chime and an on-screen message.
+In **QR & tables**, choose **Add table** and print the new code for each table. Replace old numbered QR codes. Customers open the table by scanning the restaurant QR. Anyone with a copy of that link can open the same table. Staff can open the cart from any admin screen. For staff-created orders, choose the table and enter the registered phone number. The API links the order to the matching customer account even when the customer is offline. Order updates use a notification chime and an on-screen message.
+
+## Order timing
+
+Apply [main.sql](database/main.sql) before deploying the updated API. Existing orders start in manual mode. The database stores each scheduled ready time in UTC.
+
+- **Manual** — Open an order and use the status buttons to accept it, start preparation, mark it ready and complete it. A manual status change stops any running timer.
+- **Automatic** — Enter 1–240 minutes and choose **Accept & start timer** or **Start timer**. The API moves accepted orders to Preparing on its next five-second check. It marks them Ready at the deadline and Completed five minutes after the deadline, without verifying pickup.
+- **Override** — Restart the timer to count from now or choose **Switch to manual** to keep the current status. Cancellation clears the timer.
+
+The API must be running for transitions and live notifications. Closing the dashboard does not stop timers. After an API restart overdue orders catch up one stage per check.
 
 ## Checks
 
-From backend, run **python -m unittest test.test_live_orders test.test_chat_endpoint** for the API workflows. From frontend, run **node --test tests/recommendations.test.mjs**, **npx tsc --noEmit**, **npm run build:customer** and **npm run build:admin**. Save each build separately because both write to dist.
+From backend, run **python -m unittest test.test_live_orders test.test_chat_endpoint** for the API workflows. From frontend, run **node --test tests/*.test.mjs**, **npx tsc --noEmit**, **npm run build:customer** and **npm run build:admin**. Save each build separately because both write to dist.

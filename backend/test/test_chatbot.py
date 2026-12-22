@@ -43,6 +43,16 @@ def _chatbot(*responses, model="openai/gpt-oss-20b"):
     return Chatbot(client=client, model=model), completions
 
 
+class ArabicReplyTests(unittest.TestCase):
+    def test_arabic_fallback_and_confirmation(self):
+        query = "أريد طلب وجبتين"
+        self.assertIn("عذرًا", Chatbot._answer_fallback(query))
+        self.assertIn("الخيارات", Chatbot._recommendation_answer(query, ""))
+        items = [{"quantity": 2, "name": "Burger", "customizations": []}]
+        self.assertEqual(Chatbot._order_confirmation(items, query), "تم تأكيد طلبك: 2 × Burger.")
+        self.assertIn("Your order", Chatbot._order_confirmation(items, "Order two burgers"))
+
+
 class ChatbotQueryTests(unittest.TestCase):
     def test_planner_prompt_matches_required_nullable_filter_schema(self):
         metadata = {

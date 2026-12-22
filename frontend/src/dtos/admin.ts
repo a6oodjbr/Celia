@@ -2,6 +2,7 @@ export type Order = {
   id: string;
   table: number;
   minutes?: number;
+  readyAt?: string | null;
   customer: string;
   phone: string;
   items: string;

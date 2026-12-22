@@ -1,4 +1,4 @@
-import { Language } from "./language";
+import { Language, normalizeDigits, translate } from "./language";
 import { checkModelReady, unlock, openTable, tableToken } from "./services/api";
 import { Logo, LogoMark, UtilityButtons } from "./components/Brand";
 import { useEffect, useState } from "react";
@@ -147,20 +147,18 @@ export default function App() {
     <form className="login-modal" onSubmit={async event => {
       event.preventDefault();
       const pin = String(new FormData(event.currentTarget).get("pin"));
-      try { await unlock(pin); setLocked(false); }
+      try { await unlock(normalizeDigits(pin)); setLocked(false); }
       catch (err) {
         const detail = err instanceof Error ? err.message : "";
-        setError(detail.includes("ADMIN_PIN") ? (ar ? "لم يُضبط رمز الإدارة على الخادم" : detail)
-          : detail.includes("minute") ? (ar ? "حاول مجدداً بعد دقيقة" : detail)
-          : detail.includes("Incorrect") ? (ar ? "رمز الدخول غير صحيح" : detail)
-          : ar ? "تعذّر الاتصال بالخادم" : "Unable to reach the server");
+        setError(["ADMIN_PIN is not configured.", "Try again in a minute.", "Incorrect PIN."].includes(detail)
+          ? detail : "Unable to reach the server");
       }
     }}>
       <UtilityButtons {...{lang,setLang,dark,setDark}} />
       <Logo />
       <h2>{ar ? "دخول الإدارة" : "Admin access"}</h2>
       <input className="auth-input" type="password" name="pin" inputMode="numeric" required autoFocus placeholder={ar ? "رمز الدخول" : "Admin PIN"} />
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{translate(error, lang)}</p>}
       <button type="submit" className="primary-btn">{ar ? "دخول" : "Unlock"}</button>
     </form>
   </main></Language.Provider>;

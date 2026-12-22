@@ -17,7 +17,7 @@ def get_admin_analytics(period: str = "7d") -> dict[str, object]:
     now = datetime.now(timezone.utc)
     start = now - periods[period]
     client = create_supabase_client()
-    orders = client.table("orders").select("id,user_id,status,submitted_at,estimated_minutes,table_number").gte("submitted_at", start.isoformat()).order("submitted_at").execute().data or []
+    orders = client.table("orders").select("id,user_id,status,submitted_at,estimated_minutes,auto_ready_at,table_number").gte("submitted_at", start.isoformat()).order("submitted_at").execute().data or []
     order_ids = [str(order["id"]) for order in orders]
     items = client.table("order_items").select("order_id,name,quantity").in_("order_id", order_ids).execute().data or [] if order_ids else []
     menu_rows = client.table("menu_items").select("name,price").execute().data or []
@@ -91,7 +91,7 @@ def list_orders(user_id: str) -> list[dict[str, object]]:
     client = create_supabase_client()
     orders = list(
         client.table("orders")
-        .select("id,user_id,status,submitted_at,estimated_minutes,table_number")
+        .select("id,user_id,status,submitted_at,estimated_minutes,auto_ready_at,table_number")
         .eq("user_id", normalized_user_id)
         .order("submitted_at", desc=True)
         .execute()
@@ -118,7 +118,7 @@ def list_all_orders(start: datetime | None = None, end: datetime | None = None) 
     # Fetch the related items with each page to avoid a long list of IDs in the URL.
     while True:
         query = client.table("orders").select(
-            "id,user_id,status,submitted_at,estimated_minutes,table_number,"
+            "id,user_id,status,submitted_at,estimated_minutes,auto_ready_at,table_number,"
             "order_items(id,order_id,name,quantity,customizations)"
         )
         if start and end:
@@ -130,19 +130,28 @@ def list_all_orders(start: datetime | None = None, end: datetime | None = None) 
             return orders
 
 
+def advance_timed_orders() -> list[dict[str, object]]:
+    """Return only orders atomically advanced by this poll."""
+    return create_supabase_client().rpc("advance_timed_orders", {}).execute().data or []
+
+
 def update_order_status(order_id: str, new_status: str, estimated_minutes: int | None = None) -> dict[str, object]:
     """Update an order's workflow status and return the complete order."""
     allowed_statuses = {"sent", "confirmed", "preparing", "ready", "completed", "cancelled"}
     if new_status not in allowed_statuses:
         raise ValueError("Unsupported order status.")
     client = create_supabase_client()
-    changes = {"status": new_status}
+    deadline = None
     if estimated_minutes is not None:
-        changes["estimated_minutes"] = estimated_minutes
+        if new_status not in {"confirmed", "preparing"} or not 1 <= estimated_minutes <= 240:
+            raise ValueError("Set a 1–240 minute timer on an accepted or preparing order.")
+        deadline = (datetime.now(timezone.utc) + timedelta(minutes=estimated_minutes)).isoformat()
+    # Any manual change, including stopping a timer at the same stage, disarms it.
+    changes = {"status": new_status, "estimated_minutes": estimated_minutes, "auto_ready_at": deadline}
     allowed_from = {
         "confirmed": ["sent", "confirmed"],
         "preparing": ["confirmed", "preparing"],
-        "ready": ["preparing"],
+        "ready": ["preparing", "ready"],
         "completed": ["ready"],
         "cancelled": ["sent", "confirmed", "preparing", "ready"],
     }
@@ -154,7 +163,7 @@ def update_order_status(order_id: str, new_status: str, estimated_minutes: int |
         raise LookupError("Order not found.")
     order = (
         client.table("orders")
-        .select("id,user_id,status,submitted_at,estimated_minutes,table_number,order_items(id,name,quantity,customizations)")
+        .select("id,user_id,status,submitted_at,estimated_minutes,auto_ready_at,table_number,order_items(id,name,quantity,customizations)")
         .eq("id", order_id)
         .maybe_single()
         .execute()
@@ -185,7 +194,7 @@ def admin_update_order_items(order_id: str, items: Sequence[OrderItemData]) -> d
         [{"order_id": order_id, **dict(item)} for item in items]
     ).execute()
     rows = client.table("orders").select(
-        "id,user_id,status,submitted_at,estimated_minutes,table_number,order_items(id,name,quantity,customizations)"
+        "id,user_id,status,submitted_at,estimated_minutes,auto_ready_at,table_number,order_items(id,name,quantity,customizations)"
     ).eq("id", order_id).execute().data or []
     if not rows:
         raise LookupError("Order not found.")
@@ -214,7 +223,7 @@ def update_order(order_id: str, user_id: str, items: Sequence[OrderItemData], ta
         [{"order_id": order_id, **dict(item)} for item in items]
     ).execute()
     rows = client.table("orders").select(
-        "id,user_id,status,submitted_at,estimated_minutes,table_number,order_items(id,name,quantity,customizations)"
+        "id,user_id,status,submitted_at,estimated_minutes,auto_ready_at,table_number,order_items(id,name,quantity,customizations)"
     ).eq("id", order_id).eq("user_id", user_id.strip()).execute().data or []
     return rows[0]
 

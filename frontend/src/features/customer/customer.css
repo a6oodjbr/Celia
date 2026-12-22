@@ -11,16 +11,25 @@
 .picks-track b { color:var(--primary); }
 .picks footer { display:flex; gap:12px; align-items:center; justify-content:center; font-size:12px; margin-top:6px; }
 .picks footer button { background:var(--surface); border-radius:50%; width:36px; height:36px; font-size:18px; }
-.dish-options { margin:16px 0; min-width:0; }
-.dish-options legend { font-weight:700; font-size:15px; }
-.dish-options small { color:var(--muted); }
-.dish-options button {
-  display:flex; align-items:center; gap:10px; width:100%; min-height:44px; margin-top:6px;
-  border:1px solid var(--line); border-radius:12px; padding:10px 12px; text-align:start; font-size:14px;
-}
-.dish-options i { flex:none; width:19px; height:19px; border:1px solid var(--line); border-radius:5px; font-style:normal; display:grid; place-content:center; }
-.dish-options i.round { border-radius:50%; }
-.dish-options b { margin-inline-start:auto; white-space:nowrap; font-size:12px; }
-.dish-options button[aria-pressed=true] { background:var(--soft); border-color:var(--primary); }
-.dish-options button[aria-pressed=true] i { background:var(--primary); color:var(--on-primary); }
-.dish-options button:disabled { opacity:.55; }
+.customer-customization details { margin-bottom: 14px; font-size: 13px; color: var(--muted); }
+.customer-customization summary { cursor: pointer; color: var(--accent-text); font-weight: 600; }
+.customer-customization details p { margin-top: 8px; line-height: 1.55; }
+.customer-customization .customization-options strong { color: var(--ink); font-size: 14px; }
+.customer-customization .customization-options b { display: inline-block; margin-inline: 4px; font-size: 12px; }
+.customer-customization .customization-options button:disabled { opacity: .5; }
+.customer-customization .notes textarea { min-height: 54px; padding: 8px 10px; }
+.customer-customization .customization-actions { align-items: flex-end; flex-wrap: wrap; }
+.customer-customization .customization-actions button { min-height: 40px; font-size: 13px; }
+.customer-customization .modal-quantity { font-size: 12px; gap: 3px; }
+.customer-customization .modal-quantity input { width: 58px; height: 40px; }
+.customer-customization .primary-small { display: flex; align-items: center; flex: 1 0 auto; justify-content: center; gap: 8px; }
+.customer-customization .primary-small:disabled { opacity: .5; }
+
+.birth-date { text-align:start; margin-top:12px; }
+.birth-date label { display:flex; justify-content:space-between; font-size:13px; font-weight:600; }
+.birth-date label bdi { font-size:12px; color:var(--muted); }
+.login-modal .birth-date .date-trigger { margin-top:5px; padding-inline-end:0; }
+.birth-date .date-trigger:focus-within { outline:2px solid var(--primary); }
+.birth-date input { flex:1; min-width:0; height:100%; background:transparent; outline:none; font-variant-numeric:tabular-nums; }
+.birth-date button { display:grid; place-items:center; width:44px; height:100%; border-inline-start:1px solid var(--line); }
+.birth-date small { color:var(--accent-text); display:block; margin-top:5px; }
