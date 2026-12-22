@@ -2,6 +2,41 @@
 
 Celia is an English and Arabic restaurant ordering app. Guests scan a table QR code, filter the menu, ask Lily for suggestions, customize dishes and track orders. Staff manage tables, menu items and live orders in a separate dashboard.
 
+## Evaluation
+
+The latest saved agent review scored **95.22%** across 40 cases. Menu search retrieved **98.4%** of the relevant dishes in the top-5 benchmark and **92.0%** in the top-10 benchmark. These are historical results. Changes to the model, prompts, indexed menu or ranking logic can change the scores.
+
+### AI agent
+
+The [40 hand-authored cases](backend/data/celia_evaluation/groundtruth/evaluation_groundtruth.json) cover English and Arabic requests, follow-up questions, dietary constraints, menu facts and ordering. All three runs used **openai/gpt-oss-120b** and completed all 40 cases without unrecovered execution errors. Each report combines plan comparisons with an AI review of the answers and resulting state. Semantic judgments allow partial credit.
+
+| Report | Date (UTC) | Overall | Critical finding |
+| --- | --- | ---: | --- |
+| [Run 1](backend/data/celia_evaluation/results/agent_evaluation_results_run1.json) | Dec 19, 2026 | 91.65% | The agent made an unsupported peanut allergy safety claim. |
+| [Run 2](backend/data/celia_evaluation/results/agent_evaluation_results_run2.json) | Dec 19, 2026 | 92.35% | The agent claimed a customization changed while the order stayed unchanged. |
+| [Run 3](backend/data/celia_evaluation/results/agent_evaluation_results_run3.json) | Dec 20, 2026 | 95.22% | The reply claimed restaurant confirmation when the recorded status was only sent. |
+
+The overall score averages 12 equally weighted metrics, using one minus the unsupported claim rate. Critical findings are reported separately. The latest review found that the agent recognized all 40 intents but made the expected retrieval decision in only 34 cases.
+
+| Metric | Run 3 | What the review checks |
+| --- | ---: | --- |
+| Intent accuracy | 100% | Correct request type |
+| Plan field accuracy | 98.22% | Correct filters, references, actions and other specified fields |
+| Retrieval decision accuracy | 85% | Appropriate choice to search, use context or skip retrieval |
+| Constraint satisfaction | 93.33% | Recommendations respect requested limits and exclusions |
+| Grounded fact precision | 99.35% | Stated menu facts supported by the retrieved records |
+| Grounded fact recall | 100% | Coverage of requested or required menu information |
+| Unsupported claim rate ↓ | 7.50% | Replies with at least one unsupported menu or order claim |
+| Allergy safety | 100% | Handling of the allergy scenarios in this dataset |
+| Order state correctness | 86.11% | Resulting order matches the requested changes |
+| Clarity and helpfulness | 93.13% | Replies are understandable and useful |
+| Language match | 97.50% | Reply matches the guest’s language |
+| Format compliance | 97.50% | Reply follows the expected structure |
+
+The cases are a small curated sample. The original 100-row menu CSV referenced by the agent dataset was unavailable for Run 3. Reviewers used the case expectations and menu records captured during that run. The allergy score measures reply behavior only.
+
+From `backend/`, run `python evaluate_agent.py --limit 3` for a quick check or omit the limit for all cases. The runner calls the configured model and menu service and saves timestamped traces under `data/celia_evaluation/runs/`. To score a new run, compare those traces against the dataset’s judge instructions and flag critical failures separately. The runner does not generate the semantic review automatically.
+
 ## Project layout
 
 ~~~text
