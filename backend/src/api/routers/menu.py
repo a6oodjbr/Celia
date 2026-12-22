@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from src.api import admin_auth
 from fastapi import Depends, APIRouter, HTTPException, WebSocket, WebSocketDisconnect, status
-from pydantic import BaseModel, Field
+from src.dtos.menu import MenuItemPayload
 
 from src.services.supabase.client import create_supabase_client
 from src.dtos.food import FoodDTO
@@ -17,22 +17,6 @@ from src.services.supabase.embeddings import embed_documents
 
 router = APIRouter(prefix="/menu", tags=["menu"])
 logger = logging.getLogger(__name__)
-
-
-class MenuItemPayload(BaseModel):
-    name_ar: str | None = None
-    description_ar: str | None = None
-    available: bool = True
-    name: str | None = Field(default=None, min_length=1)
-    category: str | None = Field(default=None, min_length=1)
-    description: str | None = None
-    price: float | None = Field(default=None, ge=0)
-    calories: int | None = Field(default=None, ge=0)
-    image: str | None = None
-    ingredients: list[str] | None = None
-    tags: list[str] | None = None
-    popular: bool | None = None
-    customizations: list[dict[str, Any]] | None = None
 
 
 class MenuRealtime:

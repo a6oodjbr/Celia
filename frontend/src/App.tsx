@@ -2,7 +2,7 @@ import { Language } from "./language";
 import { checkModelReady, unlock, openTable, tableToken } from "./services/api";
 import { Logo, LogoMark, UtilityButtons } from "./components/Brand";
 import { useEffect, useState } from "react";
-import type { MenuItem } from "./types/menu";
+import type { MenuItem } from "./dtos/menu";
 import { applyMenuEvent, getMenu, getOrderWebSocketUrl } from "./services/api";
 import { CustomerApp } from "./features/customer/CustomerApp";
 import { AdminApp } from "./features/admin/AdminApp";

@@ -6,13 +6,14 @@ import math
 import re
 from collections import OrderedDict
 from datetime import datetime, timezone
-from typing import Any, Callable, Literal, Mapping, TypedDict
+from typing import Any, Callable, Literal, Mapping
 
 import groq
 from groq import Groq
 
 from src.config.settings import settings
 from src.dtos.chat_history import ChatHistory
+from src.dtos.order_state import OrderChange, OrderItem, OrderState
 from src.services.supabase.retrieval import retrieve_menu
 from src.services.supabase.client import create_supabase_client
 from src.services.supabase.orders import save_order
@@ -29,24 +30,6 @@ from src.services.chat.prompts import (
 )
 
 logger = logging.getLogger(__name__)
-
-
-class OrderItem(TypedDict):
-    name: str
-    quantity: int
-    customizations: list[str]
-
-
-class OrderChange(TypedDict):
-    action: Literal["add", "set_quantity", "remove", "set_customizations"]
-    name: str
-    quantity: int | None
-    customizations: list[str]
-
-
-class OrderState(TypedDict):
-    status: Literal["draft", "sent"]
-    items: list[OrderItem]
 
 
 # One bounded retry for transient API failures / malformed JSON.

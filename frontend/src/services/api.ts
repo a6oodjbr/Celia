@@ -1,5 +1,8 @@
+import type { CustomerDetails, CustomerCredentials, MenuEvent, OpenTableResponse, LoginResponse, SubmitResponse } from "../dtos/api";
+import type { ChatRequest, ChatResponse, DiningTable, BackendMenuItem, CustomerProfile, MenuItemPayload, CustomerOrderItem, CustomerOrder, AdminAnalytics } from "../dtos/api";
+export type { DiningTable, CustomerProfile, MenuItemPayload, CustomerOrderItem, CustomerOrder, AdminAnalytics } from "../dtos/api";
 import { arabicDish } from "../menuArabic";
-import type { MenuCustomization, MenuItem } from "../types/menu";
+import type { MenuCustomization, MenuItem } from "../dtos/menu";
 
 export const API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
@@ -18,37 +21,16 @@ export function getOrderWebSocketUrl(path: string): string {
 }
 
 export const tableToken = new URLSearchParams(location.hash.slice(1)).get("qr") || "";
-export type DiningTable = { table_number: number; token: string };
-export const openTable = () => request<{ table_number: number }>("/api/tables/open", { method: "POST" });
+export const openTable = () => request<OpenTableResponse>("/api/tables/open", { method: "POST" });
 export const listTables = () => request<DiningTable[]>("/api/tables");
 export const addTable = () => request<DiningTable>("/api/tables", { method: "POST" });
 
 export let adminToken = "";
 export async function unlock(pin: string) {
-  const result = await request<{ token: string }>("/api/orders/login", { method: "POST", body: JSON.stringify({ pin }) });
+  const result = await request<LoginResponse>("/api/orders/login", { method: "POST", body: JSON.stringify({ pin }) });
   adminToken = result.token;
 }
 
-type BackendMenuItem = {
-  name_ar?: string;
-  description_ar?: string;
-  available?: boolean;
-  id?: string;
-  slug?: string;
-  name?: string;
-  category?: string;
-  description?: string;
-  price?: number | string;
-  calories?: number | string;
-  image?: string;
-  ingredients?: unknown;
-  tags?: unknown;
-  customizations?: unknown;
-  popular?: boolean;
-  price_estimation_method?: string;
-  calories_estimation_method?: string;
-  updated_at?: string;
-};
 
 const inFlightGets = new Map<string, Promise<unknown>>();
 
@@ -115,7 +97,7 @@ export async function getMenu(): Promise<MenuItem[]> {
   return rows.map(mapMenuItem);
 }
 
-export function applyMenuEvent(items: MenuItem[], event: { action?: string; item?: BackendMenuItem }): MenuItem[] {
+export function applyMenuEvent(items: MenuItem[], event: MenuEvent): MenuItem[] {
   const row = event.item;
   if (!row?.id) return items;
   const existing = items.findIndex((item) => item.backendId === row.id);
@@ -135,11 +117,10 @@ export function restoreCustomer(token: string) {
 export function signOutCustomer(token: string) {
   return request<void>("/api/customers/signout", { method: "POST", body: JSON.stringify({ token }) });
 }
-export type CustomerProfile = { token: string; id: string; name: string; phone: string };
-export async function signUpCustomer(payload: { name: string; phone: string; birth_date: string }): Promise<CustomerProfile> {
+export async function signUpCustomer(payload: CustomerDetails): Promise<CustomerProfile> {
   return request<CustomerProfile>("/api/customers/signup", { method: "POST", body: JSON.stringify(payload) });
 }
-export async function signInCustomer(payload: { phone: string; birth_date: string }): Promise<CustomerProfile> {
+export async function signInCustomer(payload: CustomerCredentials): Promise<CustomerProfile> {
   return request<CustomerProfile>("/api/customers/signin", { method: "POST", body: JSON.stringify(payload) });
 }
 export async function addFavorite(userId: string, menuItemId: string): Promise<void> {
@@ -155,7 +136,6 @@ function stableMenuId(value: string): number {
   return Math.abs(hash) || 1;
 }
 
-export type MenuItemPayload = Omit<BackendMenuItem, "id" | "slug"> & { name: string; category: string };
 export async function createMenuItem(item: MenuItemPayload): Promise<BackendMenuItem> {
   return request<BackendMenuItem>("/api/menu/items", { method: "POST", body: JSON.stringify(item) });
 }
@@ -191,31 +171,13 @@ function normalizeCustomizations(value: unknown): MenuCustomization[] {
   });
 }
 
-export async function askLily(payload: {
-  user_id: string;
-  message: string;
-  session_id: string;
-}): Promise<{
-  answer: string;
-  recommendations: BackendMenuItem[];
-  order_status: string;
-  order_items: { name: string; quantity: number; customizations: string[]; menu_item_id?: string }[];
-  order_id?: string | null;
-}> {
-  return request<{
-    answer: string;
-    recommendations: BackendMenuItem[];
-    order_status: string;
-    order_items: { name: string; quantity: number; customizations: string[]; menu_item_id?: string }[];
-    order_id?: string | null;
-  }>("/api/chat", {
+export async function askLily(payload: ChatRequest): Promise<ChatResponse> {
+  return request<ChatResponse>("/api/chat", {
     method: "POST",
     body: JSON.stringify(payload),
   });
 }
 
-export type CustomerOrderItem = { id?: number; name: string; quantity: number; customizations: string[] };
-export type CustomerOrder = { estimated_minutes?: number; table_number?: number; id: string; user_id: string; status: string; submitted_at: string; order_items: CustomerOrderItem[] };
 
 export async function getOrderHistory(userId: string): Promise<CustomerOrder[]> {
   return request<CustomerOrder[]>(`/api/orders/${encodeURIComponent(userId)}/history`);
@@ -228,17 +190,10 @@ export async function getOrdersForDay(day: string): Promise<CustomerOrder[]> {
   const range = new URLSearchParams({ start: start.toISOString(), end: end.toISOString() });
   return request<CustomerOrder[]>("/api/orders?" + range);
 }
-export async function createAdminOrder(table: number, items: CustomerOrderItem[], customerCode: string, customerPhone: string): Promise<CustomerOrder> {
-  return request<CustomerOrder>("/api/orders/admin", { method: "POST", body: JSON.stringify({ table_number: table, customer_code: customerCode.trim(), customer_phone: customerPhone.trim(), items }) });
+export async function createAdminOrder(table: number, items: CustomerOrderItem[], customerPhone: string): Promise<CustomerOrder> {
+  return request<CustomerOrder>("/api/orders/admin", { method: "POST", body: JSON.stringify({ table_number: table, customer_phone: customerPhone.trim(), items }) });
 }
 
-export type AdminAnalytics = {
-  period: string;
-  total_orders: number;
-  revenue: number;
-  status_counts: Record<string, number>;
-  series: { label: string; value: number }[];
-};
 export async function getAdminAnalytics(period: string): Promise<AdminAnalytics> {
   return request<AdminAnalytics>(`/api/orders/analytics?period=${encodeURIComponent(period)}`);
 }
@@ -261,5 +216,5 @@ export async function cancelOrder(userId: string, orderId: string): Promise<void
   await request<unknown>(`/api/orders/${encodeURIComponent(userId)}/${encodeURIComponent(orderId)}`, { method: "DELETE" });
 }
 export async function submitOrder(userId: string, sessionId: string, items: CustomerOrderItem[]) {
-  return request<{ order_id?: string }>(`/api/orders/${encodeURIComponent(userId)}/submit?session_id=${encodeURIComponent(sessionId)}`, { method: "POST", body: JSON.stringify(items) });
+  return request<SubmitResponse>(`/api/orders/${encodeURIComponent(userId)}/submit?session_id=${encodeURIComponent(sessionId)}`, { method: "POST", body: JSON.stringify(items) });
 }

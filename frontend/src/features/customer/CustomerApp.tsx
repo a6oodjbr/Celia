@@ -1,10 +1,13 @@
+import { recommendationMessage, matchesSuggestion } from "./recommendations";
+import RecommendationCarousel from "./RecommendationCarousel";
+import CustomizationGroup from "./CustomizationGroup";
 import DatePicker from "../../components/DatePicker";
 import { useText, translate, categoryLabel, useMenuName } from "../../language";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../../components/Icon";
 import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
-import type { MenuItem } from "../../types/menu";
+import type { MenuItem } from "../../dtos/menu";
 import { restoreCustomer, signOutCustomer, tableToken, addFavorite, askLily as askLilyApi, cancelOrder, getFavorites, getOrderHistory, getOrderWebSocketUrl, removeFavorite, signInCustomer, signUpCustomer, submitOrder, updateOrder, type CustomerOrder, type CustomerProfile } from "../../services/api";
 import { playNotificationSound } from "../../services/notifications";
 
@@ -12,6 +15,7 @@ import { playNotificationSound } from "../../services/notifications";
 
 type ChatMessage = {
   from: "lily" | "user";
+  dishes?: MenuItem[];
   text: string;
 };
 
@@ -267,6 +271,7 @@ export function CustomerApp({
   const [authGreeting, setAuthGreeting] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [quickFilter, setQuickFilter] = useState("");
   const [popularOnly, setPopularOnly] = useState(false);
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -385,7 +390,7 @@ export function CustomerApp({
   const orderRevision = useRef(0);
   const favoriteRevision = useRef(0);
   const refreshOrders = async (showLoading = true) => {
-    const revision = orderRevision.current;
+    const revision = ++orderRevision.current;
     if (showLoading) setOrdersLoading(true);
     try {
       const history = await getOrderHistory(userId);
@@ -425,12 +430,16 @@ export function CustomerApp({
         socket?.send(tableToken);
         if (profile) socket?.send(profile.token);
         attempts = 0;
-        void refreshOrders();
-        void refreshFavorites();
       };
       socket.onmessage = (event) => {
+        if (disposed) return;
         try {
           const message = JSON.parse(event.data) as { type?: string; order?: CustomerOrder; menu_item_id?: string; action?: "added" | "removed" };
+          if (message.type === "table.connected") {
+            void refreshOrders(false);
+            void refreshFavorites();
+            return;
+          }
           if (message.type === "favorite.updated" && message.menu_item_id) {
             favoriteRevision.current++;
             const item = menuItemsRef.current.find((candidate) => candidate.backendId === message.menu_item_id);
@@ -448,9 +457,9 @@ export function CustomerApp({
             ? " · " + next.estimated_minutes + " " + translate("minutes", locale) : "";
           const tableLabel = next.table_number ? translate("Table", locale) + " " + next.table_number + " · " : "";
           const text = tableLabel + "#" + next.id.slice(0, 8) + " · " + label + eta;
-          playNotificationSound(next.status === "ready" ? "ready" : "status");
           setOrderNotification({ message: text, persistent: next.status === "ready" });
           setOrders(current => [next, ...current.filter(order => order.id !== next.id)]);
+          playNotificationSound(next.status === "ready" ? "ready" : "status");
         } catch (error) {
           console.error("Invalid order realtime event", error);
         }
@@ -464,7 +473,12 @@ export function CustomerApp({
       socket.onerror = () => socket?.close();
     };
     connect();
+    const resume = () => {
+      if (!document.hidden) void refreshOrders(false);
+    };
+    document.addEventListener("visibilitychange", resume);
     return () => {
+      document.removeEventListener("visibilitychange", resume);
       disposed = true;
       orderRevision.current++; favoriteRevision.current++;
       window.clearTimeout(reconnectTimer);
@@ -542,6 +556,7 @@ export function CustomerApp({
         (menuTab === "menu" || favoriteIds.includes(item.id)) &&
         (category === "All" || item.category === category) &&
         (!search || searchableText.includes(search)) &&
+        matchesSuggestion(quickFilter, searchableText, item.category) &&
         (!popularOnly || item.popular) &&
         (!minPrice || item.price >= Number(minPrice)) &&
         (!maxPrice || item.price <= Number(maxPrice))
@@ -555,13 +570,13 @@ export function CustomerApp({
       if (sortBy === "name") return a.name.localeCompare(b.name);
       return 0;
     });
-  }, [lang, category, favoriteIds, maxPrice, menuItems, menuTab, minPrice, popularOnly, query, sortBy]);
+  }, [lang, category, favoriteIds, maxPrice, menuItems, menuTab, minPrice, popularOnly, quickFilter, query, sortBy]);
   useEffect(() => {
     if (!categories.includes(category)) setCategory("All");
   }, [categories, category]);
   useEffect(() => {
     setPage(1);
-  }, [category, maxPrice, minPrice, popularOnly, query, sortBy]);
+  }, [category, maxPrice, minPrice, popularOnly, quickFilter, query, sortBy]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / 16));
   const pageItems = filtered.slice((page - 1) * 16, page * 16);
   const selectedMinPrice = minPrice === "" ? priceBounds.min : Number(minPrice);
@@ -674,6 +689,12 @@ export function CustomerApp({
     });
   };
   const chatEpoch = useRef(0);
+  const chatBody = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const body = chatBody.current;
+    if (body) body.scrollTop = body.scrollHeight;
+  }, [chatMessages, chatOpen, typing]);
+
   const askLily = (text: string) => {
     if (typing || !text.trim()) return;
     const epoch = chatEpoch.current;
@@ -699,7 +720,7 @@ export function CustomerApp({
           ...m,
           {
             from: "lily",
-            text: response.answer,
+            ...recommendationMessage(response, menuItemsRef.current, lang),
           },
         ]);
       })
@@ -738,7 +759,7 @@ export function CustomerApp({
         </div>
         <Logo />
         <nav className="customer-nav">
-          <button className={`nav-link ${menuTab === "favorites" ? "active" : ""}`} onClick={() => { setQuery(""); setCategory("All"); setPopularOnly(false); setMinPrice(""); setMaxPrice(""); setPage(1); setMenuTab("favorites"); setCustomerNavOpen(false); }}>{t("Favorites")}{favoriteIds.length ? ` (${favoriteIds.length})` : ""}</button>
+          <button className={`nav-link ${menuTab === "favorites" ? "active" : ""}`} onClick={() => { setQuery(""); setCategory("All"); setPopularOnly(false); setQuickFilter(""); setMinPrice(""); setMaxPrice(""); setPage(1); setMenuTab("favorites"); setCustomerNavOpen(false); }}>{t("Favorites")}{favoriteIds.length ? ` (${favoriteIds.length})` : ""}</button>
           <button className={`nav-link ${menuTab === "menu" ? "active" : ""}`} onClick={() => { setMenuTab("menu"); setCustomerNavOpen(false); }}>{lang === "ar" ? "القائمة" : "Menu"}</button>
            <button className="nav-link" onClick={() => { setOrdersOpen(true); setCustomerNavOpen(false); }}>
             {lang === "ar" ? "طلباتي" : "My orders"}
@@ -759,7 +780,7 @@ export function CustomerApp({
       {customerNavOpen && <aside className="customer-mobile-drawer">
         <button className="nav-link" onClick={() => {setLoginOpen(true); setCustomerNavOpen(false)}}>{displayName} · {t("Table")} {table}</button>
         <div className="customer-mobile-utilities"><button className="lang-btn" onClick={() => setLang(lang === "en" ? "ar" : "en")}><Icon name="globe" size={17} />{lang === "en" ? "ع" : "EN"}</button></div>
-        <button className={`nav-link ${menuTab === "favorites" ? "active" : ""}`} onClick={() => { setQuery(""); setCategory("All"); setPopularOnly(false); setMinPrice(""); setMaxPrice(""); setPage(1); setMenuTab("favorites"); setCustomerNavOpen(false); }}>{t("Favorites")}{favoriteIds.length ? ` (${favoriteIds.length})` : ""}</button>
+        <button className={`nav-link ${menuTab === "favorites" ? "active" : ""}`} onClick={() => { setQuery(""); setCategory("All"); setPopularOnly(false); setQuickFilter(""); setMinPrice(""); setMaxPrice(""); setPage(1); setMenuTab("favorites"); setCustomerNavOpen(false); }}>{t("Favorites")}{favoriteIds.length ? ` (${favoriteIds.length})` : ""}</button>
         <button className={`nav-link ${menuTab === "menu" ? "active" : ""}`} onClick={() => { setMenuTab("menu"); setCustomerNavOpen(false); }}>{lang === "ar" ? "القائمة" : "Menu"}</button>
         <button className="nav-link" onClick={() => { setOrdersOpen(true); setCustomerNavOpen(false); }}>{lang === "ar" ? "طلباتي" : "My orders"}</button>
       </aside>}
@@ -883,6 +904,14 @@ export function CustomerApp({
                 </div>
               </div>
             </label>
+            <label>{lang === "ar" ? "اقتراحات" : "Suggestions"}
+              <select value={quickFilter} onChange={event => setQuickFilter(event.target.value)}>
+                <option value="">{t("All")}</option>
+                <option value="burgers">{lang === "ar" ? "برغر" : "Burgers"}</option>
+                <option value="drinks">{lang === "ar" ? "مشروبات" : "Drinks"}</option>
+                <option value="cheese">{lang === "ar" ? "بدون جبن مذكور" : "No cheese listed"}</option>
+              </select>
+            </label>
             <label className="filter-checkbox">
               <input type="checkbox" checked={popularOnly} onChange={(event) => setPopularOnly(event.target.checked)} />
               <span>{lang === "ar" ? "العناصر الأكثر طلباً فقط" : "Popular items only"}</span>
@@ -893,6 +922,7 @@ export function CustomerApp({
               onClick={() => {
                 setCategory("All");
                 setPopularOnly(false);
+                setQuickFilter("");
                 setMinPrice("");
                 setMaxPrice("");
                 setSortBy("default");
@@ -1079,40 +1109,11 @@ export function CustomerApp({
                 </div>
               ) : null}
               {selected.customizations?.length ? (
-                selected.customizations.map((group) => {
-                  const singleSelect = group.maxSelections === 1;
-                  const selectedOptions = customizationSelections[group.id] ?? [];
-                  return (
-                    <div className="custom-row" key={group.id}>
-                      <span>
-                        <b>{t(group.name)}</b>
-                        <small>
-                          {group.required
-                            ? t("Required")
-                            : group.maxSelections
-                              ? lang === "ar" ? `اختر حتى ${group.maxSelections}` : `Choose up to ${group.maxSelections}`
-                              : t("Optional")}
-                        </small>
-                      </span>
-                      <div className="customization-options">
-                        {group.options.map((option) => {
-                          const active = selectedOptions.includes(option.id);
-                          return (
-                            <button
-                              type="button"
-                              className={active ? "active" : ""}
-                              key={option.id}
-                              onClick={() => toggleCustomization(group.id, option.id, singleSelect)}
-                            >
-                              {t(option.name)}
-                              {option.priceDelta ? ` + $ ${roundedPrice(option.priceDelta)}` : ""}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })
+                selected.customizations.map(group => (
+                  <CustomizationGroup key={group.id} group={group} lang={lang}
+                    choices={customizationSelections[group.id] ?? []}
+                    onToggle={id => toggleCustomization(group.id, id, group.maxSelections === 1)} />
+                ))
               ) : (
                 <p className="no-customizations">{t("No customizations available for this item.")}</p>
               )}
@@ -1278,13 +1279,18 @@ export function CustomerApp({
               <Icon name="close" />
             </button>
           </div>
-          <div className="chat-body">
+          <div className="chat-body" ref={chatBody}>
             <div className="chat-time">{lang === "ar" ? "اليوم، الآن" : "TODAY, NOW"}</div>
             {chatMessages.map((m, i) => (
               <div key={i}>
                 <div className={`bubble ${m.from} markdown-answer`}>
                   <MarkdownMessage source={i === 0 ? greeting : m.text} />
                 </div>
+                {m.dishes?.length ? <RecommendationCarousel dishes={m.dishes} lang={lang} onSelect={item => {
+                  setEditingLineId(null);
+                  setSelectedQuantity(1);
+                  setSelected(item);
+                }} /> : null}
               </div>
             ))}
             {typing && (
@@ -1292,15 +1298,6 @@ export function CustomerApp({
                 <i></i>
                 <i></i>
                 <i></i>
-              </div>
-            )}
-            {chatMessages.length === 1 && (
-              <div className="suggestions">
-                {["Do you have burgers?", "Something with no cheese", "What drinks do you have?"].map((s) => (
-                  <button key={s} onClick={() => askLily(t(s))}>
-                    {t(s)}
-                  </button>
-                ))}
               </div>
             )}
           </div>
@@ -1410,7 +1407,6 @@ export function CustomerApp({
               <div className="account-summary">
                 <div className="account-summary-avatar">{accountInitials}</div>
                 <strong>{displayName}</strong>
-                <span>{t("Customer code")} · <b dir="ltr">{userId.slice(-8).toUpperCase()}</b></span>
                 <span>{t(profile ? maskPhone(profile.phone) : "Guest account · this visit only")}</span>
               </div>
               <p>{t(profile ? "Your orders, favorites, and dining preferences are connected to this account." : "Your name is only used during this visit. Only your orders are saved.")}</p>

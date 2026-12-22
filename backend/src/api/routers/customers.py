@@ -8,37 +8,15 @@ from time import monotonic
 from datetime import date
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from src.dtos.customers import CustomerDetails, CustomerCredentials, SessionRequest, CustomerResponse
 
 from src.services.supabase.client import create_supabase_client
 
 router = APIRouter(prefix="/customers", tags=["customers"])
 
 
-class CustomerDetails(BaseModel):
-    name: str = Field(min_length=1, max_length=120)
-    phone: str = Field(min_length=6, max_length=30)
-    birth_date: date
-
-
-class CustomerCredentials(BaseModel):
-    phone: str = Field(min_length=6, max_length=30)
-    birth_date: date
-
-
-class SessionRequest(BaseModel):
-    token: str = Field(min_length=1, max_length=128)
-
-
 _sessions: dict[str, tuple[str, float]] = {}
 _lock = Lock()
-
-
-class CustomerResponse(BaseModel):
-    token: str
-    id: str
-    name: str
-    phone: str
 
 
 def _phone(value: str) -> str:

@@ -37,7 +37,7 @@ class LiveOrdersTest(unittest.TestCase):
         query.side_effect = APIError({"code": "PGRST205", "message": "Missing dining_tables"})
         response = self.client.get("/tables", headers=headers)
         self.assertEqual(response.status_code, 503)
-        self.assertIn("database/table_qr.sql", response.json()["detail"])
+        self.assertIn("database/main.sql", response.json()["detail"])
         query.side_effect = None
         query.return_value.data = []
         self.assertEqual(self.client.get("/tables", headers=headers).json(), [])
@@ -102,36 +102,31 @@ class LiveOrdersTest(unittest.TestCase):
                     for socket in (customer, admin):
                         self.assertEqual(socket.receive_json(), {"type": "order.updated", "order": order})
 
-    def test_staff_cart_routes_only_to_matching_customer_and_table(self):
+    def test_staff_order_uses_account_without_connection(self):
         token = self.client.post("/orders/login", json={"pin": "172943"}).json()["token"]
         headers = {"Authorization": "Bearer " + token}
-        payload = dict(user_id="customer-table-7", table_number=7, customer_code="ABCD1234",
-                       items=[dict(name="Pizza", quantity=1)])
-        order = dict(id="o2", user_id="guest-abcd1234", status="confirmed", submitted_at="2026-01-01")
-        with self.client as client, client.websocket_connect("/orders/ws/guest-abcd1234") as customer:
-            customer.send_text(self.token)
-            self.assertEqual(customer.receive_json()["table_number"], 7)
-            with patch.object(orders, "save_order", return_value="o2") as save, patch.object(
-                orders, "update_order_status", return_value=order
-            ):
-                wrong = client.post("/orders/admin", headers=headers, json={**payload, "table_number": 5})
-                self.assertEqual(wrong.status_code, 400)
-                save.assert_not_called()
-                result = client.post("/orders/admin", headers=headers, json=payload)
-                self.assertEqual(result.status_code, 200)
-                self.assertEqual(save.call_args.args[0], "guest-abcd1234")
-                self.assertEqual(customer.receive_json()["order"], order)
+        payload = dict(table_number=7, items=[dict(name="Pizza", quantity=1)])
+        order = dict(id="o2", user_id="u2", status="confirmed", submitted_at="2026-01-01")
+        with patch.object(orders, "customer_id_for_phone", return_value="u2"), patch.object(
+            orders, "save_order", return_value="o2"
+        ) as save, patch.object(orders, "update_order_status", return_value=order):
+            self.assertEqual(self.client.post("/orders/admin", headers=headers, json=payload).status_code, 422)
+            save.assert_not_called()
+            payload.update(customer_phone="0551234567", user_id="ignored")
+            self.assertEqual(self.client.post("/orders/admin", headers=headers, json=payload).status_code, 200)
+            self.assertEqual(save.call_args.args[0::2], ("u2", "table-7"))
 
     @patch.object(customers, "create_supabase_client")
     def test_phone_order_ready_notification(self, factory):
         token = self.client.post("/orders/login", json={"pin": "172943"}).json()["token"]
         headers = {"Authorization": "Bearer " + token}
-        payload = dict(table_number=7, customer_phone="+972 555-123456",
+        # The signed-in phone scanned table 7 before staff assigned table 8.
+        payload = dict(table_number=8, customer_phone="+972 555-123456",
                        items=[dict(name="Pizza", quantity=1)])
         query = factory.return_value.table.return_value.select.return_value
         result = query.eq.return_value.limit.return_value.execute.return_value
         account = customers._response(dict(id="u2", name="Test", phone="+972555123456"))
-        order = dict(id="o3", user_id="u2", table_number=7, submitted_at="2026-01-01")
+        order = dict(id="o3", user_id="u2", table_number=8, submitted_at="2026-01-01")
         with self.client as client, client.websocket_connect("/orders/ws/u2") as customer:
             customer.send_text(self.token)
             customer.send_text(account.token)
@@ -142,8 +137,6 @@ class LiveOrdersTest(unittest.TestCase):
                 result.data = []
                 self.assertEqual(client.post("/orders/admin", headers=headers, json=payload).status_code, 400)
                 result.data = [{"id": "u2"}]
-                wrong = client.post("/orders/admin", headers=headers, json={**payload, "table_number": 8})
-                self.assertEqual(wrong.status_code, 400)
                 save.assert_not_called()
                 self.assertEqual(client.post("/orders/admin", headers=headers, json=payload).status_code, 200)
                 query.eq.assert_called_with("phone", "+972555123456")

@@ -1,21 +1,58 @@
 # Celia
 
-Celia is a menu discovery and ordering assistant.
+Celia is an English and Arabic restaurant ordering app. Guests scan a table QR code, filter the menu, ask Lily for suggestions, customize dishes and track orders. Staff manage tables, menu items and live orders in a separate dashboard.
 
-The repository is organized into two application areas:
+## Project layout
 
-- `backend/` — Python API, chatbot, scraping pipeline, tests, and backend data.
-- `frontend/` — frontend application workspace.
-- `database/` — Supabase schema and teardown scripts.
+| Directory | Contents |
+| --- | --- |
+| [frontend](frontend) | React and Vite. Customer and admin screens live in src/features, shared controls in src/components, API contracts in src/dtos and network calls in src/services. |
+| [backend](backend) | FastAPI routes in src/api, request and response models in src/dtos, configuration in src/config and chat, retrieval and indexing in src/services. |
+| [database](database) | Supabase PostgreSQL setup and teardown scripts. |
 
-To run the backend, install `backend/requirements.txt`, configure the root `.env`,
-then run commands from `backend/`, such as `python main.py` or
-`uvicorn src.api.main:app --reload`.
+## Set up the database
 
-## Live ordering setup
+Run [main.sql](database/main.sql) in the Supabase SQL Editor as the project owner. It creates the tables, indexes, extensions, grants and functions together. Back up existing installations before applying it. Legacy submitted orders become confirmed orders. The vector column expects 768 dimensions.
 
-For existing Supabase installations with the sent/confirmed workflow, apply [database/live_orders.sql](database/live_orders.sql) before deploying the API. Fresh installs include these changes in [database/menu.sql](database/menu.sql). Set a private numeric `ADMIN_PIN` in the backend environment and restart the API. The admin screen stays locked when the PIN is unset. Use one API worker because WebSocket subscriptions, PIN sessions and chat sessions live in memory. Admin sessions expire after eight hours.
+**[reset.sql](database/reset.sql) permanently deletes all Celia tables, data and project functions**, including profiles, favorites, preferences, conversations, orders and table links. It leaves shared extensions intact. Only use it for an intentional teardown. Run main.sql afterward to start empty and generate new table codes.
 
-Existing installations must also apply [database/table_qr.sql](database/table_qr.sql). In **QR & tables**, choose **Add table** and print the new code for each table. Replace old numbered QR codes. Customers open the table by scanning the restaurant QR. Anyone with a copy of that link can open the same table. Set `VITE_CUSTOMER_URL` to the customer site address reachable from guests’ phones. Staff can open the cart from any admin screen. To send a staff-created order to a connected customer, choose their table and enter either their registered phone number or the eight-character code displayed in their account. They must have the app open at that table. A Ready update plays a chime and displays an in-app message. Leaving both fields blank creates a table-only order. Accept a sent order to share its preparation estimate. Order updates use a notification chime and an on-screen message.
+## Start the API
 
-Run the isolated workflow tests from the backend directory with `python -m unittest test.test_live_orders`.
+Use Python 3.11 and Node.js 24. From the repository root in PowerShell, run
+
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r backend/requirements.txt
+Copy-Item .env.example .env  # Only if .env does not already exist
+~~~
+
+Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GROQ_API_KEY and a private numeric ADMIN_PIN in the root .env. Keep credentials on the server. The admin screen stays locked without the PIN.
+
+~~~powershell
+Set-Location backend
+python scraping.py --check-supabase
+python -m uvicorn src.api.main:app --reload
+~~~
+
+The API listens on http://127.0.0.1:8000. The first startup may download embedding weights. Use one worker because chat, PIN sessions and WebSocket subscriptions live in memory. Admin sessions expire after eight hours. Run **python main.py** for interactive terminal chat.
+
+Add menu items in the dashboard or configure SCRAPER_BASE_URL and run **python scraping.py** from backend. A non-empty scrape can delete items missing from the source. See the [Supabase guide](backend/docs/supabase.md).
+
+## Start both websites
+
+In a second terminal at the repository root, run
+
+~~~powershell
+Set-Location frontend
+npm ci
+npm run dev:all
+~~~
+
+Open [admin](http://127.0.0.1:5174) and enter the PIN. The [customer app](http://127.0.0.1:5173) requires a table link. For phones, host the customer site and API on reachable addresses and set VITE_CUSTOMER_URL and VITE_API_URL in frontend/.env.local before starting or building. Restart Vite after changes.
+
+In **QR & tables**, choose **Add table** and print the new code for each table. Replace old numbered QR codes. Customers open the table by scanning the restaurant QR. Anyone with a copy of that link can open the same table. Staff can open the cart from any admin screen. For staff-created orders, choose the table and enter the registered phone number. The API links the order to the matching customer account even when the customer is offline. Accept a sent order to share its preparation estimate. Order updates use a notification chime and an on-screen message.
+
+## Checks
+
+From backend, run **python -m unittest test.test_live_orders test.test_chat_endpoint** for the API workflows. From frontend, run **node --test tests/recommendations.test.mjs**, **npx tsc --noEmit**, **npm run build:customer** and **npm run build:admin**. Save each build separately because both write to dist.

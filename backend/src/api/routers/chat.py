@@ -5,7 +5,7 @@ import logging
 from src.api.routers.tables import check_session, require_table
 from fastapi import Depends, APIRouter, HTTPException, status
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, Field
+from src.dtos.chat import ChatRequest, ChatResponse
 
 from src.api.dependencies import sessions
 from src.api.routers.menu import get_all_menu_items
@@ -14,23 +14,6 @@ from src.services.supabase.orders import list_orders
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 logger = logging.getLogger(__name__)
-
-
-class ChatRequest(BaseModel):
-    user_id: str = Field(min_length=1)
-    message: str = Field(min_length=1)
-    session_id: str = Field(default="default", min_length=1)
-
-
-class ChatResponse(BaseModel):
-    answer: str
-    recommendations: list[dict[str, object]]
-    session_id: str
-    order_status: str
-    order_items: list[dict[str, object]]
-    order_id: str | None = None
-    conversation_id: str | None = None
-    conversation_summary: str
 
 
 def _order_items_with_menu_ids(items: list[dict[str, object]]) -> list[dict[str, object]]:

@@ -24,7 +24,7 @@ def table_access(*, admin: bool = False):
         if exc.code != "PGRST205":
             raise
         message = (
-            "QR tables unavailable. Check database/table_qr.sql in Supabase and retry."
+            "QR tables unavailable. Check database/main.sql in Supabase and retry."
             if admin else "Table service temporarily unavailable."
         )
         raise HTTPException(503, message) from exc

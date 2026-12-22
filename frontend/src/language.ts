@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { MenuItem } from "./types/menu";
+import type { MenuItem } from "./dtos/menu";
 import type { Lang } from "./components/Brand";
 
 export const Language = createContext<Lang>("en");
@@ -325,18 +325,15 @@ const arabic: Record<string, string> = {
   "No matching items": "لا توجد أصناف مطابقة",
   "kcal": "سعرة حرارية",
   "Add a table to generate its QR code.": "أضف طاولة لإنشاء رمز الاستجابة السريعة الخاص بها.",
-  "QR tables unavailable. Check database/table_qr.sql in Supabase and retry.": "طاولات المطعم غير متاحة. تحقّق من تطبيق ملف database/table_qr.sql في Supabase ثم أعد المحاولة.",
+  "QR tables unavailable. Check database/main.sql in Supabase and retry.": "طاولات المطعم غير متاحة. تحقّق من تطبيق ملف database/main.sql في Supabase ثم أعد المحاولة.",
   "Could not load tables.": "تعذّر تحميل الطاولات.",
   "Try again": "أعد المحاولة",
+  "Registered phone": "رقم الهاتف المسجّل",
+  "No account found for this phone number.": "لا يوجد حساب مسجّل بهذا الرقم.",
+  "Order linked to customer account.": "تم ربط الطلب بحساب الزبون.",
+  "Use the phone number registered to the customer’s account.": "أدخل رقم الهاتف المسجّل في حساب الزبون.",
   "Customer code": "رمز الزبون",
-  "Registered phone (optional)": "رقم الهاتف المسجّل (اختياري)",
   "or": "أو",
-  "Check the phone number and ask the customer to sign in at this table.": "تحقّق من رقم الهاتف واطلب من الزبون تسجيل الدخول من رمز هذه الطاولة.",
-  "Choose a phone number or customer code.": "أدخل رقم الهاتف أو رمز الزبون فقط.",
-  "Order linked. The customer will receive a Ready alert in the app.": "تم ربط الطلب بالزبون. سيصله إشعار في التطبيق عند جاهزية الطلب.",
-  "Enter a phone number or guest code for an in-app Ready alert. Leave both blank for a table-only order.": "أدخل رقم الهاتف أو رمز الضيف لإشعاره في التطبيق عند جاهزية الطلب. اترك الحقلين فارغين لتسجيل الطلب للطاولة فقط.",
-  "Customer code (optional)": "رمز الزبون (اختياري)",
-  "Check the customer code and table.": "تحقّق من رمز الزبون ورقم الطاولة.",
   "items": "أصناف"
 };
 

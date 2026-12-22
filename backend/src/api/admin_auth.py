@@ -4,14 +4,10 @@ import secrets
 from time import monotonic
 
 from fastapi import Header, HTTPException, Request
-from pydantic import BaseModel
+from src.dtos.admin_auth import Login
 
 _sessions: dict[str, float] = {}
 _failures: dict[str, list[float]] = {}
-
-
-class Login(BaseModel):
-    pin: str
 
 
 def login(payload: Login, request: Request) -> dict[str, str]:

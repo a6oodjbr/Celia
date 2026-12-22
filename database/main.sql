@@ -1,3 +1,5 @@
+-- Celia schema for Supabase.
+begin;
 -- Create the vector extension if it doesn't exist
 create extension if not exists vector with schema extensions;
 create extension if not exists pgcrypto;
@@ -80,6 +82,8 @@ create table if not exists public.orders (
 );
 
 alter table public.orders drop constraint if exists orders_status_check;
+update public.orders set status = 'confirmed' where status = 'submitted';
+alter table public.orders alter column status set default 'sent';
 alter table public.orders add constraint orders_status_check check (status in ('sent', 'confirmed', 'preparing', 'ready', 'completed', 'cancelled'));
 
 create table if not exists public.order_items (
@@ -325,3 +329,5 @@ revoke all on public.dining_tables from public, anon, authenticated;
 grant select, insert on public.dining_tables to service_role;
 grant usage, select on sequence public.dining_tables_table_number_seq to service_role;
 notify pgrst, 'reload schema';
+
+commit;

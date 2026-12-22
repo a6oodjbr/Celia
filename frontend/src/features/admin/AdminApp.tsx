@@ -7,8 +7,8 @@ import { playNotificationSound } from "../../services/notifications";
 import type { IconName } from "../../components/Icon";
 import { Logo, UtilityButtons } from "../../components/Brand";
 import type { Lang } from "../../components/Brand";
-import type { Order } from "../../types/admin";
-import type { MenuItem } from "../../types/menu";
+import type { Order } from "../../dtos/admin";
+import type { MenuItem } from "../../dtos/menu";
 import { listTables, addTable, type DiningTable, adminToken, adminUpdateOrderItems, createAdminOrder, createMenuItem, getAdminAnalytics, getOrdersForDay, getOrderWebSocketUrl, removeMenuItem, updateMenuItem, updateOrderStatus, type AdminAnalytics, type CustomerOrder, type MenuItemPayload } from "../../services/api";
 import QRCode from "qrcode";
 
@@ -113,12 +113,10 @@ export function AdminApp({
   const [itemEditor, setItemEditor] = useState<MenuItem | null>(null);
   const [notice, setNotice] = useState("");
   const [newOrderOpen, setNewOrderOpen] = useState(false);
-  const [customerCode, setCustomerCode] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [orderError, setOrderError] = useState("");
   const clearRecipient = () => {
     setCustomerPhone("");
-    setCustomerCode("");
     setOrderError("");
   };
   const [newOrderTable, setNewOrderTable] = useState("");
@@ -126,7 +124,7 @@ export function AdminApp({
   const [tables, setTables] = useState<DiningTable[]>([]);
   const [tableError, setTableError] = useState("");
   const reportTableError = (error: unknown) => {
-    setTableError(error instanceof Error && error.message.includes("database/table_qr.sql")
+    setTableError(error instanceof Error && error.message.includes("database/main.sql")
       ? error.message : "Could not load tables.");
   };
   const [savingTable, setSavingTable] = useState(false);
@@ -321,21 +319,21 @@ export function AdminApp({
     }
   };
   const createNewOrder = async () => {
-    if (creating || !newOrderTable.trim() || !newOrderItems.length) return;
+    if (creating || !customerPhone.trim() || !newOrderTable.trim() || !newOrderItems.length) return;
     try {
       setCreating(true);
       setOrderError("");
-      const created = await createAdminOrder(Number(newOrderTable), newOrderItems.map(({ item, quantity, customizations }) => ({ name: item.name, quantity, customizations })), customerCode, customerPhone);
+      const created = await createAdminOrder(Number(newOrderTable), newOrderItems.map(({ item, quantity, customizations }) => ({ name: item.name, quantity, customizations })), customerPhone);
       setOrderList(list => [mapAdminOrder(created, menuItems), ...list.filter(o => o.id !== created.id)]);
       setNewOrderOpen(false);
       setNewOrderItems([]);
       clearRecipient();
-      setNotice(customerPhone.trim() || customerCode.trim() ? "Order linked. The customer will receive a Ready alert in the app." : "Order created successfully.");
+      setNotice("Order linked to customer account.");
       window.setTimeout(() => setNotice(""), 2500);
     } catch (error) {
       console.error(error);
       const message = error instanceof Error ? error.message : "";
-      setOrderError(/phone number|customer code/i.test(message) ? message : "Unable to create this order.");
+      setOrderError(/phone number/i.test(message) ? message : "Unable to create this order.");
     } finally { setCreating(false); }
   };
   return (
@@ -393,13 +391,12 @@ export function AdminApp({
           onNewOrder={openCart}
         />}
         {page === "Menu" && (
-          <MenuPage items={menuList} setItems={setMenuList} onEdit={setItemEditor} onAdd={() => setItemEditor(blankMenuItem())} />
+          <MenuPage items={menuList} onEdit={setItemEditor} onAdd={() => setItemEditor(blankMenuItem())} />
         )}
         {page === "QR & tables" && <QrPage tables={tables} busy={loadingTables || savingTable} failed={tableError} onAdd={createTable} onRetry={loadTables} />}
       </main>
       {newOrderOpen && (
         <AdminNewOrderModal
-          customerCode={customerCode} setCustomerCode={value => { setOrderError(""); setCustomerCode(value); }}
           customerPhone={customerPhone} setCustomerPhone={value => { setOrderError(""); setCustomerPhone(value); }}
           orderError={orderError}
           table={newOrderTable}
@@ -906,7 +903,7 @@ function OrdersPage({
 }
 
 function AdminNewOrderModal({
-  customerCode, setCustomerCode, customerPhone, setCustomerPhone, orderError,
+  customerPhone, setCustomerPhone, orderError,
   creating,
   table,
   tables,
@@ -920,8 +917,6 @@ function AdminNewOrderModal({
   customerPhone: string;
   setCustomerPhone: (phone: string) => void;
   orderError: string;
-  customerCode: string;
-  setCustomerCode: (code: string) => void;
   table: string;
   tables: number[];
   setTable: (value: string) => void;
@@ -964,18 +959,13 @@ function AdminNewOrderModal({
             </select>
           </label>
           <label className="admin-table-field">
-            <span>{t("Registered phone (optional)")}</span>
+            <span>{t("Registered phone")}</span>
             <input type="tel" autoComplete="off" maxLength={30} dir="ltr" value={customerPhone}
-              disabled={creating || Boolean(customerCode)} onChange={event => setCustomerPhone(event.target.value)} />
+              disabled={creating} onChange={event => setCustomerPhone(event.target.value)} />
           </label>
-          <span>{t("or")}</span>
-          <label className="admin-table-field">
-            <span>{t("Customer code (optional)")}</span>
-            <input maxLength={8} dir="ltr" value={customerCode} disabled={creating || Boolean(customerPhone.trim())}
-              onChange={event => setCustomerCode(event.target.value.trim())} />
-          </label>
+
         </div>
-        <p className="recipient-help">{t("Enter a phone number or guest code for an in-app Ready alert. Leave both blank for a table-only order.")}</p>
+        <p className="recipient-help">{t("Use the phone number registered to the customer’s account.")}</p>
         {orderError && <p role="alert" className="recipient-error">{t(orderError)}</p>}
         <div className="admin-new-order-layout">
           <section>
@@ -1004,7 +994,7 @@ function AdminNewOrderModal({
               </div>
             ))}
             <b>{t("Total")} $ {draftItems.reduce((sum, line) => sum + line.quantity * line.item.price, 0).toFixed(2)}</b>
-            <button className="primary-btn" disabled={creating || !draftItems.length || !table.trim()} onClick={onCreate}>{t("Create order")}</button>
+            <button className="primary-btn" disabled={creating || !draftItems.length || !customerPhone.trim() || !table.trim()} onClick={onCreate}>{t("Create order")}</button>
           </section>
         </div>
         {customizingItem && (
@@ -1028,12 +1018,10 @@ function AdminNewOrderModal({
 }
 function MenuPage({
   items,
-  setItems,
   onEdit,
   onAdd,
 }: {
   items: MenuItem[];
-  setItems: Dispatch<React.SetStateAction<MenuItem[]>>;
   onEdit: (i: MenuItem) => void;
   onAdd: () => void;
 }) {
@@ -1074,16 +1062,7 @@ function MenuPage({
               <h3>{lang === "ar" ? item.nameAr : item.name}</h3>
               <p>{lang === "ar" ? item.name : item.nameAr}</p>
               <strong>$ {Math.round(item.price)}</strong>
-              <div className="availability">
-                <span
-                  className={item.available ? "on" : ""}
-                  onClick={() => item.backendId && void updateMenuItem(item.backendId, { available: !item.available })
-                    .then(() => setItems(all => all.map(x => x.id === item.id ? {...x, available: !item.available} : x)))
-                    .catch(() => window.alert(t("Unable to save this menu item.")))}
-                >
-                  <i></i>
-                </span>
-                <small>{t(item.available ? "Available" : "Unavailable")}</small>
+              <div className="menu-edit">
                 <button onClick={() => onEdit(item)}>
                   <Icon name="edit" size={15} /> {t("Edit")}
                 </button>

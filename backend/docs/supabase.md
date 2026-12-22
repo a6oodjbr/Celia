@@ -1,14 +1,14 @@
 # Supabase menu vector store
 
 1. Create a Supabase project.
-2. Run [`database/menu.sql`](../../database/menu.sql) in the Supabase SQL Editor.
+2. Run [`database/main.sql`](../../database/main.sql) in the Supabase SQL Editor.
 3. Copy `.env.example` to `.env` and fill in the project URL and service-role key.
 4. Run `python main.py`.
 
 The CLI asks for a user ID. When the guest explicitly submits a non-empty
 order, the app saves the user ID and item snapshots (name, quantity, and
 customizations) to `public.orders` and `public.order_items` before confirming
-the order. Run `menu.sql` again on an existing project to create these tables
+the order. Run `main.sql` again on an existing project to create these tables
 and the atomic `create_order` function. Each chat session also upserts a
 summary to `public.conversations` after every completed message, including the
 guest's allergy profile. The session is identified by `(user_id, session_id)`.
@@ -57,11 +57,11 @@ from explicitly labelled alternatives. Applications must not present a
 fallback as satisfying the requested filters; `filter_compliant` is false for
 the price-interval fallback.
 
-Run `database/menu.sql` again after upgrading. The script
+Run `database/main.sql` again after upgrading. The script
 removes legacy RPC overloads and keeps only the filtered semantic RPC.
 
 `EMBEDDING_DIMENSIONS` must match the `vector(...)` dimensions in
-`database/menu.sql`. If `public.menu_items` already exists with a different vector dimension, recreate
+`database/main.sql`. If `public.menu_items` already exists with a different vector dimension, recreate
 or migrate that table before running the new indexer. Existing vectors cannot be
 reused because they were produced by a different model.
 

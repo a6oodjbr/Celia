@@ -9,7 +9,7 @@ from fastapi.concurrency import run_in_threadpool
 from src.api.routers.customers import customer_id_for_phone, session_customer_id
 from src.api.routers.tables import check_session, require_table, resolve_table, registry, table_access
 from fastapi import Depends, APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect, status
-from pydantic import BaseModel, Field
+from src.dtos.orders import OrderResponse, OrderItemUpdate, OrderStatusUpdate, PersistedOrderResponse, AdminOrderCreate
 
 from src.api.dependencies import sessions
 from src.services.supabase.orders import (
@@ -54,8 +54,11 @@ class OrderRealtime:
         user_id = str(order["user_id"])
         targets = list(self.admins) + [
             socket for socket in self.customers.get(user_id, ())
-            if (not order.get("table_number") or self.tables.get(socket) == order["table_number"])
-            and (user_id.startswith("guest-") or session_customer_id(self.sessions.get(socket, "")) == user_id)
+            if (
+                (not order.get("table_number") or self.tables.get(socket) == order["table_number"])
+                if user_id.startswith("guest-")
+                else session_customer_id(self.sessions.get(socket, "")) == user_id
+            )
         ]
         for websocket in targets:
             try:
@@ -83,42 +86,6 @@ def publish_order(order: dict[str, object], event_type: str = "order.updated") -
 
 async def publish_customer_event(user_id: str, payload: dict[str, object]) -> None:
     await realtime.publish_customer_event(user_id, payload)
-
-
-class OrderResponse(BaseModel):
-    user_id: str
-    session_id: str
-    status: str
-    items: list[dict[str, object]]
-    order_id: str | None = None
-
-
-class OrderItemUpdate(BaseModel):
-    name: str = Field(min_length=1)
-    quantity: int = Field(gt=0, le=100)
-    customizations: list[str] = []
-
-
-class OrderStatusUpdate(BaseModel):
-    estimated_minutes: int | None = Field(default=None, ge=1, le=240)
-    status: str
-
-
-class PersistedOrderResponse(BaseModel):
-    id: str
-    user_id: str
-    status: str
-    submitted_at: str
-    estimated_minutes: int | None = None
-    table_number: int | None = None
-    order_items: list[dict[str, object]] = []
-
-
-class AdminOrderCreate(BaseModel):
-    table_number: int = Field(ge=1)
-    customer_code: str = Field(default="", max_length=8)
-    customer_phone: str = Field(default="", max_length=30)
-    items: list[OrderItemUpdate] = Field(min_length=1)
 
 
 router.post("/login")(admin_auth.login)
@@ -229,29 +196,9 @@ async def create_admin_order(payload: AdminOrderCreate) -> PersistedOrderRespons
             exists = registry().select("table_number").eq("table_number", payload.table_number).limit(1).execute().data
         if not exists:
             raise ValueError("Unknown table.")
-        user_id = f"customer-table-{payload.table_number}"
-        phone = payload.customer_phone.strip()
-        if phone and payload.customer_code:
-            raise ValueError("Choose a phone number or customer code.")
-        if phone:
-            customer = await run_in_threadpool(customer_id_for_phone, phone)
-            if not customer or not any(
-                realtime.tables.get(socket) == payload.table_number
-                and session_customer_id(realtime.sessions.get(socket, "")) == customer
-                for socket in realtime.customers.get(customer, ())
-            ):
-                raise ValueError("Check the phone number and ask the customer to sign in at this table.")
-            user_id = customer
-        elif payload.customer_code:
-            matches = [
-                customer for customer, sockets in realtime.customers.items()
-                if customer[-8:].lower() == payload.customer_code.lower()
-                and payload.table_number
-                and any(realtime.tables.get(socket) == payload.table_number for socket in sockets)
-            ]
-            if len(matches) != 1:
-                raise ValueError("Check the customer code and table.")
-            user_id = matches[0]
+        user_id = await run_in_threadpool(customer_id_for_phone, payload.customer_phone)
+        if not user_id:
+            raise ValueError("No account found for this phone number.")
         session = f"table-{payload.table_number}"
         order_id = save_order(user_id, [item.model_dump() for item in payload.items], session)
         order = update_order_status(order_id, "confirmed")

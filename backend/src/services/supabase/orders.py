@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 import logging
-from typing import TypedDict
+from src.dtos.order_state import OrderItem as OrderItemData
 
 from src.services.supabase.client import create_supabase_client
 
@@ -53,12 +53,6 @@ def get_admin_analytics(period: str = "7d") -> dict[str, object]:
             revenue_by_bucket[labels[index]] += total
     series = [{"label": label, "value": round(revenue_by_bucket[label], 2)} for label in labels]
     return {"period": period, "total_orders": len(orders), "revenue": round(revenue, 2), "status_counts": status_counts, "series": series}
-
-
-class OrderItemData(TypedDict):
-    name: str
-    quantity: int
-    customizations: list[str]
 
 
 def save_order(user_id: str, items: Sequence[OrderItemData], session_id: str = '') -> str:
