@@ -37,6 +37,21 @@ The cases are a small curated sample. The original 100-row menu CSV referenced b
 
 From `backend/`, run `python evaluate_agent.py --limit 3` for a quick check or omit the limit for all cases. The runner calls the configured model and menu service and saves timestamped traces under `data/celia_evaluation/runs/`. To score a new run, compare those traces against the dataset’s judge instructions and flag critical failures separately. The runner does not generate the semantic review automatically.
 
+### Menu retrieval
+
+Each benchmark contains 25 queries against a 112-item menu. The evaluator compares ranked menu IDs to the relevant IDs specified for each query, then averages the query scores equally. The two datasets have different relevance judgments, so the score difference alone cannot establish which cutoff is better.
+
+| Dataset | Results | Precision | Recall | F1 | NDCG | MAP | MRR | Mean latency |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Top 5](backend/data/retrieval_evaluation/benchmarks/benchmark_top5.json) | [Report](backend/data/retrieval_evaluation/results/evaluation_results_benchmark_top5.json) | 98.40% | 98.40% | 98.40% | 98.89% | 98.24% | 100% | 392 ms |
+| [Top 10](backend/data/retrieval_evaluation/benchmarks/benchmark_top10.json) | [Report](backend/data/retrieval_evaluation/results/evaluation_results_benchmark_top10.json) | 92.00% | 92.00% | 92.00% | 91.50% | 87.53% | 91.33% | 843 ms |
+
+- **Precision@K** measures the share of the first K results that are relevant. **Recall@K** measures the share of relevant items found. **F1@K** is their harmonic mean. Each query has exactly K relevant items, so both denominators equal K and the three scores coincide. The reports also include the same metrics at R, the number of relevant items.
+- **NDCG@K** rewards placing relevant dishes near the top relative to an ideal ranking. **MAP@K** averages precision at relevant ranks across queries. **MRR@K** averages the reciprocal rank of the first relevant result, with zero for a miss.
+- **Candidate recall** and **filter compliance** both reached 100% on both sets. The candidate pool contained every expected item, but the final rankings missed at least one relevant dish on 2 of 25 top-5 queries and 10 of 25 top-10 queries. Neither set tests queries where no result should match.
+
+From `backend/`, run `python evaluate_retrieval.py` against a populated menu index. Add `--candidate-experiment` to compare candidate pool sizes. New reports go to `data/retrieval_evaluation/runs/`, leaving the checked-in reports unchanged. Latency depends on the model, hardware and database connection.
+
 ## Project layout
 
 ~~~text
