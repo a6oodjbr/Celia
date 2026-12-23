@@ -237,6 +237,8 @@ backend/data/celia_evaluation/*
 !backend/data/celia_evaluation/groundtruth/
 backend/data/celia_evaluation/groundtruth/*
 !backend/data/celia_evaluation/groundtruth/evaluation_groundtruth.json
+!backend/data/celia_evaluation/groundtruth/evaluation_groundtruth_app.json
+!backend/data/celia_evaluation/README.md
 !backend/data/celia_evaluation/results/
 backend/data/celia_evaluation/results/*
 !backend/data/celia_evaluation/results/agent_evaluation_results_run[123].json

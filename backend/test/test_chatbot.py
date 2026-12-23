@@ -54,6 +54,17 @@ class ArabicReplyTests(unittest.TestCase):
 
 
 class ChatbotQueryTests(unittest.TestCase):
+    @patch("src.services.chat.chatbot.retrieve_menu")
+    def test_unresolved_item_details_skip_lookup(self, retrieve):
+        chatbot, _ = _chatbot()
+        documents, note = chatbot._gather_documents(
+            {"intent": "item_details", "referenced_items": []}
+        )
+        retrieve.assert_not_called()
+        self.assertTrue(chatbot.last_retrieval_skipped)
+        self.assertEqual(documents, [])
+        self.assertIn("Ask which item", note)
+
     def test_planner_prompt_matches_required_nullable_filter_schema(self):
         metadata = {
             "category": None,
@@ -337,6 +348,41 @@ class ChatbotAnswerTests(unittest.TestCase):
 
 
 class ChatbotErrorHandlingTests(unittest.TestCase):
+    def test_canonical_order_labels_and_invalid_partial_update(self):
+        bot, _ = _chatbot()
+        records = [
+            {"name": "chicken tacos"},
+            {"name": "nuggets", "customizations": [
+                {"name": "choose a dip", "options": [{"name": "bbq"}]}
+            ]},
+        ]
+        taco = {"action": "add", "name": "Chicken Taco", "quantity": 2, "customizations": []}
+        nuggets = {**taco, "name": "nuggets", "customizations": ["BBQ dip"]}
+        with patch.object(bot, "_search_menu", return_value=(records, [])):
+            self.assertEqual(bot._validate_order_changes([taco, nuggets]), [
+                {**taco, "name": "chicken tacos"}, {**nuggets, "customizations": ["bbq"]}
+            ])
+            plan = Chatbot._normalize_plan({
+                "intent": "order", "order_action": "update",
+                "order_changes": [taco, {**nuggets, "customizations": ["bb"]}],
+            }, "add both")
+            with patch.object(bot, "formulate_query", return_value=plan):
+                self.assertIn("unchanged", bot.chat("add both"))
+            self.assertEqual(bot.order["items"], [])
+
+    def test_correction_replaces_contradictory_favorite(self):
+        bot, _ = _chatbot()
+        bot.user_profile["favorite_foods"] = ["spicy food", "pasta"]
+        plan = Chatbot._normalize_plan({
+            "intent": "chitchat", "preference_updates": [
+                {"action": "add", "kind": "disliked_ingredient", "value": "spicy"}
+            ],
+        }, "I don't like spicy food")
+        self.assertEqual(plan["intent"], "recommend")
+        bot._apply_preference_updates(plan["preference_updates"])
+        self.assertEqual(bot.user_profile["favorite_foods"], ["pasta"])
+        self.assertEqual(bot.user_profile["disliked_ingredients"], ["spicy"])
+
     def test_preference_updates_merge_and_remove_without_erasing_unrelated_values(self):
         chatbot, _ = _chatbot()
         chatbot.user_profile["favorite_foods"] = ["tacos"]

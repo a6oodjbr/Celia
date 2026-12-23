@@ -257,6 +257,27 @@ def _normalize_name(name: str) -> str:
     return re.sub(r"[\W_]+", " ", name.casefold()).strip()
 
 
+def _menu_option(groups: list[dict], requested: str) -> str | None:
+    """Prefer exact option labels, then allow a group suffix like BBQ dip."""
+    key = _normalize_name(requested)
+    exact, qualified = [], []
+    for group in groups:
+        if not isinstance(group, dict):
+            continue
+        category = _normalize_name(group.get("name") or "").removeprefix("choose a ")
+        for option in group.get("options") or []:
+            label = option.get("name") if isinstance(option, dict) else option
+            if not isinstance(label, str) or not label.strip():
+                continue
+            name = _normalize_name(label)
+            if key == name:
+                exact.append(label)
+            elif category and key == f"{name} {category}":
+                qualified.append(label)
+    matches = exact or qualified
+    return matches[0] if len(matches) == 1 else None
+
+
 def _is_number(value: object) -> bool:
     return (
         isinstance(value, (int, float))
@@ -489,6 +510,20 @@ class Chatbot:
             current = self.user_profile.get(target)
             current = current if isinstance(current, list) else []
             normalized = value.casefold()
+            opposite = {
+                "favorite_foods": "disliked_ingredients",
+                "disliked_ingredients": "favorite_foods",
+            }.get(target)
+            if action == "add" and opposite:
+                prior = self.user_profile.get(opposite) or []
+                kept = [
+                    item for item in prior
+                    if _normalize_name(item).removesuffix(" food")
+                    != _normalize_name(value).removesuffix(" food")
+                ]
+                if kept != prior:
+                    self.user_profile[opposite] = kept
+                    changed = True
             if action == "add" and normalized not in [
                 str(item).casefold() for item in current
             ]:
@@ -742,6 +777,9 @@ class Chatbot:
         if intent not in _ITEM_INTENTS:
             referenced_items = []
 
+        updates = cls._clean_preference_updates(result.get("preference_updates"))
+        if intent == "chitchat" and updates:
+            intent = "recommend"
         filters = (
             {}
             if intent == "chitchat"
@@ -801,9 +839,7 @@ class Chatbot:
             "k": k,
             "allergy_status": allergy_status,
             "allergies": allergies,
-            "preference_updates": cls._clean_preference_updates(
-                result.get("preference_updates")
-            ),
+            "preference_updates": updates,
         }
 
     @staticmethod
@@ -1010,6 +1046,13 @@ class Chatbot:
         if intent == "chitchat":
             self.last_retrieval_skipped = True
             return [], _NO_LOOKUP_NOTE
+
+        if intent == "item_details" and not referenced:
+            self.last_retrieval_skipped = True
+            return [], (
+                "No specific menu item was identified. Ask which item the guest "
+                "means before looking it up. Do not guess or state menu facts."
+            )
 
         if referenced:
             cached = self._lookup_cached(referenced)
@@ -1275,7 +1318,7 @@ class Chatbot:
                 )
 
     def _validate_order_changes(self, changes: list[OrderChange]) -> list[OrderChange]:
-        """Require exact menu item matches and menu-supported customizations."""
+        """Require unambiguous menu item matches and menu-supported customizations."""
         validated: list[OrderChange] = []
         for change in changes:
             docs = self._lookup_cached([change["name"]])
@@ -1285,25 +1328,28 @@ class Chatbot:
                 except Exception as exc:
                     logger.warning("Menu validation failed for order item: %s", exc)
                     continue
-            document = next(
-                (
-                    doc
-                    for doc in docs
-                    if _normalize_name(str(doc.get("name", "")))
-                    == _normalize_name(change["name"])
-                ),
-                None,
-            )
-            if document is None:
+            key = _normalize_name(change["name"])
+            matches = [d for d in docs if _normalize_name(d.get("name") or "") == key]
+            if not matches:
+                matches = [
+                    d for d in docs
+                    if _normalize_name(d.get("name") or "") == key + "s"
+                ]
+            if len(matches) != 1:
                 continue
-            allowed = json.dumps(
-                document.get("customizations", []), ensure_ascii=False
-            ).casefold()
-            if any(
-                value.casefold() not in allowed for value in change["customizations"]
-            ):
+            document = matches[0]
+            options = []
+            for requested in change["customizations"]:
+                option = _menu_option(document.get("customizations") or [], requested)
+                if option is None:
+                    break
+                options.append(option)
+            if len(options) != len(change["customizations"]):
                 continue
-            validated.append({**change, "name": str(document["name"])})
+            self._remember([document])
+            validated.append({
+                **change, "name": document["name"], "customizations": options
+            })
         return validated
 
     def _resolve_vague_order_reference(
@@ -1385,9 +1431,20 @@ class Chatbot:
         order_changes = self._resolve_vague_order_reference(query, order_changes)
         order_changes = _normalize_implicit_add_quantity(query, order_changes)
         if order_action in {"update", "submit"} and order_changes:
-            order_changes = self._validate_order_changes(order_changes)
-            if not order_changes:
-                order_action = "none"
+            validated = self._validate_order_changes(order_changes)
+            if len(validated) != len(order_changes):
+                self.last_plan = {**plan, "order_changes": [], "order_action": "none"}
+                self.last_retrieval_skipped = False
+                answer = (
+                    "لم أتمكن من التحقق من الصنف أو التعديل، فبقي طلبك كما هو. هل يمكنك توضيح اختيارك؟"
+                    if _prefers_arabic(query) else
+                    "I couldn't verify the item or customization, so I left your order "
+                    "unchanged. Could you confirm the item and any options?"
+                )
+                self.history.add(query, answer, formulated_query=self.last_formulated_query)
+                self.persist_conversation()
+                return answer
+            order_changes = validated
         if order_changes:
             plan = dict(plan)
             plan["order_changes"] = order_changes
@@ -1427,6 +1484,12 @@ class Chatbot:
                 return answer
 
         documents, context_note = self._gather_documents(plan)
+        if self.last_intent == "recommend" and plan.get("preference_updates"):
+            context_note = (
+                "If the guest only corrects a preference without requesting suggestions, "
+                "acknowledge the correction in one sentence and stop. Do not discuss "
+                "menu availability or search results in that case. Otherwise: " + context_note
+            )
         documents = self._estimate_missing_calories(documents)
         if order_action == "submit":
             context_note = (
