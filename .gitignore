@@ -241,7 +241,10 @@ backend/data/celia_evaluation/groundtruth/*
 !backend/data/celia_evaluation/README.md
 !backend/data/celia_evaluation/results/
 backend/data/celia_evaluation/results/*
-!backend/data/celia_evaluation/results/agent_evaluation_results_run[123].json
+!backend/data/celia_evaluation/results/agent_evaluation_results_run[1-5].json
+!backend/data/celia_evaluation/runs/
+backend/data/celia_evaluation/runs/*
+!backend/data/celia_evaluation/runs/celia_evaluation_run5.json
 !backend/data/retrieval_evaluation/
 backend/data/retrieval_evaluation/*
 !backend/data/retrieval_evaluation/benchmarks/

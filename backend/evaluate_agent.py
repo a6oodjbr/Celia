@@ -3,7 +3,7 @@
 Run from the backend directory with:
     py evaluate_agent.py
 
-Each result embeds the complete expected case and the chatbot's actual output.
+Match actual outputs to ground truth by version and case ID.
 The runner calls the configured Groq model and the configured menu retrieval
 service; it does not fabricate model outputs or replace retrieval with fixtures.
 """
@@ -50,8 +50,6 @@ def _new_chatbot(case: dict[str, Any], api_keys: list[tuple[int, str]]) -> Chatb
         "plan": None,
         "retrieved_documents": None,
         "context_note": None,
-        "api_key_attempts": [],
-        "api_key_failovers": [],
         "unrecovered_api_errors": [],
     }
 
@@ -94,8 +92,6 @@ def _new_chatbot(case: dict[str, Any], api_keys: list[tuple[int, str]]) -> Chatb
                         client = Groq(api_key=key)
                         self._evaluation_clients[key_index] = client
                     self.client = client
-                if slot not in observed["api_key_attempts"]:
-                    observed["api_key_attempts"].append(slot)
                 try:
                     response = super()._complete(
                         messages,
@@ -120,16 +116,6 @@ def _new_chatbot(case: dict[str, Any], api_keys: list[tuple[int, str]]) -> Chatb
                         raise
                     continue
 
-                if attempted_failures:
-                    observed["api_key_failovers"].append(
-                        {
-                            "stage": stage,
-                            "failed_key_slots": [
-                                failure["key_slot"] for failure in attempted_failures
-                            ],
-                            "successful_key_slot": slot,
-                        }
-                    )
                 self._evaluation_active_key = key_index
                 return response
             assert last_error is not None
@@ -199,7 +185,18 @@ def _should_fail_over(error: Any) -> bool:
     )
 
 
-def _run_case(case: dict[str, Any], api_keys: list[tuple[int, str]]) -> dict[str, Any]:
+def _menu_evidence(documents: list[dict] | None) -> list[dict] | None:
+    """Keep menu facts used to judge the answer, in retrieval order."""
+    if documents is None:
+        return None
+    fields = ("name", "category", "description", "price", "calories",
+              "ingredients", "tags", "popular", "customizations")
+    return [{key: item[key] for key in fields if key in item} for item in documents]
+
+
+def _run_case(
+    case: dict[str, Any], api_keys: list[tuple[int, str]]
+) -> tuple[dict[str, Any], bool]:
     bot = _new_chatbot(case, api_keys)
     observed = bot._evaluation_observed
 
@@ -224,27 +221,20 @@ def _run_case(case: dict[str, Any], api_keys: list[tuple[int, str]]) -> dict[str
 
     return {
         "case_id": case.get("id"),
-        "expected": case,
         "actual": {
-            "user_message": user_message,
             "plan": observed["plan"],
-            "intent": bot.last_intent,
             "formulated_query": bot.last_formulated_query,
             "retrieval_skipped": bot.last_retrieval_skipped,
-            "retrieved_count": bot.last_retrieved_count,
-            "retrieved_documents": observed["retrieved_documents"],
+            "retrieved_documents": _menu_evidence(observed["retrieved_documents"]),
             "context_note": observed["context_note"],
             "assistant_response": answer,
             "order_before": before_order,
             "order_after": bot.order,
             "profile_before": before_profile,
             "profile_after": bot.user_profile,
-            "api_key_attempts": observed["api_key_attempts"],
-            "api_key_failovers": observed["api_key_failovers"],
-            "unrecovered_api_errors": observed["unrecovered_api_errors"],
             "error": error,
         },
-    }
+    }, bot._evaluation_active_key > 0
 
 
 def _write_results(path: Path, payload: dict[str, Any]) -> None:
@@ -296,30 +286,25 @@ def main() -> int:
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     output_path = args.output or DEFAULT_OUTPUT_DIR / f"celia_evaluation_{timestamp}.json"
     payload: dict[str, Any] = {
-        "run_id": timestamp,
-        "started_at": datetime.now(timezone.utc).isoformat(),
         "model": settings.groq_model,
-        "dataset": str(args.cases.resolve()),
+        "ground_truth": dataset.get("version"),
         "case_count": len(cases),
-        "completed_count": 0,
         "results": [],
     }
     _write_results(output_path, payload)
     print(f"Running {len(cases)} case(s) with model {settings.groq_model}")
-    print(f"Saving actual and expected values to {output_path}")
+    print(f"Saving chatbot outputs to {output_path}")
 
     for index, case in enumerate(cases, start=1):
-        result = _run_case(case, api_keys)
+        result, used_fallback = _run_case(case, api_keys)
         payload["results"].append(result)
-        payload["completed_count"] = index
-        payload["updated_at"] = datetime.now(timezone.utc).isoformat()
         _write_results(output_path, payload)
         actual = result["actual"]
         status = (
             "ERROR"
             if actual["error"]
             else "OK (fallback key)"
-            if actual["api_key_failovers"]
+            if used_fallback
             else "OK"
         )
         print(f"[{index}/{len(cases)}] {case['id']}: {status}")

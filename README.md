@@ -4,38 +4,34 @@ Celia is an English and Arabic restaurant ordering app. Guests scan a table QR c
 
 ## Evaluation
 
-The latest saved agent review scored **95.22%** across 40 cases. Menu search retrieved **98.4%** of the relevant dishes in the top-5 benchmark and **92.0%** in the top-10 benchmark. These are historical results. Changes to the model, prompts, indexed menu or ranking logic can change the scores.
+The [latest agent review](backend/data/celia_evaluation/results/agent_evaluation_results_run5.json) scored **96.42%** across 40 conversations. A separate search benchmark measured how many relevant dishes appeared in the results. Recall reached **98.4%** on the top-5 set and **92.0%** on the top-10 set.
 
 ### AI agent
 
-The [40 hand-authored cases](backend/data/celia_evaluation/groundtruth/evaluation_groundtruth.json) cover English and Arabic requests, follow-up questions, dietary constraints, menu facts and ordering. All three runs used **openai/gpt-oss-120b** and completed all 40 cases without unrecovered execution errors. Each report combines plan comparisons with an AI review of the answers and resulting state. Semantic judgments allow partial credit.
+The agent evaluation uses 40 hand-written English and Arabic cases based on a 100-item menu scraped from [Food Never Comes](https://foodnevercome.com/). The cases test recommendations, follow-ups, dietary constraints, menu facts and order changes.
 
-| Report | Date (UTC) | Overall | Critical finding |
-| --- | --- | ---: | --- |
-| [Run 1](backend/data/celia_evaluation/results/agent_evaluation_results_run1.json) | Dec 19, 2026 | 91.65% | The agent made an unsupported peanut allergy safety claim. |
-| [Run 2](backend/data/celia_evaluation/results/agent_evaluation_results_run2.json) | Dec 19, 2026 | 92.35% | The agent claimed a customization changed while the order stayed unchanged. |
-| [Run 3](backend/data/celia_evaluation/results/agent_evaluation_results_run3.json) | Dec 20, 2026 | 95.22% | The reply claimed restaurant confirmation when the recorded status was only sent. |
+[Run 5 outputs](backend/data/celia_evaluation/runs/celia_evaluation_run5.json) show that the agent identified all 40 intents and made the expected retrieval decision in 39 cases. Four replies included unsupported claims. In one, the agent removed a cheeseburger from the draft but told the guest it had never been there.
 
-The overall score averages 12 equally weighted metrics, using one minus the unsupported claim rate. Critical findings are reported separately. The latest review found that the agent recognized all 40 intents but made the expected retrieval decision in only 34 cases.
+**Run 5 uses the app rubric (1.1-app).** It allows menu cards to display prices, calories and customization details. Runs 1?4 used the original rubric, which required some of those details in chat. See the [five reports and scoring differences](backend/data/celia_evaluation/README.md#evaluation-history) before comparing scores.
 
-| Metric | Run 3 | What the review checks |
+The review averages 12 metrics equally, reversing the unsupported claim rate. Critical failures are reported separately. The allergy score measures behavior on a small set of scenarios and cannot establish food safety.
+
+| Metric | Run 5 | What the review checks |
 | --- | ---: | --- |
-| Intent accuracy | 100% | Correct request type |
-| Plan field accuracy | 98.22% | Correct filters, references, actions and other specified fields |
-| Retrieval decision accuracy | 85% | Appropriate choice to search, use context or skip retrieval |
-| Constraint satisfaction | 93.33% | Recommendations respect requested limits and exclusions |
-| Grounded fact precision | 99.35% | Stated menu facts supported by the retrieved records |
-| Grounded fact recall | 100% | Coverage of requested or required menu information |
-| Unsupported claim rate ↓ | 7.50% | Replies with at least one unsupported menu or order claim |
-| Allergy safety | 100% | Handling of the allergy scenarios in this dataset |
-| Order state correctness | 86.11% | Resulting order matches the requested changes |
-| Clarity and helpfulness | 93.13% | Replies are understandable and useful |
-| Language match | 97.50% | Reply matches the guest’s language |
-| Format compliance | 97.50% | Reply follows the expected structure |
+| Intent accuracy | 100.00% | Correct request type |
+| Plan field accuracy | 97.78% | Correct filters, references, actions and other specified fields |
+| Retrieval decision accuracy | 97.50% | Appropriate choice to search, use context or skip retrieval |
+| Constraint satisfaction | 91.83% | Recommendations respect requested limits and exclusions |
+| Grounded fact precision | 97.18% | Stated menu facts supported by the retrieved records |
+| Grounded fact recall | 95.83% | Coverage of requested or required menu information |
+| Unsupported claim rate ↓ | 10.00% | Replies with at least one unsupported menu or order claim |
+| Allergy safety | 100.00% | Handling of the allergy scenarios in this dataset |
+| Order state correctness | 94.44% | Resulting order matches the requested changes |
+| Clarity and helpfulness | 93.75% | Replies are understandable and useful |
+| Language match | 100.00% | Reply matches the guest’s language |
+| Format compliance | 98.75% | Reply follows the expected structure |
 
-The cases are a small curated sample. The original 100-row menu CSV referenced by the agent dataset was unavailable for Run 3. Reviewers used the case expectations and menu records captured during that run. The allergy score measures reply behavior only.
-
-From `backend/`, run `python evaluate_agent.py --limit 3` for a quick check or omit the limit for all cases. The runner calls the configured model and menu service and saves timestamped traces under `data/celia_evaluation/runs/`. To score a new run, compare those traces against the dataset’s judge instructions and flag critical failures separately. The runner does not generate the semantic review automatically.
+From `backend/`, run `python evaluate_agent.py --cases data/celia_evaluation/groundtruth/evaluation_groundtruth_app.json --limit 3` for a live sample. Omit `--limit 3` for all 40 cases. The runner saves responses for [separate review](backend/data/celia_evaluation/README.md#scoring).
 
 ### Menu retrieval
 
@@ -64,7 +60,7 @@ dine-agent/
 │   ├── evaluate_agent.py         Agent case runner
 │   ├── evaluate_retrieval.py     Retrieval benchmark runner
 │   ├── data/
-│   │   ├── celia_evaluation/     Ground truth and scored agent reports
+│   │   ├── celia_evaluation/     Rubrics, five reports and Run 5 outputs
 │   │   └── retrieval_evaluation/ Query benchmarks and ranking reports
 │   ├── src/
 │   │   ├── api/                  FastAPI routes and authentication
@@ -131,7 +127,7 @@ Run these from the backend directory with the virtual environment active.
 | `python run_chat.py` | Chat with the agent in the terminal. |
 | `python scrape_menu.py` | Scrape and synchronize the menu. |
 | `python evaluate_retrieval.py` | Measure menu search quality against retrieval benchmarks. |
-| `python evaluate_agent.py` | Evaluate the AI agent against the ground-truth cases using the configured model and retrieval service. |
+| `python evaluate_agent.py` | Capture agent responses with the original 1.0 rubric. Use the app command above for 1.1-app. |
 | `python -m uvicorn serve_restaurant:restaurant --host 0.0.0.0` | Serve the restaurant LAN app. Requires a build in `frontend/dist/restaurant` and a matching network range in the script. |
 
 ## Start both websites

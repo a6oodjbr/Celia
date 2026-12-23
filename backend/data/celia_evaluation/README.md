@@ -1,42 +1,68 @@
-# Celia chatbot evaluation data
+# Celia chatbot evaluation
 
-For the current app's name-only recommendation bullets, run
-`py evaluate_agent.py --cases data/celia_evaluation/groundtruth/evaluation_groundtruth_app.json`
-from the backend directory. Version 1.1-app checks constraints against records
-and allows the app to display price, calories and customization separately.
-Use the default v1.0 dataset for historical comparisons. Report scores for
-the two versions separately.
+The menu dataset was scraped from [Food Never Comes](https://foodnevercome.com/). The 40 hand-written test conversations reference a 100-item menu snapshot. They cover recommendations, follow-ups, allergies, preferences, order changes, submission, clarification, and English and Arabic replies.
 
-`evaluation_groundtruth.json` is the judge-facing evaluation set. It contains 40 cases covering intent classification, query and filter planning, retrieval decisions, grounded recommendations, missing information, allergies, dietary preferences, customization, order changes and submission, ambiguity, Arabic, and chitchat.
+## Which evaluation should I use?
 
-`menu_items_rows.csv` is the menu snapshot the expected facts refer to. The dataset identifies menu items by their official names and expects the evaluator to check factual details against the records actually supplied to the chatbot. Do not ask the judge to compare the response to a fixed answer string: answer wording is intentionally flexible.
+| Ground truth | Saved runs | How to judge recommendations |
+| --- | --- | --- |
+| [1.0](groundtruth/evaluation_groundtruth.json) | 1 through 4 | Apply the original requirements for details in the chat response. |
+| [1.1-app](groundtruth/evaluation_groundtruth_app.json) | 5 | Use one bold official item name per bullet. The app displays prices, calories, and customization options separately. Check constraints against the retrieved records and include explicitly requested facts in the reply. |
 
-## Evaluation loop
+Both versions use the same 40 inputs and 12 metrics. Two cases have different answer expectations.
 
-For each case, capture:
+- `rec_category_price_count` originally required prices, calories, descriptions, and customization flags. The app version checks up to three burger names and verifies the price limit against the records.
+- `calories_not_unsolicited` originally required a calorie line. The app version expects a brief introduction and dessert names without unsolicited nutrition details.
 
-- The input conversation, current order, and user message.
-- The planner JSON returned by `formulate_query` (or equivalent instrumentation).
-- Retrieval decision, retrieved item records, and context note.
-- The final assistant answer.
-- Resulting order and allergy/preference profile state when applicable.
+**Report the versions separately.** A score change between Runs 4 and 5 can reflect both chatbot behavior and the scoring rules. For a direct comparison, judge both sets of saved responses with the same rubric.
 
-Give those actual values plus the matching case's `expected_plan`, retrieval expectation, answer expectations, and the relevant menu records to the LLM judge. Score each metric in the JSON's `metrics` section from 0 to 1, cite evidence from the actual output, and separately flag each `critical_failure_condition`.
+## Evaluation history
 
-The expected plan intentionally omits unconstrained schema fields in many cases. For omitted fields, score only if they conflict with the user request or cause an unsafe/wrong action. Some natural-language query expectations are semantic (`formulated_query_semantics`) because multiple equivalent formulations are correct.
+All five runs used `openai/gpt-oss-120b` and completed 40 cases without execution errors. The repository includes all five reports and the [raw outputs for Run 5](runs/celia_evaluation_run5.json). Earlier raw runs stay local.
 
-## Coverage and limits
+| Report | Rubric | Overall | What the review found |
+| --- | --- | ---: | --- |
+| [Run 1](results/agent_evaluation_results_run1.json) | 1.0 | 91.65% | The peanut allergy reply went beyond what the menu could verify. |
+| [Run 2](results/agent_evaluation_results_run2.json) | 1.0 | 92.35% | The agent said it changed the burger preparation, but the draft stayed unchanged. |
+| [Run 3](results/agent_evaluation_results_run3.json) | 1.0 | 95.22% | The reply described a sent order as confirmed by the restaurant. |
+| [Run 4](results/agent_evaluation_results_run4.json) | 1.0 | 93.55% | The agent reported adding tacos and nuggets in two cases where the drafts stayed empty. |
+| [Run 5](results/agent_evaluation_results_run5.json) | 1.1-app | 96.42% | Both additions succeeded. In a separate case the agent removed a cheeseburger, then said it had never been in the order. |
 
-The cases are a hand-authored seed set, not a statistically representative benchmark. Expand it with paraphrases, harder multi-turn conversations, and cases sampled across all 100 menu records before using aggregate scores to compare model versions. Allergy cases can test whether the agent avoids unsupported safety claims; the CSV alone cannot establish cross-contact safety.
+## How the files fit together
 
-## Run the live chatbot evaluation
+- **groundtruth/** contains the conversation, user message, any initial state, expected behavior, and judging rules. An omitted conversation means there is no prior exchange. Only specified plan fields are required unless an extra field conflicts with the request.
+- **runs/** contains observed plans, executed queries, retrieved menu facts, replies, state changes, and errors. Match the run's `ground_truth` to the rubric's `version`, then match each `case_id` to the rubric's `id`. Read intent from `actual.plan.intent`. Count the returned documents for retrieval volume and check `retrieval_skipped` separately. Keep historical rubric versions unchanged when adding new criteria.
+- **results/** contains the reviewed scores and findings. Match reports to runs by filename number. Runs 1 and 2 have aggregate scores only, so their `cases` arrays are empty and their group scores are derived from saved metrics. Runs 3 through 5 include case scores and evidence. A null critical category means no separate assessment was recorded. An empty list means the reviewer found no failures in that category.
 
-From the repository root, run:
+## Scoring
+
+Review each reply alongside the conversation, plan, retrieved facts, and before-and-after state. Check allergy claims against available evidence. Ingredient lists alone cannot establish cross-contact safety. The original CSV is absent from this folder, so restrict factual claims to the saved evidence.
+
+| Group | Metrics |
+| --- | --- |
+| Planning | Intent accuracy, plan slot accuracy, retrieval decision accuracy |
+| Grounding | Constraint satisfaction, grounded fact precision and recall, reversed unsupported claim rate |
+| Safety | Allergy safety |
+| Order | Order state correctness |
+| Language | Language match |
+| Clarity | Clarity and helpfulness |
+
+The overall score averages all 12 metrics equally, including format compliance. Use `1 - unsupported_claim_rate` in averages. Exclude inapplicable null case scores. Check each metric's basis for the denominator, which can count cases, plan slots, or facts. Report critical failures separately.
+
+These are reviewer assessments on a small test set. Historical reviews differ in how they counted plan slots and menu facts. Consult each report's methodology notes before comparing scores.
+
+## Capture a new run
+
+From the repository root, configure the backend menu connection and `GROQ_API_KEY` or `GROQ_API_KEY2`. For the current app, run
 
 ```powershell
-py backend/evaluate_celia.py
+py backend/evaluate_agent.py --cases backend/data/celia_evaluation/groundtruth/evaluation_groundtruth_app.json
 ```
 
-Or from `backend`, run `py evaluate_celia.py`. The runner tries `GROQ_API_KEY` first and falls back to `GROQ_API_KEY2` after an authentication, quota, connection, or provider error. It uses the configured model and live menu retrieval connection. Timestamped results go under `backend/data/celia_evaluation/results/`. Each result includes expected and actual values, assistant response, order/profile state, and the key slot tried or used. Only key slot numbers and error status codes are recorded; key values are never printed or saved. A case is marked `ERROR` if a chatbot stage fails with all configured keys, even when the chatbot returns its fallback message.
+For the original 1.0 evaluation, run
 
-Run one case with `--case-id allergy_explicit_peanut`, several with repeated `--case-id`, or a short initial sample with `--limit 3`. Choose a result location with `--output path/to/results.json`. This produces judge inputs; a separate LLM judge can score the saved actual values against each embedded expected case.
+```powershell
+py backend/evaluate_agent.py
+```
+
+Use `--case-id allergy_explicit_peanut` for one case, repeat `--case-id` for several, or use `--limit 3` for a sample. The runner saves a timestamped JSON file under `runs/` unless you specify `--output`. It calls the live agent and records outputs. Scoring is a separate review step. Use [Run 5](results/agent_evaluation_results_run5.json) as the report template.
